@@ -2530,6 +2530,9 @@ fun ChatScreen(
                         )
                     ),
             ) {
+            // nanoMuse: animate the bar with its title so Material does not clip the capsule.
+            val nmScale = io.github.nanomuse.ui.avatar.meraCapsuleScale(isStreaming)
+            val nmDisc = if (nmHome == null) 36.dp else nmAvatarSize.disc
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "nanoMuse" + group row + provider·model row
@@ -2564,39 +2567,9 @@ fun ChatScreen(
                                 )
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
-                            // nanoMuse: the face above the name, as in Muse's
-                            // header. Its mood follows this session's streaming
-                            // state and the app-wide "needs you" gates; tapping
-                            // it opens Settings → Soul (name / icon / style).
+                            // nanoMuse: share the capsule and tap guard with the tab headers.
                             val nmMood = io.github.nanomuse.ui.avatar.rememberAgentMood(isStreaming, error, sessionId = nmDisplayedSessionId)
-                            // nanoMuse: both main and side chats inside the home shell
-                            // share the Muse avatar disc + name pill header; side chats
-                            // put the chat's title on the pill instead of the agent name.
                             val nmSideChat = nmHome != null && !nmHome.isMainChat
-                            val nmMuseHeader = nmHome != null
-                            if (nmMuseHeader) {
-                                // nanoMuse: the disc follows Settings → Appearance → Avatar size;
-                                // "hidden" leaves the name tag alone. Tapping the face opens the
-                                // agent's profile page, as in Muse.
-                                val nmDisc = nmAvatarSize.disc
-                                if (nmDisc != null) {
-                                    io.github.nanomuse.ui.avatar.AgentAvatarDisc(
-                                        mood = nmMood,
-                                        discSize = nmDisc,
-                                        contentDescription = stringResource(R.string.nm_avatar_content_description),
-                                        onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
-                                    )
-                                } else {
-                                    Spacer(Modifier.height(10.dp))
-                                }
-                            } else
-                            io.github.nanomuse.ui.avatar.AgentAvatar(
-                                mood = nmMood,
-                                size = 36.dp,
-                                contentDescription = stringResource(R.string.nm_avatar_content_description),
-                                onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
-                            )
-                            if (!nmMuseHeader) Spacer(Modifier.height(2.dp))
                             // nanoMuse: on the main chat the pill is the agent's name;
                             // on side chats it shows the chat title so each conversation
                             // stays recognizable under the same Muse face.
@@ -2619,49 +2592,19 @@ fun ChatScreen(
                                 request = nmRequestBrief,
                                 sessionId = nmDisplayedSessionId,
                             )
-                            if (nmMuseHeader) {
-                                // nanoMuse: Muse's name tag hangs off the chin
-                                // of the face and carries the status as its
-                                // second line; two lines are always reserved so
-                                // the bar never jumps. Tap: the profile page.
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = io.github.nanomuse.ui.home.PILL_AREA_HEIGHT)
-                                        .then(io.github.nanomuse.ui.home.pullUp(if (nmAvatarSize.shown) io.github.nanomuse.ui.home.PILL_OVERLAP else 0.dp)),
-                                    contentAlignment = Alignment.TopCenter,
-                                ) {
-                                    io.github.nanomuse.ui.home.MuseNamePill(
-                                        name = nmPillTitle,
-                                        statusLine = nmStatusLine,
-                                        statusColor = if (nmMood == io.github.nanomuse.ui.avatar.AgentMood.WAITING) ChatColors.sendButton else ChatColors.secondaryText,
-                                        onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
-                                    )
-                                }
-                            } else Text(
-                                text = displayTitle,
-                                fontSize = 16.sp,
-                                lineHeight = 19.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ChatColors.primaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = noFontPad,
-                                modifier = Modifier
-                                    // nanoMuse: the name sits in a capsule under the face (Muse's name pill).
-                                    .clip(CircleShape)
-                                    // nanoMuse: not userBubble, which is now the
-                                    // white message pill; the capsule keeps a
-                                    // neutral wash.
-                                    .background(ChatColors.secondaryBg)
-                                    .clickable { io.github.nanomuse.ui.header.openSoulSettings(context) }
-                                    .padding(horizontal = 12.dp, vertical = 3.dp),
+                            io.github.nanomuse.ui.avatar.MeraCapsule(
+                                mood = nmMood,
+                                discSize = nmDisc,
+                                name = nmPillTitle,
+                                statusLine = nmStatusLine,
+                                statusColor = if (nmMood == io.github.nanomuse.ui.avatar.AgentMood.WAITING) ChatColors.sendButton else ChatColors.secondaryText,
+                                working = isStreaming,
+                                mainChat = nmHome?.isMainChat == true,
+                                scale = nmScale,
+                                onAvatarClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
                             )
-                            // nanoMuse: outside the home shell the status line
-                            // takes the model rows' slot; inside the home shell it
-                            // is inside the name tag, so the rows stay put.
-                            if (nmStatusLine != null && !nmMuseHeader) io.github.nanomuse.ui.header.NanoMuseStatusLine(nmStatusLine, nmMood)
                             // nanoMuse: no model rows under the name unless the Setting asks for them.
-                            else if (!nmHideModelRows)
+                            if (!nmHideModelRows && (nmHome != null || nmStatusLine == null))
                             // Model picker subtitle: green dot + group +
                             // provider/model. Tap opens the model picker —
                             // separated from the title above so tapping the
@@ -3293,29 +3236,9 @@ fun ChatScreen(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent,
                 ),
-                // [T-android-topbar-shrink] 76dp → 68dp. The earlier
-                // T-topbar-model-row-clip fix bumped 60dp → 76dp to give the
-                // 3-row title (14sp/lh17 + 12sp/lh14 + 11sp/lh13 ≈ 44sp text
-                // + 4dp+2dp+1dp vertical padding ≈ 51dp on mdpi, mid-60s on
-                // xxhdpi) room to breathe — but overshot, leaving visible
-                // dead-space below the model row. This trim pairs with the
-                // outer Column's vertical-padding drop (4dp→2dp above):
-                // budget is now ~44sp text + 2dp+2dp+1dp ≈ 49dp typical,
-                // ~58-62dp at xxhdpi 2.625× rounding. 68dp keeps a 6-10dp
-                // safety margin so the model name still fits at any
-                // user-configured font scale on xhdpi/xxhdpi without
-                // re-clipping (T-topbar-model-row-clip regression check).
-                // Font sizes + lineHeights stay untouched per spec.
-                // nanoMuse: 68dp held the 3-row title; the face (36dp) and the
-                // capsule padding sit on top of that. In the home shell the
-                // main chat's disc (76dp) needs more, a side chat's one-line
-                // title less.
-                expandedHeight = when {
-                    nmHome == null -> 108.dp
-                    // nanoMuse: both main and side chats show the face disc (10dp spacer when hidden)
-                    // + the two-line name tag area, + both model and thinking rows when shown.
-                    else -> (nmAvatarSize.disc ?: 10.dp) + 64.dp + (if (nmHideModelRows) 0.dp else 46.dp)
-                },
+                // nanoMuse: reserve two lines even without a status, plus optional model rows.
+                expandedHeight = ((nmDisc ?: 10.dp) + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT) * nmScale +
+                    12.dp + (if (nmHideModelRows) 0.dp else 46.dp),
             )
             } // nanoMuse: close the header-fade wrapper
             // nanoMuse: official service notices stay outside conversation messages.

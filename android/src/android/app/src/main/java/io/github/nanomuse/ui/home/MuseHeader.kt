@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.ui.theme.ChatColors
-import io.github.nanomuse.ui.avatar.AgentAvatarDisc
+import io.github.nanomuse.ui.avatar.MeraCapsule
 import io.github.nanomuse.ui.avatar.AgentMood
 import io.github.nanomuse.ui.avatar.rememberAvatarSize
 
@@ -62,6 +61,7 @@ fun MuseHeader(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    working: Boolean = false,
 ) {
     val size by rememberAvatarSize()
     Box(
@@ -70,37 +70,17 @@ fun MuseHeader(
             .statusBarsPadding()
             .padding(top = 6.dp, bottom = 4.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 68.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val disc = size.disc
-            if (disc != null) {
-                AgentAvatarDisc(
-                    mood = mood,
-                    discSize = disc,
-                    // named for TalkBack: the face is the way to the agent's page
-                    contentDescription = if (onAvatarClick != null) stringResource(R.string.nm_avatar_content_description) else null,
-                    onClick = onAvatarClick,
-                )
-            } else {
-                Spacer(Modifier.height(10.dp))
-            }
-            // Two lines are always reserved so the bar does not jump when a status appears.
-            Box(
-                modifier = Modifier.heightIn(min = PILL_AREA_HEIGHT).then(pullUp(if (disc != null) PILL_OVERLAP else 0.dp)),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                MuseNamePill(
-                    name = name,
-                    statusLine = statusLine,
-                    statusColor = statusColor,
-                    onClick = onNameClick ?: onAvatarClick,
-                )
-            }
-        }
+        MeraCapsule(
+            mood = mood,
+            discSize = size.disc,
+            name = name,
+            statusLine = statusLine,
+            statusColor = statusColor,
+            working = working,
+            onAvatarClick = onAvatarClick,
+            onNameClick = onNameClick,
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 68.dp),
+        )
         if (leading != null) {
             Box(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 6.dp)) { leading() }
         }

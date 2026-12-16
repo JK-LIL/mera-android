@@ -120,6 +120,7 @@ fun AgentAvatar(
     size: Dp,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    avatarState: MeraAvatarVisualState = MeraAvatarVisualState.IDLE,
     onClick: (() -> Unit)? = null,
 ) {
     MeraAvatar(
@@ -128,6 +129,7 @@ fun AgentAvatar(
             .clip(CircleShape)
             .background(io.github.nanomuse.ui.home.avatarDiscColor()),
         contentDescription = contentDescription,
+        avatarState = avatarState,
         onClick = onClick,
     )
 }
@@ -142,6 +144,7 @@ fun AgentAvatarDisc(
     discSize: Dp,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    avatarState: MeraAvatarVisualState = MeraAvatarVisualState.IDLE,
     onClick: (() -> Unit)? = null,
 ) {
     androidx.compose.foundation.layout.Box(
@@ -155,6 +158,7 @@ fun AgentAvatarDisc(
             mood = mood,
             size = discSize,
             contentDescription = contentDescription,
+            avatarState = avatarState,
             onClick = onClick,
         )
     }

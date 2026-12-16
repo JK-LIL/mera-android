@@ -530,6 +530,7 @@ fun NanoMuseHome(
                             val header: @Composable () -> Unit = {
                                 TabHeader(
                                     tab = page,
+                                    working = streaming,
                                     mood = mood,
                                     name = agentName,
                                     statusLine = statusLine,
@@ -643,6 +644,7 @@ private enum class HomePhase { LOADING, SETUP, HOME }
 @Composable
 private fun TabHeader(
     tab: HomeTab,
+    working: Boolean,
     mood: io.github.nanomuse.ui.avatar.AgentMood,
     name: String,
     statusLine: String?,
@@ -654,6 +656,7 @@ private fun TabHeader(
 ) {
     var menu by remember { mutableStateOf(false) }
     MuseHeader(
+        working = working,
         mood = mood,
         name = name,
         statusLine = statusLine,
