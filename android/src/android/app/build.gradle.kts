@@ -40,6 +40,21 @@ android {
     // keyPassword; git-ignored) and fall back to the debug key otherwise, so a
     // release APK can be built by anyone. One key for every version.
     signingConfigs {
+        // Mera: the workflow restores one fixed debug key and passes its path explicitly.
+        // The default AGP debug path is not reliable across CI runners, which made every
+        // build a different signer and blocked in-place updates.
+        val meraDebugKeystore = System.getenv("MERA_DEBUG_KEYSTORE")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { file(it) }
+        if (meraDebugKeystore != null && meraDebugKeystore.isFile) {
+            create("meraDebug") {
+                storeFile = meraDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+                storeType = "PKCS12"
+            }
+        }
         val keystoreProperties = rootProject.file("../../keystore.properties")
         if (keystoreProperties.isFile) {
             val props = Properties()
@@ -105,6 +120,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.findByName("meraDebug") ?: signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(
