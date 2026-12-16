@@ -14,17 +14,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.openminis.app.R
-import io.github.nanomuse.ui.home.MuseTones
+
+private val MeraViolet = Color(0xFF8A5CD0)
 
 /**
- * The app's icon as a hero: the brand's N in white on the blue rounded square. For the screens
+ * The app's icon as a hero: Mera's white silhouette on a violet rounded square. For the screens
  * that are about the app and the account — sign-in, the first-run door — where the face would
  * promise a conversation that is not there yet.
  */
 @Composable
 fun NmBrandMark(size: Dp = 104.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.24f)).background(MuseTones.action),
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.24f)).background(MeraViolet),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

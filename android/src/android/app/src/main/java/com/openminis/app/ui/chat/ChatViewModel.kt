@@ -6300,11 +6300,16 @@ class ChatViewModel(
         localApproval = true)
     private fun nmRouteMessage(text: String, feedScope: String?, localApproval: Boolean = false) {
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
+        // Mera is the fixed character now. Old face requests are ordinary chat messages, and a
+        // picker left from the old flow must not keep a card or swallow the next message.
+        if (io.github.nanomuse.avatar.AvatarFlow.stage.value is io.github.nanomuse.avatar.AvatarFlow.Stage.Choosing ||
+            _messages.value.any { it.id == nmAvatarCardId }) {
+            nmCancelAvatar()
+        }
         // nanoMuse: explicit device work is routed before any local model or avatar action.
         if (nmRemoteBridge.send(text, io.github.nanomuse.hub.Hub.others(context),
                 _attachments.value.isNotEmpty() || _pastedTexts.value.isNotEmpty(), _isCompacting.value)) return
         if (_isStreaming.value) { enqueuePrompt(text, feedScope, localApproval); return } // nanoMuse: carry the author through the queue.
-        if (nmInterceptAvatar(text)) { nmCountableTurn = false; return }
         sendMessage(text, skipContextCheck = false, feedScope = feedScope, localApproval = localApproval) // nanoMuse: composer origin.
     }
 
@@ -6389,6 +6394,8 @@ class ChatViewModel(
     private class NmPendingFace(val sid: String, val desc: String, val reference: android.graphics.Bitmap?, val blocked: Boolean)
     private var nmPendingFace: NmPendingFace? = null
 
+    // Retired: Mera is fixed, so nmRouteMessage never calls this. The explicit AvatarStudio
+    // screen and the old card callbacks below remain in the code but are no longer routed from chat.
     private fun nmInterceptAvatar(text: String): Boolean {
         val flow = io.github.nanomuse.avatar.AvatarFlow
         val sid = realSessionId.ifEmpty { sessionId }

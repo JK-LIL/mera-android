@@ -23,12 +23,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Changing the face from inside the conversation, the way Muse does it: a message such as
- * "把虚拟形象换成一只小狗" / "change your avatar to a corgi" is not sent to the model. It starts
- * this flow instead — four candidates drawn in the house style (a picture attached to the
- * message is used as the reference), a card in the chat to pick from (by tap, or by typing
- * "第二个" / "option 2"), then the chosen one becomes the face and its poses are drawn in the
- * background. The chat ViewModel owns the messages; this object owns the state and the words.
+ * The old in-chat face flow. Mera is now the fixed character, so chat messages never start it:
+ * [parseRequest] always returns null and the chat drops a leftover picker. The state, cards and
+ * explicit AvatarStudio screen remain in the code but are no longer reached from a message.
  */
 object AvatarFlow {
     /** Fence of the options card once it is persisted: `{"desc","chosen","files":[…]}`. */
@@ -63,36 +60,15 @@ object AvatarFlow {
 
     // ── intent ────────────────────────────────────────────────────────────
 
-    private val zhRequest = listOf(
-        // 把/将 (你的/我的)? (虚拟)?形象 (改|换|变|更换|切换|设置)(成|为|到) X
-        Regex("^(?:请|麻烦|帮我|帮忙|可以|能不能|能否)?\\s*(?:把|将)?\\s*(?:你的|你|我的|我)?\\s*(?:虚拟)?(?:形象|头像|样子|外形)\\s*(?:改|换|变|更换|切换|设置|设定|变更)(?:成|为|到|一下成|一下为)?\\s*(.+)$"),
-        // 换个/换一个 (新)?形象[：,] X   /  换成 X 的形象
-        Regex("^(?:请|麻烦|帮我|帮忙)?\\s*(?:换|变|改)(?:个|一个|一下)?\\s*(?:新的?)?(?:虚拟)?(?:形象|头像)\\s*[：:，,、]?\\s*(.+)$"),
-        Regex("^(?:请|麻烦|帮我|帮忙)?\\s*(?:变成|化身为|变身为|变身成)\\s*(.+?)\\s*(?:的)?(?:形象|样子|头像)?$"),
-    )
-    private val enRequest = listOf(
-        Regex("^(?:please\\s+)?(?:can you\\s+)?(?:change|switch|set|update|turn|make|transform)\\s+(?:your|the|my|ur)?\\s*(?:virtual\\s+)?(?:avatar|appearance|look|character)\\s+(?:to|into)\\s+(.+)$", RegexOption.IGNORE_CASE),
-        Regex("^(?:please\\s+)?(?:new|another)\\s+(?:virtual\\s+)?avatar\\s*[:,-]?\\s*(.+)$", RegexOption.IGNORE_CASE),
-        Regex("^(?:please\\s+)?(?:become|be)\\s+(.+)$", RegexOption.IGNORE_CASE),
-    )
-
-    /** The description of the new face if [text] asks for one, else null. */
+    /**
+     * Mera is the fixed character now. A message such as "把头像换成一只小狗" is an ordinary chat
+     * message, so the old face-request parser never claims it. If a picker survived from before,
+     * cancel it so its card cannot keep intercepting the next turn.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun parseRequest(text: String): String? {
-        val t = text.trim()
-        if (t.isEmpty() || t.length > 400 || t.contains('\n')) return null
-        val hit = (zhRequest + enRequest).firstNotNullOfOrNull { it.find(t) } ?: return null
-        var desc = hit.groupValues[1].trim().trimEnd('。', '.', '!', '！', '~', '～', '吧', '呗', '呀', '哦', '啊', '嘛')
-        // English articles go; "一只小狗" reads better than "小狗" in the announcement, so Chinese counters stay.
-        desc = desc.replace(Regex("^(an?|the)\\s+", RegexOption.IGNORE_CASE), "").trim()
-        // "be quiet", "become better": only accept the bare verbs with something that reads like a subject.
-        if (desc.length < 1 || desc.length > 200) return null
-        if (hit.value.startsWith("be ", ignoreCase = true) || hit.value.startsWith("become ", ignoreCase = true)) {
-            if (!desc.contains(Regex("\\b(cat|dog|puppy|kitten|robot|bear|panda|fox|rabbit|bunny|bird|dragon|penguin|owl|corgi|shiba|husky|otter|character|creature|monster|alien)\\b", RegexOption.IGNORE_CASE))) return null
-        }
-        if (hit.value.startsWith("变成") || hit.value.startsWith("化身") || hit.value.startsWith("变身")) {
-            if (desc.length < 2) return null
-        }
-        return desc
+        if (_stage.value is Stage.Choosing) cancel()
+        return null
     }
 
     private val ordinalZh = mapOf("一" to 0, "1" to 0, "二" to 1, "两" to 1, "2" to 1, "三" to 2, "3" to 2, "四" to 3, "4" to 3)
