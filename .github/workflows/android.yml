@@ -59,6 +59,13 @@ jobs:
           export PATH="$GOPATH/bin:$PATH" # gomobile / gobind land there
           bash scripts/android/build-natives.sh
 
+      - name: Restore stable debug signing key
+        env:
+          MERA_DEBUG_KEYSTORE_BASE64: ${{ secrets.MERA_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "$HOME/.android"
+          printf '%s' "$MERA_DEBUG_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
+
       - name: assembleDebug
         working-directory: android/src/android
         run: |
