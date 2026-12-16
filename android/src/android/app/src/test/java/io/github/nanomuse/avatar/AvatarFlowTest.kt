@@ -6,20 +6,21 @@ import org.junit.Test
 
 class AvatarFlowTest {
 
-    @Test fun `chinese requests name the new face`() {
-        assertEquals("一只小狗", AvatarFlow.parseRequest("把虚拟形象换成一只小狗"))
-        assertEquals("小猫咪", AvatarFlow.parseRequest("帮我把虚拟形象换成小猫咪"))
-        assertEquals("戴眼镜的熊猫", AvatarFlow.parseRequest("把你的形象改成戴眼镜的熊猫吧"))
-        assertEquals("柯基", AvatarFlow.parseRequest("换个形象：柯基"))
-        assertEquals("小狗", AvatarFlow.parseRequest("把虚拟形象改成 小狗"))
-        assertEquals("一只机器猫", AvatarFlow.parseRequest("变成一只机器猫的形象"))
+    @Test fun `chinese face requests no longer start the old flow`() {
+        // Mera is the fixed character: these are ordinary chat messages now.
+        assertNull(AvatarFlow.parseRequest("把虚拟形象换成一只小狗"))
+        assertNull(AvatarFlow.parseRequest("帮我把虚拟形象换成小猫咪"))
+        assertNull(AvatarFlow.parseRequest("把你的形象改成戴眼镜的熊猫吧"))
+        assertNull(AvatarFlow.parseRequest("换个形象：柯基"))
+        assertNull(AvatarFlow.parseRequest("把虚拟形象改成 小狗"))
+        assertNull(AvatarFlow.parseRequest("变成一只机器猫的形象"))
     }
 
-    @Test fun `english requests name the new face`() {
-        assertEquals("corgi", AvatarFlow.parseRequest("Change your avatar to a corgi"))
-        assertEquals("robot fox", AvatarFlow.parseRequest("please switch the avatar into a robot fox."))
-        assertEquals("panda with glasses", AvatarFlow.parseRequest("new avatar: panda with glasses"))
-        assertEquals("cat", AvatarFlow.parseRequest("become a cat"))
+    @Test fun `english face requests no longer start the old flow`() {
+        assertNull(AvatarFlow.parseRequest("Change your avatar to a corgi"))
+        assertNull(AvatarFlow.parseRequest("please switch the avatar into a robot fox."))
+        assertNull(AvatarFlow.parseRequest("new avatar: panda with glasses"))
+        assertNull(AvatarFlow.parseRequest("become a cat"))
     }
 
     @Test fun `ordinary messages are not requests`() {
