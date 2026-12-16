@@ -3,6 +3,7 @@ package io.github.nanomuse.ui.avatar
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.DownloadListener
@@ -35,6 +36,46 @@ import java.io.ByteArrayInputStream
 
 private const val MERA_AVATAR_URL = "file:///android_asset/mera/mera.html?embed=avatar&renderer=svg"
 private const val MERA_ASSET_PREFIX = "file:///android_asset/mera/"
+private const val MERA_READY_POLL_MS = 60L
+private const val MERA_READY_SLOW_POLL_MS = 400L
+private const val MERA_READY_TIMEOUT_MS = 12_000L
+private const val MERA_READY_QUERY = "document.documentElement.hasAttribute('data-mera-avatar-ready')"
+
+// The page's boot() awaits its embedded parts, then renders once. onPageFinished can fire
+// before that promise resolves, so wait for three animation frames after the first full render
+// (and re-run fitCamera if the WebView's viewport changed) before revealing the WebView.
+private const val MERA_READY_WATCH_SCRIPT = """
+(function () {
+  if (window.__meraAvatarReadyWatch) return;
+  window.__meraAvatarReadyWatch = true;
+  var lastWidth = -1;
+  var lastHeight = -1;
+  var good = 0;
+  function check() {
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    if (width !== lastWidth || height !== lastHeight) {
+      lastWidth = width;
+      lastHeight = height;
+      window.dispatchEvent(new Event('resize'));
+      good = 0;
+    }
+    var stage = document.getElementById('stage');
+    var loading = document.getElementById('assetLoading');
+    var camera = stage && stage.querySelector('[data-mera-camera]');
+    var ready = !!(stage && loading && loading.hidden && camera &&
+      camera.getAttribute('transform') && stage.getAttribute('viewBox') &&
+      stage.querySelectorAll('[data-part]').length >= 15);
+    if (ready) good++; else good = 0;
+    if (good >= 3) {
+      document.documentElement.setAttribute('data-mera-avatar-ready', '1');
+      return;
+    }
+    requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+})()
+"""
 
 // The single-file page carries its modules as data: URLs; blob: is local as well.
 private fun isLocalAssetUrl(url: String): Boolean =
@@ -44,6 +85,9 @@ private fun isLocalAssetUrl(url: String): Boolean =
 private class MeraWebViewHolder {
     var view: WebView? = null
     var observer: LifecycleEventObserver? = null
+    var readinessCheck: Runnable? = null
+    var pageFinished = false
+    var paused = false
 }
 
 private fun blockedResponse() = WebResourceResponse(
@@ -54,6 +98,41 @@ private fun blockedResponse() = WebResourceResponse(
     emptyMap(),
     ByteArrayInputStream(ByteArray(0)),
 )
+
+private fun waitForMeraReady(view: WebView, holder: MeraWebViewHolder) {
+    holder.readinessCheck?.let { view.removeCallbacks(it) }
+    view.evaluateJavascript(MERA_READY_WATCH_SCRIPT, null)
+    val started = SystemClock.uptimeMillis()
+    val first = Runnable { checkMeraReady(view, holder, started) }
+    holder.readinessCheck = first
+    view.postDelayed(first, MERA_READY_POLL_MS)
+}
+
+private fun checkMeraReady(view: WebView, holder: MeraWebViewHolder, started: Long) {
+    if (holder.view !== view || holder.paused) {
+        holder.readinessCheck = null
+        return
+    }
+    view.evaluateJavascript(MERA_READY_QUERY) { value ->
+        if (holder.view !== view || holder.paused) {
+            holder.readinessCheck = null
+            return@evaluateJavascript
+        }
+        if (value == "true") {
+            view.alpha = 1f
+            holder.readinessCheck = null
+        } else {
+            val next = Runnable { checkMeraReady(view, holder, started) }
+            holder.readinessCheck = next
+            val delay = if (SystemClock.uptimeMillis() - started < MERA_READY_TIMEOUT_MS) {
+                MERA_READY_POLL_MS
+            } else {
+                MERA_READY_SLOW_POLL_MS
+            }
+            view.postDelayed(next, delay)
+        }
+    }
+}
 
 /**
  * Mera in the app: the offline character page with the transparent avatar embed, rendered in a
@@ -78,6 +157,8 @@ fun MeraAvatar(
                 val view = holder.view
                 holder.view = null
                 if (view != null) {
+                    holder.readinessCheck?.let { view.removeCallbacks(it) }
+                    holder.readinessCheck = null
                     runCatching { view.stopLoading() }
                     runCatching { view.removeAllViews() }
                     runCatching { view.destroy() }
@@ -176,15 +257,30 @@ private fun createMeraAvatarWebView(
                 return if (url != null && isLocalAssetUrl(url)) null else blockedResponse()
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
+                    holder.pageFinished = false
+                    holder.readinessCheck?.let { view.removeCallbacks(it) }
+                    holder.readinessCheck = null
+                    view.alpha = 0f
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
-                if (url != null && url.startsWith(MERA_ASSET_PREFIX)) {
-                    view?.let { it.alpha = 1f }
+                if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
+                    holder.pageFinished = true
+                    if (!holder.paused) waitForMeraReady(view, holder)
                 }
             }
 
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 // Keep the host app alive if the renderer is killed; the disc stays empty.
-                if (view != null) view.alpha = 0f
+                if (view != null) {
+                    holder.pageFinished = false
+                    holder.readinessCheck?.let { view.removeCallbacks(it) }
+                    holder.readinessCheck = null
+                    view.alpha = 0f
+                }
                 return true
             }
         }
@@ -198,8 +294,17 @@ private fun createMeraAvatarWebView(
         val observer = LifecycleEventObserver { _, event ->
             runCatching {
                 when (event) {
-                    Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_DESTROY -> onPause()
-                    Lifecycle.Event.ON_RESUME -> onResume()
+                    Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_DESTROY -> {
+                        holder.paused = true
+                        holder.readinessCheck?.let { removeCallbacks(it) }
+                        holder.readinessCheck = null
+                        onPause()
+                    }
+                    Lifecycle.Event.ON_RESUME -> {
+                        holder.paused = false
+                        onResume()
+                        if (alpha == 0f && holder.pageFinished) waitForMeraReady(this, holder)
+                    }
                     else -> Unit
                 }
             }
@@ -207,7 +312,8 @@ private fun createMeraAvatarWebView(
         lifecycle.addObserver(observer)
         holder.observer = observer
         holder.view = this
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        holder.paused = !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        if (!holder.paused) {
             runCatching { onResume() }
         }
         loadUrl(MERA_AVATAR_URL)
