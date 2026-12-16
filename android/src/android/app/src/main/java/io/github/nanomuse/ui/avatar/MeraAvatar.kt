@@ -159,7 +159,7 @@ private fun createMeraAvatarWebView(
             cacheMode = WebSettings.LOAD_NO_CACHE
             builtInZoomControls = false
             displayZoomControls = false
-            supportZoom = false
+            setSupportZoom(false)
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = true
