@@ -2530,9 +2530,15 @@ fun ChatScreen(
                         )
                     ),
             ) {
-            // nanoMuse: animate the bar with its title so Material does not clip the capsule.
+            // nanoMuse: grow the bar with the face; the name pill keeps its own size below it.
             val nmScale = io.github.nanomuse.ui.avatar.meraCapsuleScale(isStreaming)
             val nmDisc = if (nmHome == null) 36.dp else nmAvatarSize.disc
+            val nmCapsuleHeight = if (nmDisc != null) {
+                nmDisc * nmScale + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT -
+                    io.github.nanomuse.ui.avatar.meraCapsuleOverlap(nmScale)
+            } else {
+                10.dp + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT
+            }
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "nanoMuse" + group row + provider·model row
@@ -3236,8 +3242,8 @@ fun ChatScreen(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent,
                 ),
-                // nanoMuse: reserve two lines even without a status, plus optional model rows.
-                expandedHeight = ((nmDisc ?: 10.dp) + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT) * nmScale +
+                // nanoMuse: two lines even without a status, plus optional model rows.
+                expandedHeight = nmCapsuleHeight +
                     12.dp + (if (nmHideModelRows) 0.dp else 46.dp),
             )
             } // nanoMuse: close the header-fade wrapper

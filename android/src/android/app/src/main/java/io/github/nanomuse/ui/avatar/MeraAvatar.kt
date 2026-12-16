@@ -18,6 +18,8 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -29,6 +31,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -187,25 +191,42 @@ fun MeraAvatar(
             }
         }
 
-        Box(modifier = modifier.clip(CircleShape)) {
-            if (!holder.ready) {
-                Image(
-                    painter = painterResource(R.drawable.nm_avatar_idle),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+        // Render the page and its fallback at twice the display size, then shrink the layer
+        // back. The capsule's 2x working scale then samples native pixels instead of stretching
+        // a display-size bitmap.
+        BoxWithConstraints(modifier = modifier.clip(CircleShape)) {
+            val doubled = constraints.hasBoundedWidth && constraints.hasBoundedHeight
+            val layerModifier = if (doubled) {
+                Modifier
+                    .requiredSize(maxWidth * 2f, maxHeight * 2f)
+                    .graphicsLayer {
+                        scaleX = 0.5f
+                        scaleY = 0.5f
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    }
+            } else {
+                Modifier.fillMaxSize()
+            }
+            Box(modifier = layerModifier.clip(CircleShape)) {
+                if (!holder.ready) {
+                    Image(
+                        painter = painterResource(R.drawable.nm_avatar_idle),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        createMeraAvatarWebView(viewContext, lifecycleOwner, holder)
+                    },
+                    update = {
+                        holder.requested = avatarState
+                        holder.syncState()
+                    },
                 )
             }
-            AndroidView(
-                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                factory = { viewContext ->
-                    createMeraAvatarWebView(viewContext, lifecycleOwner, holder)
-                },
-                update = {
-                    holder.requested = avatarState
-                    holder.syncState()
-                },
-            )
             val click = onClick
             val overlay = Modifier
                 .matchParentSize()
