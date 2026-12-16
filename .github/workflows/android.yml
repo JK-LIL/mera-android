@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   NDK_VERSION: 27.2.12479018
@@ -96,3 +96,19 @@ jobs:
           path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
+
+      - name: Publish debug APK release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
+          TAG="v1.0.11-mera.1"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+              --title "Mera v1.0.11-mera.1" \
+              --notes "Mera Android debug APK (arm64-v8a). Built from the main branch by GitHub Actions." \
+              --prerelease
+          fi
