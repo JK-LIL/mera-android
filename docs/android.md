@@ -1,5 +1,42 @@
 # The Android app
 
+## Mera on this branch {#mera}
+
+This branch builds Mera as a standalone Android app from the nanoMuse Android
+tree. The application id is `io.github.jklil.mpet`, the launcher label is Mera and
+links from other apps use `mera://`; links inside the app keep `minis://`. Build
+and licence notes are in [README.md](../README.md), and the bundled Mera Lab page
+is described in [MERALAB.md](../MERALAB.md).
+
+- **Header capsule.** At rest, tapping Mera's face or name opens the full pet page.
+  While the agent works, the face keeps its working size and a tap does not leave
+  the page; the first tap after work shows the shy mood instead of navigating.
+- **Pet page.** The offline `mera.html?embed=pet&theme=light|dark` page fills the
+  area between the status bar and the two native buttons. Petting the head and
+  ears, chasing the tail, rubbing a front paw and pulling the claws work on the
+  stage. *Back to main screen* returns to the home shell, keeping the same home
+  screen when it is already on the stack; when the stack started at a chat, home
+  opens above the chat, and the system back key still pops one screen.
+  *Character settings* opens the existing character profile.
+- **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) shows the
+  typing paws and the lit laptop screen while the agent streams. The resting
+  paws are hidden in that pose and return when work ends or the state becomes
+  happy, shy or idle. Both wrists stay clear of the screen through the typing
+  cycle.
+- **Chat character.** The chat system prompt adds Mera's baseline after the name,
+  style and personality from `SOUL.md`: a pearl-white, violet-eyed, fox-eared
+  female virtual pet companion who types on a small computer, is earnest and
+  diligent, gets shy when praised, can get annoyed by rough handling, and is close
+  to her 主人 while still able to disagree. These traits show in how she speaks,
+  not in a pile of actions, and yield to `SOUL.md`, the person's settings and the
+  safety, tool and truthfulness rules. `SOUL.md`'s default body and its sync stay
+  unchanged, so existing accounts and custom characters keep working. The
+  first-conversation greeting names Mera in all 17 languages.
+
+The rest of this page is the Android documentation shared with nanoMuse; where it
+names the nanoMuse application id, the `nanomuse://` scheme or the rebranding
+script, the values above apply. This branch does not run `scripts/rebrand.py`.
+
 Bundled skills in Settings → Skills can be read, exported and switched off. Their name, content and files are managed by the app, so Edit, Update and Delete are unavailable. To customize one, export it and import a copy with a different name. The bundled `skill-creator` guide uses provider-neutral instructions.
 
 Open **Settings → Permissions → Safety level** to choose Cautious, Balanced or

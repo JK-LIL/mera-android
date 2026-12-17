@@ -538,6 +538,9 @@ fun ChatScreen(
     nmBottomOverlay: androidx.compose.ui.unit.Dp = 0.dp,
     // nanoMuse: retained Muse tabs must not mark their hidden conversation as read.
     nmConversationVisible: Boolean = true,
+    // nanoMuse: the capsule's face and name open the full Mera pet page when the host
+    // offers a route; without one it keeps the old profile shortcut.
+    nmOpenPet: (() -> Unit)? = null,
 ) {
     // nanoMuse: every entry route authenticates before reading conversation content.
     if (!io.github.nanomuse.ui.guard.SessionAccessGate(sessionId, nmConversationVisible)) return
@@ -2607,7 +2610,7 @@ fun ChatScreen(
                                 working = isStreaming,
                                 mainChat = nmHome?.isMainChat == true,
                                 scale = nmScale,
-                                onAvatarClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
+                                onAvatarClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
                             )
                             // nanoMuse: no model rows under the name unless the Setting asks for them.
                             if (!nmHideModelRows && (nmHome != null || nmStatusLine == null))

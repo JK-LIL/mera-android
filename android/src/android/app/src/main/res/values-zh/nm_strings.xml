@@ -39,7 +39,7 @@
     <string name="nm_notif_working">%1$s 正在工作</string>
 
     <!-- 第一次对话：开场白 -->
-    <string name="nm_intro_hello">你好，我是 nanoMuse，住在你手机里的私人助理。让我替你分担几件事。</string>
+    <string name="nm_intro_hello">你好，我是 Mera，住在你手机里的私人助理。让我替你分担几件事。</string>
     <string name="nm_intro_how_i_work">先说说我怎么工作：\n\n- 我有自己的电脑，一个 Linux 沙盒和一个浏览器，能跑命令、打开网页、填表单。\n- 你挂载给我的文件和相册，我能读、能整理；提醒和定时任务也可以交给我。\n- 关键的一步之前，我会先问你。\n- 一切都在这台手机上跑。对话发给你自己配置的模型；登录 nanoMuse Cloud 后，这段对话也会同步到你的其他设备，可以在「数据控制」里关掉。</string>
     <string name="nm_intro_ask_name">开始之前，我该怎么称呼你？</string>
 
@@ -1504,4 +1504,6 @@
     <string name="nm_psync_delete_sub">从 nanoMuse Cloud 删除已加密的 API 服务商副本，每台设备本地配置保留，同步开关保持开启。</string>
     <string name="nm_psync_delete_confirm">已同步的 API 服务商与加密密钥将从 nanoMuse Cloud 删除，你设备上的本地配置保持不变。</string>
     <string name="nm_psync_deleted">已删除已同步的 API 服务商。</string>
+    <string name="nm_mera_back_home">返回主界面</string>
+    <string name="nm_mera_character_settings">角色设置</string>
 </resources>

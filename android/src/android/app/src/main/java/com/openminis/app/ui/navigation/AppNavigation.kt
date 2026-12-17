@@ -221,6 +221,21 @@ internal object FilePreviewHolder {
     var fileBrowserViewModel: FileBrowserViewModel? = null
 }
 
+/**
+ * nanoMuse: the pet page's "Back to main screen" always lands on the home destination, not
+ * just one layer down. From home it pops back to the same instance, keeping the tab and the
+ * open chat; on a stack without home (a deep link straight to a chat, an HTML or shortcut
+ * launch) it replaces itself with home, so no pet entry or second home stays behind.
+ * The system back key is left alone and still pops one layer.
+ */
+private fun NavHostController.returnHomeFromPet() {
+    if (safePopBackStack(Routes.SESSION_LIST)) return
+    safeNavigate(Routes.SESSION_LIST) {
+        popUpTo(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
 @Composable
 fun AppNavigation(
     chatRepository: ChatRepository,
@@ -771,6 +786,19 @@ fun AppNavigation(
                 onOpenPermissions = { navController.safeNavigate(Routes.PERMISSIONS) },
                 onOpenRoutines = { navController.safeNavigate(Routes.SCHEDULED_TASKS) },
                 onOpenSystemFile = { kind -> navController.safeNavigate(io.github.nanomuse.ui.sysfiles.systemFileRoute(kind)) },
+            )
+        }
+
+        // nanoMuse: tapping the header's Mera capsule opens the full pet page; its
+        // own "Character settings" button leads on to the profile page above.
+        composable(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) {
+            io.github.nanomuse.ui.pet.MeraPetScreen(
+                onBack = { navController.returnHomeFromPet() },
+                onOpenSettings = {
+                    navController.safeNavigate(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 

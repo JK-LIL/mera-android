@@ -39,7 +39,7 @@
     <string name="nm_notif_working">%1$s 正在工作</string>
 
     <!-- 第一次對話：開場白 -->
-    <string name="nm_intro_hello">你好，我是 nanoMuse，住在你手機裡的私人助理。讓我替你分擔幾件事。</string>
+    <string name="nm_intro_hello">你好，我是 Mera，住在你手機裡的私人助理。讓我替你分擔幾件事。</string>
     <string name="nm_intro_how_i_work">先說說我怎麼工作：\n\n- 我有自己的電腦，一個 Linux 沙盒和一個瀏覽器，能跑指令、開網頁、填表單。\n- 你掛載給我的檔案和相簿，我能讀、能整理；提醒和排程任務也可以交給我。\n- 關鍵的一步之前，我會先問你。\n- 一切都在這支手機上跑。對話發給你自己設定的模型；登入 nanoMuse Cloud 後，這段對話也會同步到你的其他裝置，可以在「資料控制」裡關掉。</string>
     <string name="nm_intro_ask_name">開始之前，我該怎麼稱呼你？</string>
 
@@ -1498,4 +1498,6 @@
     <string name="nm_wait_relay_retrying">模型繁忙，正在自動重試（%1$d 秒）…</string>
     <string name="nm_wait_retrying">模型繁忙，正在自動重試（%1$d/%2$d）…</string>
     <string name="nm_wait_retrying_countdown">模型繁忙，%3$d 秒後自動重試（%1$d/%2$d）…</string>
+    <string name="nm_mera_back_home">返回主畫面</string>
+    <string name="nm_mera_character_settings">角色設定</string>
 </resources>

@@ -489,6 +489,12 @@ fun NanoMuseHome(
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
+                                // nanoMuse: the capsule's face and name open the full Mera pet page.
+                                nmOpenPet = {
+                                    navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 // nanoMuse: preserve the full-size blur source, but keep
                                 // the chat footer above the bar measured by Scaffold.
                                 nmBottomOverlay = bottom,
@@ -534,8 +540,8 @@ fun NanoMuseHome(
                                     mood = mood,
                                     name = agentName,
                                     statusLine = statusLine,
-                                    onAvatarClick = { navController.safeNavigate(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) },
-                                    onNameClick = { navController.safeNavigate(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) },
+                                    onAvatarClick = { navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) { launchSingleTop = true } },
+                                    onNameClick = { navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) { launchSingleTop = true } },
                                     onOpenDrawer = { openDrawer() },
                                     navController = navController,
                                     mainSessionId = mainSessionId,

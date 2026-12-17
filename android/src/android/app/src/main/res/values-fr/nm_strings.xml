@@ -42,7 +42,7 @@
     <string name="nm_notif_working">%1$s travaille</string>
 
     <!-- First conversation: the scripted opening (see io.github.nanomuse.onboarding) -->
-    <string name="nm_intro_hello">Bonjour, je suis nanoMuse, l’assistant qui vit sur votre téléphone. Laissez-moi vous décharger de quelques tâches.</string>
+    <string name="nm_intro_hello">Bonjour, je suis Mera, l’assistante qui vit sur votre téléphone. Laissez-moi vous décharger de quelques tâches.</string>
     <string name="nm_intro_how_i_work">Un mot sur ma façon de travailler :\n\n- J’ai mon propre ordinateur (un bac à sable Linux et un navigateur), donc je peux exécuter des commandes, ouvrir des sites et remplir des formulaires.\n- Je peux lire et organiser les fichiers et photos que vous montez pour moi, et m’occuper des rappels et des tâches planifiées.\n- Avant toute étape qui compte, je vous demande d’abord.\n- Tout tourne sur ce téléphone. Vos messages vont au modèle que vous avez configuré ; avec nanoMuse Cloud, cette conversation vous suit aussi sur vos autres appareils ; Contrôle des données permet de le désactiver.</string>
     <string name="nm_intro_ask_name">Avant de commencer, comment dois-je vous appeler ?</string>
 
@@ -1533,4 +1533,6 @@
     <string name="nm_wait_relay_retrying">Modèle occupé, nouvelle tentative automatique (%1$d s)…</string>
     <string name="nm_wait_retrying">Modèle occupé, nouvelle tentative automatique (%1$d/%2$d)…</string>
     <string name="nm_wait_retrying_countdown">Modèle occupé, nouvelle tentative dans %3$d s (%1$d/%2$d)…</string>
+    <string name="nm_mera_back_home">Retour à l’accueil</string>
+    <string name="nm_mera_character_settings">Réglages du personnage</string>
 </resources>

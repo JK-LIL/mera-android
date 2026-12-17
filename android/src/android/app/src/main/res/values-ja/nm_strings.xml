@@ -40,7 +40,7 @@
     <string name="nm_notif_working">%1$s が作業中です</string>
 
     <!-- First conversation: the scripted opening (see io.github.nanomuse.onboarding) -->
-    <string name="nm_intro_hello">こんにちは、nanoMuse です。あなたのスマートフォンの中に住んでいるアシスタントです。いくつかの用事を代わりに引き受けます。</string>
+    <string name="nm_intro_hello">こんにちは、Mera です。あなたのスマートフォンの中に住んでいるアシスタントです。いくつかの用事を代わりに引き受けます。</string>
     <string name="nm_intro_how_i_work">私の働き方について少し:\n\n- 自分のコンピューター（Linux のサンドボックスとブラウザー）を持っているので、コマンドの実行、ウェブサイトを開くこと、フォームの入力ができます。\n- マウントしてもらったファイルや写真を読んで整理し、リマインダーや予定されたタスクを引き受けます。\n- 重要な操作の前には、必ず先にあなたに確認します。\n- すべてはこの端末上で動きます。メッセージは設定したモデルに送られます。nanoMuse Cloud にサインインしていると、この会話はほかの端末にも同期されます。データ管理でオフにできます。</string>
     <string name="nm_intro_ask_name">始める前に、あなたのことを何とお呼びすればいいですか？</string>
 
@@ -1528,4 +1528,6 @@
     <string name="nm_wait_relay_retrying">モデルが混雑しています。自動で再試行中（%1$d 秒）…</string>
     <string name="nm_wait_retrying">モデルが混雑しています。自動で再試行中（%1$d/%2$d）…</string>
     <string name="nm_wait_retrying_countdown">モデルが混雑しています。%3$d 秒後に自動再試行（%1$d/%2$d）…</string>
+    <string name="nm_mera_back_home">ホームに戻る</string>
+    <string name="nm_mera_character_settings">キャラクター設定</string>
 </resources>

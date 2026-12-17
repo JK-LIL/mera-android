@@ -42,7 +42,7 @@
     <string name="nm_notif_working">%1$s is working</string>
 
     <!-- First conversation: the scripted opening (see io.github.nanomuse.onboarding) -->
-    <string name="nm_intro_hello">Hi, I\'m nanoMuse, the assistant that lives on your phone. Let me take a few things off your plate.</string>
+    <string name="nm_intro_hello">Hi, I\'m Mera, the assistant that lives on your phone. Let me take a few things off your plate.</string>
     <string name="nm_intro_how_i_work">A bit about how I work:\n\n- I have my own computer (a Linux sandbox and a browser), so I can run commands, open websites and fill in forms.\n- I can read and organise the files and photos you mount for me, and take care of reminders and scheduled tasks.\n- Before any step that matters, I ask you first.\n- Everything runs on this phone. Your messages go to the model you configured; signed in to nanoMuse Cloud, this conversation also follows you to your other devices; Data controls switches that off.</string>
     <string name="nm_intro_ask_name">Before we start, what should I call you?</string>
 
@@ -1511,4 +1511,6 @@
     <string name="nm_psync_delete_sub">Removes encrypted API provider copies from nanoMuse Cloud. Each device keeps what it already has; sync stays on.</string>
     <string name="nm_psync_delete_confirm">The synced API providers and encrypted keys are removed from nanoMuse Cloud. Providers configured on your devices stay as they are.</string>
     <string name="nm_psync_deleted">Synced API providers deleted.</string>
+    <string name="nm_mera_back_home">Back to main screen</string>
+    <string name="nm_mera_character_settings">Character settings</string>
 </resources>
