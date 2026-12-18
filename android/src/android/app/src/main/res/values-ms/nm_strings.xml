@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">Ejen anda. Ketik untuk menukar nama, ikon atau gayanya.</string>
+    <string name="nm_mera_work_focus">Tekun bekerja</string>
+    <string name="nm_mera_work_tired">Penatnya…</string>
+    <string name="nm_mera_work_breath">Fuh…</string>
+    <string name="nm_mera_work_next_step">Setapak demi setapak</string>
+    <string name="nm_mera_work_progress">Ada kemajuan</string>
+    <string name="nm_mera_task_done">Tugas selesai.</string>
     <string name="nm_status_waiting">Menunggu anda</string>
     <string name="nm_status_replying">Sedang menulis balasan</string>
     <string name="nm_status_on">Sedang buat: %1$s</string>

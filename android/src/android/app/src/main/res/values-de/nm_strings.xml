@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">Dein Agent. Tippe, um Name, Bild oder Stil zu ändern.</string>
+    <string name="nm_mera_work_focus">Fleißig am Werk</string>
+    <string name="nm_mera_work_tired">So müde…</string>
+    <string name="nm_mera_work_breath">Puh…</string>
+    <string name="nm_mera_work_next_step">Schritt für Schritt</string>
+    <string name="nm_mera_work_progress">Es geht voran</string>
+    <string name="nm_mera_task_done">Aufgabe erledigt.</string>
     <string name="nm_status_waiting">Wartet auf dich</string>
     <string name="nm_status_replying">Schreibt die Antwort</string>
     <string name="nm_status_on">Dran: %1$s</string>

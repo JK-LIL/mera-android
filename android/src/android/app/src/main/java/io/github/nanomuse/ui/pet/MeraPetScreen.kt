@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.DownloadListener
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -65,9 +66,37 @@ const val ROUTE_MERA_PET = "nanomuse/mera"
 
 private const val MERA_PET_BASE_URL = "file:///android_asset/mera/mera.html"
 private const val MERA_PET_ASSET_PREFIX = "file:///android_asset/mera/"
-private const val MERA_PET_READY_QUERY = "document.documentElement.dataset.meraReady === 'true'"
-private const val MERA_PET_POLL_MS = 100L
 private const val MERA_PET_READY_TIMEOUT_MS = 10_000L
+private const val MERA_PET_HOST_NAME = "MeraPetHost"
+private const val MERA_PET_STOP_WATCH =
+    "window.__meraPetReadyWatch && window.__meraPetReadyWatch.stop && window.__meraPetReadyWatch.stop()"
+
+// The page already owns the readiness contract: dataset.meraReady flips after its first full
+// frame and window dispatches mera-ready. A watcher installed in the page reports that once
+// through the tiny host bridge, so the app waits on the event instead of polling JavaScript
+// every 100ms. The immediate check closes the install race (ready before the watcher existed);
+// the event closes the other one. No per-frame loop is needed on the native side.
+private const val MERA_PET_WATCH_SCRIPT = """
+(function () {
+  var key = '__meraPetReadyWatch';
+  if (window[key] && !window[key].stopped) return;
+  var stopped = false;
+  function stop() {
+    stopped = true;
+    window[key] = { stopped: true, stop: function () {} };
+    window.removeEventListener('mera-ready', ready);
+  }
+  function ready() {
+    if (stopped) return;
+    if (!document.documentElement || document.documentElement.dataset.meraReady !== 'true') return;
+    stop();
+    try { window.MeraPetHost.onReady(); } catch (error) {}
+  }
+  window[key] = { stopped: false, stop: stop };
+  window.addEventListener('mera-ready', ready);
+  ready();
+})()
+"""
 
 /** embed=pet fills the WebView; the theme only selects the native base behind it. */
 internal fun meraPetUrl(dark: Boolean): String =
@@ -78,16 +107,13 @@ private enum class PetPageState { LOADING, READY, FAILED }
 private class MeraPetWebViewHolder {
     var view: WebView? = null
     var observer: LifecycleEventObserver? = null
-    var poll: Runnable? = null
     var timeout: Runnable? = null
-    var pageFinished = false
+    var pageCommitted = false
     var paused = false
     var state by mutableStateOf(PetPageState.LOADING)
 
-    fun cancelCallbacks(view: WebView) {
-        poll?.let { view.removeCallbacks(it) }
+    fun cancelTimeout(view: WebView) {
         timeout?.let { view.removeCallbacks(it) }
-        poll = null
         timeout = null
     }
 }
@@ -107,50 +133,57 @@ private fun isLocalPetAsset(url: String): Boolean =
     url.startsWith(MERA_PET_ASSET_PREFIX) || url.startsWith("data:") || url.startsWith("blob:")
 
 private fun failPet(view: WebView, holder: MeraPetWebViewHolder, pause: Boolean) {
-    holder.cancelCallbacks(view)
+    holder.cancelTimeout(view)
     holder.state = PetPageState.FAILED
     view.alpha = 0f
+    stopPetReadyWatch(view)
     if (pause) runCatching { view.onPause() }
 }
 
-/**
- * Wait for the page to finish and then for `dataset.meraReady`. Polling ends on the first ready
- * frame, the timeout, a lifecycle pause or a dead renderer, so a failed page is never queried
- * again; the visible retry button recreates the WebView instead.
- */
-private fun startPetReadyPoll(view: WebView, holder: MeraPetWebViewHolder) {
+private fun stopPetReadyWatch(view: WebView) {
+    runCatching { view.evaluateJavascript(MERA_PET_STOP_WATCH, null) }
+}
+
+private fun markPetReady(view: WebView, holder: MeraPetWebViewHolder) {
     if (holder.view !== view || holder.paused || holder.state != PetPageState.LOADING) return
-    holder.cancelCallbacks(view)
-    val check = object : Runnable {
-        override fun run() {
-            if (holder.view !== view || holder.paused || holder.state != PetPageState.LOADING) {
-                holder.poll = null
-                return
-            }
-            view.evaluateJavascript(MERA_PET_READY_QUERY) { value ->
-                if (holder.view !== view || holder.paused || holder.state != PetPageState.LOADING) {
-                    holder.poll = null
-                    return@evaluateJavascript
-                }
-                if (value == "true" && holder.pageFinished) {
-                    holder.cancelCallbacks(view)
-                    holder.state = PetPageState.READY
-                    view.alpha = 1f
-                } else {
-                    view.postDelayed(this, MERA_PET_POLL_MS)
-                }
-            }
-        }
+    holder.cancelTimeout(view)
+    holder.state = PetPageState.READY
+    view.alpha = 1f
+}
+
+/** The page's only way back to the app: say the first full frame is on screen. */
+private class MeraPetReadyHost(
+    private val view: WebView,
+    private val holder: MeraPetWebViewHolder,
+) {
+    @JavascriptInterface
+    fun onReady() {
+        view.post { markPetReady(view, holder) }
     }
-    holder.poll = check
+}
+
+private fun armPetTimeout(view: WebView, holder: MeraPetWebViewHolder) {
+    if (holder.view !== view || holder.paused || holder.state != PetPageState.LOADING ||
+        holder.timeout != null
+    ) return
     val timeout = Runnable {
         if (holder.view === view && holder.state == PetPageState.LOADING) {
             failPet(view, holder, pause = true)
         }
     }
     holder.timeout = timeout
-    view.postDelayed(check, MERA_PET_POLL_MS)
     view.postDelayed(timeout, MERA_PET_READY_TIMEOUT_MS)
+}
+
+/**
+ * Install the page-side watcher. It reports the first ready frame through [MeraPetReadyHost];
+ * it is idempotent and ends on readiness, timeout, lifecycle pause or disposal, so a failed
+ * page is never queried again; the visible retry button recreates the WebView instead.
+ */
+private fun startPetReadyWatch(view: WebView, holder: MeraPetWebViewHolder) {
+    if (holder.view !== view || holder.paused || holder.state != PetPageState.LOADING) return
+    armPetTimeout(view, holder)
+    runCatching { view.evaluateJavascript(MERA_PET_WATCH_SCRIPT, null) }
 }
 
 /**
@@ -216,10 +249,12 @@ private fun MeraPetStage(dark: Boolean, modifier: Modifier = Modifier) {
                 holder.observer = null
                 val view = holder.view
                 holder.view = null
-                holder.pageFinished = false
+                holder.pageCommitted = false
                 if (view != null) {
-                    holder.cancelCallbacks(view)
+                    holder.cancelTimeout(view)
                     runCatching { view.stopLoading() }
+                    stopPetReadyWatch(view)
+                    runCatching { view.removeJavascriptInterface(MERA_PET_HOST_NAME) }
                     runCatching { view.removeAllViews() }
                     (view.parent as? ViewGroup)?.removeView(view)
                     runCatching { view.destroy() }
@@ -263,7 +298,7 @@ private fun MeraPetStage(dark: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 private fun createMeraPetWebView(
     context: Context,
     lifecycleOwner: androidx.lifecycle.LifecycleOwner,
@@ -315,17 +350,25 @@ private fun createMeraPetWebView(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 if (view != null && url != null && url.startsWith(MERA_PET_ASSET_PREFIX)) {
-                    holder.cancelCallbacks(view)
-                    holder.pageFinished = false
+                    holder.cancelTimeout(view)
+                    holder.pageCommitted = false
                     holder.state = PetPageState.LOADING
                     view.alpha = 0f
+                    armPetTimeout(view, holder)
+                }
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                if (url != null && url.startsWith(MERA_PET_ASSET_PREFIX)) {
+                    holder.pageCommitted = true
+                    startPetReadyWatch(view, holder)
                 }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (view != null && url != null && url.startsWith(MERA_PET_ASSET_PREFIX)) {
-                    holder.pageFinished = true
-                    startPetReadyPoll(view, holder)
+                    holder.pageCommitted = true
+                    startPetReadyWatch(view, holder)
                 }
             }
 
@@ -347,15 +390,17 @@ private fun createMeraPetWebView(
                 when (event) {
                     Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> {
                         holder.paused = true
-                        holder.cancelCallbacks(this)
+                        holder.cancelTimeout(this)
+                        stopPetReadyWatch(this)
                         onPause()
                     }
                     Lifecycle.Event.ON_RESUME -> {
                         holder.paused = false
                         if (holder.state != PetPageState.FAILED) {
                             onResume()
-                            if (holder.state == PetPageState.LOADING && holder.pageFinished) {
-                                startPetReadyPoll(this, holder)
+                            if (holder.state == PetPageState.LOADING) {
+                                armPetTimeout(this, holder)
+                                if (holder.pageCommitted) startPetReadyWatch(this, holder)
                             }
                         }
                     }
@@ -367,7 +412,9 @@ private fun createMeraPetWebView(
         holder.observer = observer
         holder.view = this
         holder.paused = !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        addJavascriptInterface(MeraPetReadyHost(this, holder), MERA_PET_HOST_NAME)
         if (!holder.paused) {
+            armPetTimeout(this, holder)
             runCatching { onResume() }
         }
         loadUrl(url)

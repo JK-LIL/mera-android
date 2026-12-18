@@ -1,14 +1,17 @@
 package io.github.nanomuse.ui.avatar
 
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +25,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openminis.app.R
 import io.github.nanomuse.ui.home.MuseNamePill
 import io.github.nanomuse.ui.home.PILL_AREA_HEIGHT
@@ -30,46 +36,142 @@ import io.github.nanomuse.ui.home.pullUp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val NORMAL_CAPSULE_SCALE = 1.13f
 private const val WORKING_CAPSULE_SCALE = 2f
 
+/** The finished face and its bubble stay for this long, measured on the real-time clock. */
+internal const val MERA_HAPPY_WINDOW_MS = 60_000L
+
+/** How long the shy reaction (and its single particle burst) plays before another tap can open. */
+internal const val MERA_SHY_PLAYBACK_MS = 1_700L
+
 enum class MeraAvatarVisualState(val jsName: String) {
     IDLE("idle"), WORKING("working"), HAPPY("happy"), SHY("shy"),
 }
 
 // The main chat remains composed behind other tabs. Side conversations have their own run.
-private val mainCapsule = CapsuleState()
+private val mainCapsule: CapsuleState by lazy { CapsuleState() }
 
-private class CapsuleState {
+/**
+ * One capsule's visual lifecycle. Every work completion gets a fresh [MERA_HAPPY_WINDOW_MS]
+ * window and every happy first tap a fresh [MERA_SHY_PLAYBACK_MS] playback; a generation
+ * ticket retires any older coroutine so a late tick or a new work run cannot overwrite the
+ * current reaction. Expiry is compared against [now] (the elapsed-realtime clock), so a phone
+ * that slept through the window still treats the next tap as idle instead of eating it.
+ */
+internal class CapsuleState(
+    private val now: () -> Long = { SystemClock.elapsedRealtime() },
+) {
+    private val timerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     var state by mutableStateOf(MeraAvatarVisualState.IDLE)
         private set
-    private var settle: Job? = null
+    private var expiry: Job? = null
+    private var expiryGeneration = 0L
+    private var deadline = 0L
+    private var closed = false
 
+    /**
+     * Called once per composition frame (and again behind other tabs). Only a transition into
+     * WORKING clears timers; repeated `false` reports from another header must not extend or
+     * restart the current window.
+     */
     fun observeWorking(working: Boolean) {
+        if (closed) return
         if (working) {
-            settle?.cancel()
-            settle = null
-            state = MeraAvatarVisualState.WORKING
-        } else if (state == MeraAvatarVisualState.WORKING) {
-            state = MeraAvatarVisualState.HAPPY
+            if (state != MeraAvatarVisualState.WORKING) {
+                invalidateExpiry()
+                state = MeraAvatarVisualState.WORKING
+            }
+            return
+        }
+        when (state) {
+            MeraAvatarVisualState.WORKING -> {
+                state = MeraAvatarVisualState.HAPPY
+                armExpiry(MERA_HAPPY_WINDOW_MS)
+            }
+            MeraAvatarVisualState.HAPPY, MeraAvatarVisualState.SHY -> refreshExpiry()
+            MeraAvatarVisualState.IDLE -> Unit
         }
     }
 
+    /**
+     * The first tap on the happy face spends the bubble and plays the shy reaction in place;
+     * only a tap when idle opens the page. A stale happy/shy window expires on this same read.
+     */
     fun tap(open: () -> Unit) {
+        if (closed) return
+        refreshExpiry()
         when (state) {
             MeraAvatarVisualState.IDLE -> open()
             MeraAvatarVisualState.HAPPY -> {
                 state = MeraAvatarVisualState.SHY
-                settle = CoroutineScope(Dispatchers.Main.immediate).launch {
-                    delay(1_700L)
-                    state = MeraAvatarVisualState.IDLE
-                }
+                armExpiry(MERA_SHY_PLAYBACK_MS)
             }
             MeraAvatarVisualState.WORKING, MeraAvatarVisualState.SHY -> Unit
         }
+    }
+
+    /**
+     * Re-check the real-time deadline and re-arm a still-live happy/shy window for the real
+     * time left. A coroutine delay counts uptime, which stops in deep sleep; without re-arming
+     * on resume, a window that slept through part of its minute would outlive its deadline.
+     * The deadline itself never moves.
+     */
+    fun refreshExpiry() {
+        if (closed) return
+        val current = state
+        if (current != MeraAvatarVisualState.HAPPY && current != MeraAvatarVisualState.SHY) return
+        if (now() >= deadline) {
+            invalidateExpiry()
+            state = MeraAvatarVisualState.IDLE
+        } else {
+            scheduleExpiry()
+        }
+    }
+
+    fun close() {
+        if (closed) return
+        closed = true
+        invalidateExpiry()
+        timerScope.cancel()
+    }
+
+    private fun armExpiry(windowMs: Long) {
+        deadline = now() + windowMs
+        scheduleExpiry()
+    }
+
+    /** Start a fresh coroutine for the current deadline; callers never change the deadline. */
+    private fun scheduleExpiry() {
+        expiry?.cancel()
+        val ticket = ++expiryGeneration
+        expiry = timerScope.launch {
+            while (true) {
+                val remaining = deadline - now()
+                if (remaining <= 0L) break
+                delay(remaining)
+            }
+            if (closed || ticket != expiryGeneration) return@launch
+            val current = state
+            if (current == MeraAvatarVisualState.HAPPY || current == MeraAvatarVisualState.SHY) {
+                expiry = null
+                deadline = 0L
+                state = MeraAvatarVisualState.IDLE
+            }
+        }
+    }
+
+    private fun invalidateExpiry() {
+        expiryGeneration += 1
+        expiry?.cancel()
+        expiry = null
+        deadline = 0L
     }
 }
 
@@ -89,7 +191,9 @@ fun meraCapsuleOverlap(scale: Float): Dp = PILL_OVERLAP *
 
 /**
  * The header's Mera capsule. Only the face grows when the agent works; the name pill keeps its
- * size and normal text and moves below the enlarged face.
+ * size and normal text and moves below the enlarged face. A finished run keeps its happy face
+ * and bubble for at most [MERA_HAPPY_WINDOW_MS]; its first tap plays the shy reaction in place,
+ * and only a later tap (or a tap after the window) opens the pet page through [onAvatarClick].
  */
 @Composable
 fun MeraCapsule(
@@ -106,19 +210,43 @@ fun MeraCapsule(
     scale: Float = meraCapsuleScale(working),
 ) {
     val capsule = if (mainChat) mainCapsule else remember { CapsuleState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, capsule) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) capsule.refreshExpiry()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // The side-chat capsule belongs to this composition, not to the lifecycle owner: a new
+    // owner (rotation) must keep using the same state after the observer re-registers.
+    DisposableEffect(capsule) {
+        onDispose { if (!mainChat) capsule.close() }
+    }
     SideEffect { capsule.observeWorking(working) }
-    fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let {
-        { if (!working) capsule.tap(it) }
+    val visualState = if (working) MeraAvatarVisualState.WORKING else capsule.state
+    fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
+        {
+            if (!working) {
+                // With the avatar hidden there is no bubble or shy face to show, so the work-end
+                // reaction must not eat a tap that has no visual feedback.
+                if (discSize == null) callback() else capsule.tap(callback)
+            }
+        }
     }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.zIndex(1f),
+        modifier = modifier.fillMaxWidth().zIndex(1f),
     ) {
         if (discSize != null) {
-            // Reserve the scaled footprint; the disc itself is scaled and clipped by its layer.
+            // The slot spans the safe title area, not just the disc: the bubble is laid out
+            // with matchParentSize and needs that width; only its height is the scaled disc.
             Box(
-                modifier = Modifier.requiredSize(discSize * scale).zIndex(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .requiredHeight(discSize * scale)
+                    .zIndex(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 AgentAvatarDisc(
@@ -128,10 +256,11 @@ fun MeraCapsule(
                         scaleX = scale
                         scaleY = scale
                     },
-                    avatarState = if (working) MeraAvatarVisualState.WORKING else capsule.state,
+                    avatarState = visualState,
                     contentDescription = if (onAvatarClick != null) stringResource(R.string.nm_avatar_content_description) else null,
                     onClick = guarded(onAvatarClick),
                 )
+                MeraCelebration(state = visualState, discSize = discSize * scale)
             }
         } else {
             Spacer(Modifier.height(10.dp))

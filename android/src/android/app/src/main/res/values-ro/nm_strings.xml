@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">Agentul tău. Atinge pentru a-i schimba numele, pictograma sau stilul.</string>
+    <string name="nm_mera_work_focus">Muncesc de zor</string>
+    <string name="nm_mera_work_tired">Ce oboseală…</string>
+    <string name="nm_mera_work_breath">Uf…</string>
+    <string name="nm_mera_work_next_step">Pas cu pas</string>
+    <string name="nm_mera_work_progress">Fac progrese</string>
+    <string name="nm_mera_task_done">Sarcină încheiată.</string>
     <string name="nm_status_waiting">Te așteaptă</string>
     <string name="nm_status_replying">Scrie răspunsul</string>
     <string name="nm_status_on">Se ocupă: %1$s</string>

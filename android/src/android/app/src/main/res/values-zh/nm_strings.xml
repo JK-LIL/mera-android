@@ -10,6 +10,12 @@
 
     <!-- 聊天页头部 -->
     <string name="nm_avatar_content_description">Mera，点一下打开角色档案和记忆</string>
+    <string name="nm_mera_work_focus">努力工作中~</string>
+    <string name="nm_mera_work_tired">好累呀...</string>
+    <string name="nm_mera_work_breath">呼呼...</string>
+    <string name="nm_mera_work_next_step">一步一步来~</string>
+    <string name="nm_mera_work_progress">有进展啦~</string>
+    <string name="nm_mera_task_done">任务完成啦！</string>
     <string name="nm_status_waiting">等你确认</string>
     <string name="nm_status_replying">正在回复</string>
     <string name="nm_status_on">正在处理：%1$s</string>

@@ -19,6 +19,7 @@ import com.openminis.app.deeplink.DeepLinkAction
 import com.openminis.app.deeplink.DeepLinkCoordinator
 import com.openminis.app.ui.settings.KEY_LAUNCH_SESSION
 import com.openminis.app.ui.settings.getAppearancePrefs
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.compose.ui.window.DialogProperties
@@ -84,6 +85,39 @@ import com.openminis.app.ui.onboarding.OnboardingModelSelectionScreen
 // Source: m3.material.io/styles/motion/easing-and-duration/tokens-specs
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
+
+// nanoMuse: Shorten the shared-axis transition when opening or leaving Mera's WebView.
+// All other routes keep their original durations.
+private const val MERA_PET_ENTER_MS = 140
+private const val MERA_PET_EXIT_MS = 100
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.touchesMeraPet(): Boolean =
+    initialState.destination.route == io.github.nanomuse.ui.pet.ROUTE_MERA_PET ||
+        targetState.destination.route == io.github.nanomuse.ui.pet.ROUTE_MERA_PET
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFromStart(ms: Int) =
+    slideIntoContainer(
+        AnimatedContentTransitionScope.SlideDirection.Start,
+        animationSpec = tween(ms, easing = EmphasizedDecelerate),
+    ) + fadeIn(animationSpec = tween(ms, easing = EmphasizedDecelerate))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitToStart(ms: Int) =
+    slideOutOfContainer(
+        AnimatedContentTransitionScope.SlideDirection.Start,
+        animationSpec = tween(ms, easing = EmphasizedAccelerate),
+    ) + fadeOut(animationSpec = tween(ms, easing = EmphasizedAccelerate))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterFromEnd(ms: Int) =
+    slideIntoContainer(
+        AnimatedContentTransitionScope.SlideDirection.End,
+        animationSpec = tween(ms, easing = EmphasizedDecelerate),
+    ) + fadeIn(animationSpec = tween(ms, easing = EmphasizedDecelerate))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitToEnd(ms: Int) =
+    slideOutOfContainer(
+        AnimatedContentTransitionScope.SlideDirection.End,
+        animationSpec = tween(ms, easing = EmphasizedAccelerate),
+    ) + fadeOut(animationSpec = tween(ms, easing = EmphasizedAccelerate))
 
 object Routes {
     const val SESSION_LIST = "sessions"
@@ -573,28 +607,16 @@ fun AppNavigation(
         // flashes; the slightly longer enter spec (300ms vs 220ms) is
         // covered by the same guard.
         enterTransition = {
-            slideIntoContainer(
-                AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(300, easing = EmphasizedDecelerate),
-            ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+            enterFromStart(if (touchesMeraPet()) MERA_PET_ENTER_MS else 300)
         },
         exitTransition = {
-            slideOutOfContainer(
-                AnimatedContentTransitionScope.SlideDirection.Start,
-                animationSpec = tween(200, easing = EmphasizedAccelerate),
-            ) + fadeOut(animationSpec = tween(200, easing = EmphasizedAccelerate))
+            exitToStart(if (touchesMeraPet()) MERA_PET_EXIT_MS else 200)
         },
         popEnterTransition = {
-            slideIntoContainer(
-                AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(300, easing = EmphasizedDecelerate),
-            ) + fadeIn(animationSpec = tween(300, easing = EmphasizedDecelerate))
+            enterFromEnd(if (touchesMeraPet()) MERA_PET_ENTER_MS else 300)
         },
         popExitTransition = {
-            slideOutOfContainer(
-                AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(200, easing = EmphasizedAccelerate),
-            ) + fadeOut(animationSpec = tween(200, easing = EmphasizedAccelerate))
+            exitToEnd(if (touchesMeraPet()) MERA_PET_EXIT_MS else 200)
         },
     ) {
         // [T-android-tablet-split] SESSION_LIST and CHAT both render the same

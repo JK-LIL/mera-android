@@ -9,15 +9,22 @@ and licence notes are in [README.md](../README.md), and the bundled Mera Lab pag
 is described in [MERALAB.md](../MERALAB.md).
 
 - **Header capsule.** At rest, tapping Mera's face or name opens the full pet page.
-  While the agent works, the face keeps its working size and a tap does not leave
-  the page; the first tap after work shows the shy mood instead of navigating.
+  While the agent works, the face keeps its working size, a short random line
+  appears beside it now and then, and a tap does not leave the page. When the work
+  finishes, the completion line stays beside the face until the first tap: that
+  tap plays the shy mood with a single particle burst, and the next tap opens the
+  pet page. Without a tap, the capsule returns to its resting entry after 60
+  seconds, so the next tap opens the page directly.
 - **Pet page.** The offline `mera.html?embed=pet&theme=light|dark` page fills the
   area between the status bar and the two native buttons. Petting the head and
   ears, chasing the tail, rubbing a front paw and pulling the claws work on the
   stage. *Back to main screen* returns to the home shell, keeping the same home
   screen when it is already on the stack; when the stack started at a chat, home
   opens above the chat, and the system back key still pops one screen.
-  *Character settings* opens the existing character profile.
+  *Character settings* opens the existing character profile. Opening and
+  returning use a shorter shared-axis transition, the page signals its first
+  complete frame to the app directly instead of being polled, and the bundled
+  page has been tuned for cold start and sustained touch.
 - **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) shows the
   typing paws and the lit laptop screen while the agent streams. The resting
   paws are hidden in that pose and return when work ends or the state becomes

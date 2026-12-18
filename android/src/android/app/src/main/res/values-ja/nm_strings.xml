@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">あなたのエージェントです。タップして名前、アイコン、スタイルを変更できます。</string>
+    <string name="nm_mera_work_focus">がんばって作業中</string>
+    <string name="nm_mera_work_tired">つかれたな…</string>
+    <string name="nm_mera_work_breath">ふぅ…</string>
+    <string name="nm_mera_work_next_step">一歩ずつ</string>
+    <string name="nm_mera_work_progress">進んでるよ</string>
+    <string name="nm_mera_task_done">できたよ。</string>
     <string name="nm_status_waiting">あなたの操作を待っています</string>
     <string name="nm_status_replying">返信を書いています</string>
     <string name="nm_status_on">作業中: %1$s</string>

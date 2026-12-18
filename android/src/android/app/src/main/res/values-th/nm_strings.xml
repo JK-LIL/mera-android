@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">เอเจนต์ของคุณ แตะเพื่อเปลี่ยนชื่อ ไอคอน หรือสไตล์</string>
+    <string name="nm_mera_work_focus">ตั้งใจทำงานอยู่</string>
+    <string name="nm_mera_work_tired">เหนื่อยจัง…</string>
+    <string name="nm_mera_work_breath">ฟู่…</string>
+    <string name="nm_mera_work_next_step">ค่อย ๆ ไปทีละขั้น</string>
+    <string name="nm_mera_work_progress">เริ่มคืบหน้าแล้ว</string>
+    <string name="nm_mera_task_done">งานเสร็จแล้วจ้า</string>
     <string name="nm_status_waiting">รอคุณอยู่</string>
     <string name="nm_status_replying">กำลังเขียนคำตอบ</string>
     <string name="nm_status_on">กำลังทำ: %1$s</string>

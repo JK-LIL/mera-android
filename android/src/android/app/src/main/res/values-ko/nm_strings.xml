@@ -11,6 +11,12 @@
 
     <!-- Chat header -->
     <string name="nm_avatar_content_description">내 에이전트. 탭해서 이름, 아이콘, 스타일을 바꿉니다.</string>
+    <string name="nm_mera_work_focus">열심히 하는 중</string>
+    <string name="nm_mera_work_tired">힘들다…</string>
+    <string name="nm_mera_work_breath">휴…</string>
+    <string name="nm_mera_work_next_step">한 걸음씩</string>
+    <string name="nm_mera_work_progress">조금씩 되는 중</string>
+    <string name="nm_mera_task_done">작업 끝났어요.</string>
     <string name="nm_status_waiting">기다리는 중</string>
     <string name="nm_status_replying">답장 쓰는 중</string>
     <string name="nm_status_on">진행 중: %1$s</string>
