@@ -46,7 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openminis.app.R
 import java.io.ByteArrayInputStream
 
-private const val MERA_AVATAR_URL = "file:///android_asset/mera/mera.html?embed=avatar&renderer=svg"
+internal const val MERA_AVATAR_URL = "file:///android_asset/mera/mera.html?embed=avatar&renderer=svg"
 private const val MERA_ASSET_PREFIX = "file:///android_asset/mera/"
 private const val MERA_READY_POLL_MS = 60L
 private const val MERA_READY_SLOW_POLL_MS = 400L

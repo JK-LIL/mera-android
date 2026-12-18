@@ -15,21 +15,29 @@ is described in [MERALAB.md](../MERALAB.md).
   tap plays the shy mood with a single particle burst, and the next tap opens the
   pet page. Without a tap, the capsule returns to its resting entry after 60
   seconds, so the next tap opens the page directly.
-- **Pet page.** The offline `mera.html?embed=pet&theme=light|dark` page fills the
-  area between the status bar and the two native buttons. Petting the head and
+- **Pet page.** The offline
+  `mera.html?embed=pet&theme=light|dark&renderer=gpu&gpuAtlas=prebuilt` page fills
+  the area between the status bar and the two native buttons. Petting the head and
   ears, chasing the tail, rubbing a front paw and pulling the claws work on the
-  stage. *Back to main screen* returns to the home shell, keeping the same home
-  screen when it is already on the stack; when the stack started at a chat, home
-  opens above the chat, and the system back key still pops one screen.
-  *Character settings* opens the existing character profile. Opening and
-  returning use a shorter shared-axis transition, the page signals its first
-  complete frame to the app directly instead of being polled, and the bundled
-  page has been tuned for cold start and sustained touch.
-- **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) shows the
-  typing paws and the lit laptop screen while the agent streams. The resting
-  paws are hidden in that pose and return when work ends or the state becomes
-  happy, shy or idle. Both wrists stay clear of the screen through the typing
-  cycle.
+  stage. The four expression atlases are prebuilt lossless WebP loaded from the
+  local `gpu-atlas-prebuilt.js` script, so WebGL2 preparation does not regenerate
+  them. If the local script is absent, stale or unusable, the page builds those
+  atlases at runtime instead. The stage shows its first SVG frame while the
+  remaining WebGL2 textures build in the background, then switches to WebGL2 when
+  they are ready; if WebGL2 is unavailable or its context is lost, it stays on or
+  returns to SVG without clearing readiness. *Back to main screen* returns to the
+  home shell, keeping the same home screen when it is already on the stack; when
+  the stack started at a chat, home opens above the chat, and the system back key
+  still pops one screen.
+  *Character settings* opens the existing character profile. Opening and returning
+  use a shorter shared-axis transition, the page signals its first complete frame
+  to the app directly instead of being polled, and the bundled page has been tuned
+  for cold start and sustained touch.
+- **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) keeps its
+  own SVG renderer and shows the typing paws and the lit laptop screen while the
+  agent streams. The resting paws are hidden in that pose and return when work
+  ends or the state becomes happy, shy or idle. Both wrists stay clear of the
+  screen through the typing cycle.
 - **Chat character.** The chat system prompt adds Mera's baseline after the name,
   style and personality from `SOUL.md`: a pearl-white, violet-eyed, fox-eared
   female virtual pet companion who types on a small computer, is earnest and

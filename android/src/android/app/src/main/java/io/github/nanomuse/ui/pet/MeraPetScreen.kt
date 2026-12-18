@@ -98,9 +98,15 @@ private const val MERA_PET_WATCH_SCRIPT = """
 })()
 """
 
-/** embed=pet fills the WebView; the theme only selects the native base behind it. */
+/**
+ * embed=pet fills the WebView; the theme only selects the native base behind it.
+ * The interactive stage asks for its WebGL2 renderer and its prebuilt expression atlases; the
+ * bundled page falls back to its SVG renderer when WebGL2 is unavailable, so the request cannot
+ * leave the stage blank.
+ */
 internal fun meraPetUrl(dark: Boolean): String =
-    "$MERA_PET_BASE_URL?embed=pet&theme=${if (dark) "dark" else "light"}"
+    "$MERA_PET_BASE_URL?embed=pet&theme=${if (dark) "dark" else "light"}" +
+        "&renderer=gpu&gpuAtlas=prebuilt"
 
 private enum class PetPageState { LOADING, READY, FAILED }
 
@@ -129,7 +135,7 @@ private fun blockedPetResponse() = WebResourceResponse(
 
 // Same single-file offline document as the header avatar: only its own asset tree, inline
 // data: modules and local blob: URLs may load.
-private fun isLocalPetAsset(url: String): Boolean =
+internal fun isLocalPetAsset(url: String): Boolean =
     url.startsWith(MERA_PET_ASSET_PREFIX) || url.startsWith("data:") || url.startsWith("blob:")
 
 private fun failPet(view: WebView, holder: MeraPetWebViewHolder, pause: Boolean) {
