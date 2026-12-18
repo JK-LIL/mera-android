@@ -208,7 +208,7 @@ internal class MeraNativeRenderer(
         viewDensity: Float,
     ): Boolean {
         if (viewWidth <= 0 || viewHeight <= 0) return false
-        val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY.toLong())
+        val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         if (display == null || display == EGL14.EGL_NO_DISPLAY) return false
         eglDisplay = display
         val versions = IntArray(2)
