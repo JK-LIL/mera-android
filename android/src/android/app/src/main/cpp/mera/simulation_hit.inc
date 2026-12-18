@@ -146,9 +146,10 @@ void Sim::rememberPawDraw(int64_t nowNs) {
     nextPawFrame_ ^= 1;
     frame.timeNs = nowNs;
     frame.side = paw_.side;
-    frame.scale = breathScale_;
-    frame.px = pivotX_;
-    frame.py = pivotY_;
+    const auto displayed = pose();
+    frame.scale = displayed.breathScale;
+    frame.px = displayed.pivotX;
+    frame.py = displayed.pivotY;
     // Snapshot the interpolated vertices, which can differ from the newest tick.
     frame.positions = limbs_->out.positions;
     const auto& p = frame.positions;
@@ -175,7 +176,7 @@ PawDown Sim::pawDownHit(double x, double y, int64_t nowNs) const {
         const auto& f = pawFrames_[index];
         if (f.side != side || f.timeNs == std::numeric_limits<int64_t>::min() ||
             nowNs < f.timeNs || nowNs-f.timeNs > 100000000) continue;
-        const double ratio = breathScale_ / f.scale;
+        const double ratio = pose().breathScale / f.scale;
         const double fx = f.px + (x-f.px)*ratio, fy = f.py + (y-f.py)*ratio;
         if (fx < f.minX || fx > f.maxX || fy < f.minY || fy > f.maxY) continue;
         double rx = 0;

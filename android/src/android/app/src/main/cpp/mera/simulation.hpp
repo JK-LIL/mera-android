@@ -76,11 +76,19 @@ struct DebugState {
 
     float worldPerCss = 1.0f;
     float unitsPerDp = 1.0f;
+
+    int pointerZone = 0;        // PointerState::Zone: none/head/ear-left/ear-right/tail/body/paw
+    int hitPartAtPointer = -1;  // model::Part under the pointer, -1 if none
+    int pawPhase = 0;           // PawReaction::Phase: idle/held/pet/pull/rebound
+    float interpolation = 1.0f; // render alpha between the last two 120 Hz ticks
 };
 
 // Single-owner simulation: every member runs on the EGL/render thread.
-// Coordinates are the 1280x900 authored world. Physics uses a fixed 120 Hz
-// step; the once-per-frame behaviour state advances on paired steps (60 Hz).
+// Coordinates are the 1280x900 authored world. Physics and all control state
+// (pointer press/motion, paw pull, head spring, tail dodge, reactions, mood)
+// advance on a fixed 120 Hz tick, with rates normalised by the tick dt. Mesh
+// and Pose output is interpolated between the last two ticks at the frame time
+// so 120/150 Hz displays stay smooth without changing the fixed-step state.
 class Simulation {
 public:
     Simulation();
@@ -96,7 +104,9 @@ public:
 
     // Advances to frameTimeNs with a capped catch-up (at most 50 ms / 6 physics
     // steps). Returns how many 120 Hz physics steps actually ran. The first
-    // call establishes the clock and returns 0.
+    // call establishes the clock and returns 0. Touch timestamps share this
+    // absolute clock; skipped catch-up time is added to the time origin so
+    // event timestamps never drift after a pause.
     int advance(int64_t frameTimeNs);
 
     // Empty for static Shadow and for the four GPU-atlas-only expression grids

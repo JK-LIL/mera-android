@@ -17,10 +17,9 @@ using namespace model;
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kStep = 1.0 / 120.0;       // fixed physics step
-constexpr double kStepInv = 120.0;
 constexpr int kMaxSteps = 6;                // 50 ms catch-up, as the JS frame cap
-constexpr double kMaxFrame = 0.05;
 constexpr int kIterations = 4;
+constexpr int64_t kMaxCatchUpNs = 50000000; // 50 ms, the JS frame cap
 constexpr double kIdleSleepDelay = 1.5;
 
 struct Defaults {
@@ -79,10 +78,6 @@ double unit(double v) {
 double smooth(double t) {
     t = unit(t);
     return t * t * (3.0 - 2.0 * t);
-}
-
-double mixd(double a, double b, double t) {
-    return a + (b - a) * t;
 }
 
 struct PointerState {
@@ -937,10 +932,6 @@ struct Reactions {
         const double idle = 2.6;
         const double emit = frameScale;
         for (int part = model::Tail; part < model::PartCount; ++part) {
-            if (part == model::Body || part == model::FacePout || part == model::EyesOpen ||
-                part == model::EyesPout || part == model::EyesClosed) {
-                // Body has no follower and the four atlased grids are not simulated.
-            }
             SoftMesh& mesh = meshes[part];
             if (!mesh.present || mesh.isBody) continue;
             const int n = mesh.count();
@@ -1106,11 +1097,6 @@ struct PawReaction {
         if (!active || !std::isfinite(x) || !std::isfinite(y)) return false;
         const double currentScale =
             (std::isfinite(worldPerCss) && worldPerCss > 0.0) ? worldPerCss : scale;
-        const auto cssDelta = [](const Point& point, const Point& origin, bool hasCss) {
-            return hasCss ? std::array<double, 2>{point.cx - origin.cx, point.cy - origin.cy}
-                          : std::array<double, 2>{0.0, 0.0};
-        };
-        (void)cssDelta;
         const double cssX = cx - start.cx;
         const double cssY = cy - start.cy;
         const double step = std::hypot(cx - last.cx, cy - last.cy);
@@ -1139,7 +1125,6 @@ struct PawReaction {
     }
 
     double orientationLimit(const SoftMesh& mesh) const {
-        const int n = mesh.count();
         double limit = 1.0;
         for (const Triangle& tri : mesh.triangles) {
             const double px = mesh.pos[2 * tri.a], py = mesh.pos[2 * tri.a + 1];
@@ -2148,6 +2133,10 @@ DebugState Sim::debug() const {
     d.poutEyes = renderMood().poutEyes;
     d.worldPerCss = static_cast<float>(worldPerCss_);
     d.unitsPerDp = static_cast<float>(unitsPerDp_);
+    d.pointerZone = pointer.zone;
+    d.hitPartAtPointer = hitTestAt(pointer.x, pointer.y).part;
+    d.pawPhase = paw_.phase;
+    d.interpolation = alpha_;
     return d;
 }
 
@@ -2158,8 +2147,11 @@ void Sim::updateBreath() {
 }
 
 double Sim::cssScale() const {
+    // Touch events arrive between frames. The JNI camera inverse uses the
+    // displayed (interpolated) pose, so CSS/world ratios must do the same.
+    const double displayBreath = pose().breathScale;
     const double units = unitsPerDp_ > 1e-6 ? unitsPerDp_ : 1.0;
-    return breathScale_ / units;
+    return displayBreath / units;
 }
 
 double Sim::cssX(double worldX) const {
@@ -2554,9 +2546,12 @@ int Sim::advance(int64_t frameTimeNs) {
         return 0;
     }
     if (frameTimeNs > lastFrameNs_) {
-        double delta = static_cast<double>(frameTimeNs - lastFrameNs_) * 1e-9;
-        if (delta > kMaxFrame) delta = kMaxFrame;
-        renderTime_ += delta;
+        const int64_t gapNs = frameTimeNs - lastFrameNs_;
+        const int64_t usedNs = std::min(gapNs, kMaxCatchUpNs);
+        // Dropped catch-up time must still move the absolute touch/paw
+        // timestamp origin, or event timestamps would run seconds ahead.
+        baseNs_ += gapNs - usedNs;
+        renderTime_ += static_cast<double>(usedNs) * 1e-9;
         lastFrameNs_ = frameTimeNs;
     }
     int ticks = 0;
