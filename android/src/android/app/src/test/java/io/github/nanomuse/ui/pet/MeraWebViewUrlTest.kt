@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The full pet stage explicitly asks for the WebGL2 path and its prebuilt expression atlases; the
- * small avatar embed keeps its independent SVG renderer. Both must stay local assets with the
- * intended theme.
+ * The WebView fallback explicitly asks for the WebGL2 path and its prebuilt expression atlases;
+ * the small avatar embed keeps its independent SVG renderer. Both must stay local assets with
+ * the intended theme.
  */
 class MeraWebViewUrlTest {
     private fun query(url: String): Map<String, String> {

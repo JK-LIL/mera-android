@@ -1536,4 +1536,14 @@
     <string name="nm_wait_retrying_countdown">Model sibuk, mencoba ulang dalam %3$d dtk (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Kembali ke Beranda</string>
     <string name="nm_mera_character_settings">Pengaturan karakter</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Renderer native</string>
+    <string name="nm_mera_perf_fps">Callback Choreographer %1$s fps, P95 jarak bingkai %2$s ms. Ini bukan pengukuran di layar.</string>
+    <string name="nm_mera_perf_sim">Simulasi %1$s ms, kiriman GL %2$s ms, langkah %3$d, panggilan gambar %4$d</string>
+    <string name="nm_mera_perf_touch">Peristiwa sentuh %1$d, penundaan penerusan terakhir %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Tekan lama Pengaturan karakter untuk menyembunyikan detail ini</string>
+    <string name="nm_mera_perf_toggle">Tampilkan atau sembunyikan detail renderer</string>
+    <string name="nm_mera_perf_fallback">Renderer native tidak tersedia. Menampilkan halaman cadangan.</string>
 </resources>

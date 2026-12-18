@@ -1519,4 +1519,14 @@
     <string name="nm_psync_deleted">Synced API providers deleted.</string>
     <string name="nm_mera_back_home">Back to main screen</string>
     <string name="nm_mera_character_settings">Character settings</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Native renderer</string>
+    <string name="nm_mera_perf_fps">Choreographer callbacks %1$s fps, P95 frame gap %2$s ms. This is not an on-screen measurement.</string>
+    <string name="nm_mera_perf_sim">Simulation %1$s ms, GL submit %2$s ms, steps %3$d, draw calls %4$d</string>
+    <string name="nm_mera_perf_touch">Touch events %1$d, last forwarding delay %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Long press Character settings to hide these details</string>
+    <string name="nm_mera_perf_toggle">Show or hide renderer details</string>
+    <string name="nm_mera_perf_fallback">Native renderer unavailable. Showing the fallback page.</string>
 </resources>

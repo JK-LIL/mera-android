@@ -1548,4 +1548,14 @@
     <string name="nm_wait_retrying_countdown">Модель занята, повтор через %3$d с (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Вернуться на главный экран</string>
     <string name="nm_mera_character_settings">Настройки персонажа</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Нативный рендерер</string>
+    <string name="nm_mera_perf_fps">Обратные вызовы Choreographer: %1$s fps, P95 интервала между кадрами: %2$s мс. Это не измерение того, что показывается на экране.</string>
+    <string name="nm_mera_perf_sim">Симуляция %1$s мс, отправка GL %2$s мс, шаги %3$d, вызовы отрисовки %4$d</string>
+    <string name="nm_mera_perf_touch">События касания %1$d, последняя задержка передачи %2$s мс</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Нажмите и удерживайте Настройки персонажа, чтобы скрыть эти сведения</string>
+    <string name="nm_mera_perf_toggle">Показать или скрыть сведения о рендерере</string>
+    <string name="nm_mera_perf_fallback">Нативный рендерер недоступен. Показана резервная страница.</string>
 </resources>

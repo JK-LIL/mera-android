@@ -25,3 +25,6 @@ find_library(log-lib log)
 target_link_libraries(pty_bridge ${log-lib})
 target_link_libraries(minis_crash_handler ${log-lib})
 target_link_libraries(jieba_jni ${log-lib})
+
+# nanoMuse: Mera's independent GLES pet renderer shares the existing NDK toolchain.
+add_subdirectory(mera)

@@ -1506,4 +1506,14 @@
     <string name="nm_wait_retrying_countdown">模型繁忙，%3$d 秒後自動重試（%1$d/%2$d）…</string>
     <string name="nm_mera_back_home">返回主畫面</string>
     <string name="nm_mera_character_settings">角色設定</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">原生渲染器</string>
+    <string name="nm_mera_perf_fps">Choreographer 回呼 %1$s fps，影格間隔 P95 %2$s ms。這不是螢幕實際顯示的測量值。</string>
+    <string name="nm_mera_perf_sim">模擬 %1$s ms，GL 提交 %2$s ms，步數 %3$d，繪製呼叫 %4$d</string>
+    <string name="nm_mera_perf_touch">觸控事件 %1$d，最近轉送延遲 %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">長按「角色設定」隱藏這些資訊</string>
+    <string name="nm_mera_perf_toggle">顯示或隱藏渲染器資訊</string>
+    <string name="nm_mera_perf_fallback">原生渲染器無法使用，目前顯示備援頁面。</string>
 </resources>

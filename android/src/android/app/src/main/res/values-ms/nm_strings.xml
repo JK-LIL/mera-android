@@ -1536,4 +1536,14 @@
     <string name="nm_wait_retrying_countdown">Model sibuk, cuba semula dalam %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Kembali ke skrin utama</string>
     <string name="nm_mera_character_settings">Tetapan watak</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Pemapar asli</string>
+    <string name="nm_mera_perf_fps">Callback Choreographer %1$s fps, P95 jarak bingkai %2$s ms. Ini bukan ukuran paparan di skrin.</string>
+    <string name="nm_mera_perf_sim">Simulasi %1$s ms, hantaran GL %2$s ms, langkah %3$d, panggilan lukis %4$d</string>
+    <string name="nm_mera_perf_touch">Peristiwa sentuh %1$d, kelewatan penghantaran terakhir %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Tekan lama Tetapan watak untuk menyembunyikan butiran ini</string>
+    <string name="nm_mera_perf_toggle">Tunjukkan atau sembunyikan butiran pemapar</string>
+    <string name="nm_mera_perf_fallback">Pemapar asli tidak tersedia. Halaman sandaran sedang ditunjukkan.</string>
 </resources>

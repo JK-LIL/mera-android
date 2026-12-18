@@ -1,0 +1,130 @@
+package io.github.nanomuse.ui.pet
+
+/** Immutable data shown by the long-press renderer panel. */
+internal data class MeraPetPerformance(
+    val fps: Double = 0.0,
+    val p95FrameMs: Double = 0.0,
+    val simulationMs: Double = 0.0,
+    val submitMs: Double = 0.0,
+    val simulationSteps: Long = 0L,
+    val drawCalls: Long = 0L,
+    val touchEvents: Long = 0L,
+    val touchDelayMs: Double = 0.0,
+    val glInfo: String = "",
+)
+
+/**
+ * Frame, engine and touch statistics for the native host. Used only on the GL thread, except
+ * for [snapshot] values handed out through the view's StateFlow.
+ *
+ * FPS is measured over the latest [capacity] presented frame intervals. P95 is the
+ * nearest-rank 95th percentile of those intervals in milliseconds.
+ */
+internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
+    private val intervals = LongArray(capacity)
+    private var intervalCount = 0
+    private var nextInterval = 0
+    private var hasLastFrame = false
+    private var lastFrameNanos = 0L
+
+    private var simulationNanos = 0L
+    private var submitNanos = 0L
+    private var simulationSteps = 0L
+    private var drawCalls = 0L
+    private var touchEvents = 0L
+    private var touchDelayNanos = 0L
+
+    init {
+        require(capacity > 0) { "capacity must be positive" }
+    }
+
+    fun reset() {
+        clearFrameWindow()
+        simulationNanos = 0L
+        submitNanos = 0L
+        simulationSteps = 0L
+        drawCalls = 0L
+        touchEvents = 0L
+        touchDelayNanos = 0L
+    }
+
+    fun clearFrameWindow() {
+        intervalCount = 0
+        nextInterval = 0
+        hasLastFrame = false
+        lastFrameNanos = 0L
+    }
+
+    fun onFrame(
+        frameTimeNanos: Long,
+        simulationNanos: Long,
+        glSubmitNanos: Long,
+        simulationSteps: Long,
+        drawCalls: Long,
+    ) {
+        if (hasLastFrame) {
+            val interval = frameTimeNanos - lastFrameNanos
+            if (interval > 0L) {
+                intervals[nextInterval] = interval
+                nextInterval = (nextInterval + 1) % capacity
+                if (intervalCount < capacity) intervalCount++
+            }
+        }
+        hasLastFrame = true
+        lastFrameNanos = frameTimeNanos
+        this.simulationNanos = simulationNanos.coerceAtLeast(0L)
+        this.submitNanos = glSubmitNanos.coerceAtLeast(0L)
+        this.simulationSteps = simulationSteps.coerceAtLeast(0L)
+        this.drawCalls = drawCalls.coerceAtLeast(0L)
+    }
+
+    fun onTouchForwarded(delayNanos: Long) {
+        touchEvents++
+        touchDelayNanos = delayNanos.coerceAtLeast(0L)
+    }
+
+    fun snapshot(glInfo: String): MeraPetPerformance {
+        val samples = activeIntervals()
+        var fps = 0.0
+        var p95Ms = 0.0
+        if (samples.isNotEmpty()) {
+            var total = 0L
+            for (sample in samples) total += sample
+            if (total > 0L) fps = samples.size * 1_000_000_000.0 / total
+            samples.sort()
+            val rank = ((samples.size * 95 + 99) / 100).coerceIn(1, samples.size)
+            p95Ms = samples[rank - 1] / 1_000_000.0
+        }
+        return MeraPetPerformance(
+            fps = fps,
+            p95FrameMs = p95Ms,
+            simulationMs = simulationNanos / 1_000_000.0,
+            submitMs = submitNanos / 1_000_000.0,
+            simulationSteps = simulationSteps,
+            drawCalls = drawCalls,
+            touchEvents = touchEvents,
+            touchDelayMs = touchDelayNanos / 1_000_000.0,
+            glInfo = glInfo,
+        )
+    }
+
+    private fun activeIntervals(): LongArray {
+        val result = LongArray(intervalCount)
+        if (intervalCount == 0) return result
+        if (intervalCount < capacity) {
+            System.arraycopy(intervals, 0, result, 0, intervalCount)
+        } else {
+            val tail = capacity - nextInterval
+            System.arraycopy(intervals, nextInterval, result, 0, tail)
+            System.arraycopy(intervals, 0, result, tail, nextInterval)
+        }
+        return result
+    }
+}
+
+/** Asset paths come from native code; keep them relative to the APK asset tree. */
+internal fun meraTextureAssetPathAllowed(path: String): Boolean {
+    if (path.isBlank() || path.startsWith('/') || path.startsWith('\\')) return false
+    val parts = path.split('/')
+    return parts.none { it.isEmpty() || it == "." || it == ".." }
+}

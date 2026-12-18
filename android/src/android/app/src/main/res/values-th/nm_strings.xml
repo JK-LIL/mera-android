@@ -1536,4 +1536,14 @@
     <string name="nm_wait_retrying_countdown">โมเดลไม่ว่าง จะลองใหม่อัตโนมัติใน %3$d วินาที (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">กลับไปที่หน้าหลัก</string>
     <string name="nm_mera_character_settings">การตั้งค่าตัวละคร</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">ตัวเรนเดอร์แบบเนทีฟ</string>
+    <string name="nm_mera_perf_fps">Callback ของ Choreographer %1$s fps, P95 ของช่วงห่างเฟรม %2$s ms นี่ไม่ใช่การวัดผลบนหน้าจอ</string>
+    <string name="nm_mera_perf_sim">จำลอง %1$s ms, ส่ง GL %2$s ms, ขั้นตอน %3$d, การเรียกวาด %4$d</string>
+    <string name="nm_mera_perf_touch">เหตุการณ์สัมผัส %1$d, ความล่าช้าในการส่งต่อล่าสุด %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">แตะค้างที่การตั้งค่าตัวละครเพื่อซ่อนรายละเอียดเหล่านี้</string>
+    <string name="nm_mera_perf_toggle">แสดงหรือซ่อนรายละเอียดตัวเรนเดอร์</string>
+    <string name="nm_mera_perf_fallback">ตัวเรนเดอร์แบบเนทีฟไม่พร้อมใช้งาน กำลังแสดงหน้าแบบสำรอง</string>
 </resources>

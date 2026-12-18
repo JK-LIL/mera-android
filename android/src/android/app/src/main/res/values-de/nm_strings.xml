@@ -1540,4 +1540,14 @@
     <string name="nm_wait_retrying_countdown">Modell ausgelastet, Neuversuch in %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Zurück zum Startbildschirm</string>
     <string name="nm_mera_character_settings">Charaktereinstellungen</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Nativer Renderer</string>
+    <string name="nm_mera_perf_fps">Choreographer-Rückrufe %1$s fps, P95-Bildabstand %2$s ms. Das ist keine Messung der Darstellung auf dem Bildschirm.</string>
+    <string name="nm_mera_perf_sim">Simulation %1$s ms, GL-Übergabe %2$s ms, Schritte %3$d, Zeichenaufrufe %4$d</string>
+    <string name="nm_mera_perf_touch">Berührungsereignisse %1$d, letzte Weiterleitungsverzögerung %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Charaktereinstellungen lange drücken, um diese Angaben auszublenden</string>
+    <string name="nm_mera_perf_toggle">Rendererdetails ein- oder ausblenden</string>
+    <string name="nm_mera_perf_fallback">Nativer Renderer nicht verfügbar. Die Ersatzseite wird angezeigt.</string>
 </resources>

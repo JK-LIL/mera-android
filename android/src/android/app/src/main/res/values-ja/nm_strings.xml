@@ -1536,4 +1536,14 @@
     <string name="nm_wait_retrying_countdown">モデルが混雑しています。%3$d 秒後に自動再試行（%1$d/%2$d）…</string>
     <string name="nm_mera_back_home">ホームに戻る</string>
     <string name="nm_mera_character_settings">キャラクター設定</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">ネイティブレンダラー</string>
+    <string name="nm_mera_perf_fps">Choreographer のコールバック %1$s fps、フレーム間隔の P95 %2$s ms。画面に表示された結果の計測ではありません。</string>
+    <string name="nm_mera_perf_sim">シミュレーション %1$s ms、GL 送信 %2$s ms、ステップ数 %3$d、描画呼び出し %4$d</string>
+    <string name="nm_mera_perf_touch">タッチイベント %1$d、最後の転送遅延 %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">キャラクター設定を長押しすると、この情報を隠せます</string>
+    <string name="nm_mera_perf_toggle">レンダラーの詳細を表示または非表示にする</string>
+    <string name="nm_mera_perf_fallback">ネイティブレンダラーを利用できないため、フォールバックページを表示しています。</string>
 </resources>

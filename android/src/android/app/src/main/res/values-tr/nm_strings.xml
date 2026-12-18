@@ -1540,4 +1540,14 @@
     <string name="nm_wait_retrying_countdown">Model meşgul, %3$d sn sonra yeniden deneniyor (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Ana ekrana dön</string>
     <string name="nm_mera_character_settings">Karakter ayarları</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Yerel işleyici</string>
+    <string name="nm_mera_perf_fps">Choreographer geri çağrıları %1$s fps, kare aralığı P95 %2$s ms. Bu, ekranda görünenin ölçümü değildir.</string>
+    <string name="nm_mera_perf_sim">Benzetim %1$s ms, GL gönderimi %2$s ms, adım %3$d, çizim çağrısı %4$d</string>
+    <string name="nm_mera_perf_touch">Dokunma olayları %1$d, son iletim gecikmesi %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Bu ayrıntıları gizlemek için Karakter ayarlarına uzun basın</string>
+    <string name="nm_mera_perf_toggle">İşleyici ayrıntılarını göster veya gizle</string>
+    <string name="nm_mera_perf_fallback">Yerel işleyici kullanılamıyor. Yedek sayfa gösteriliyor.</string>
 </resources>

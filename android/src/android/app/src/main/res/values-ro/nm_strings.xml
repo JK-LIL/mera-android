@@ -1544,4 +1544,14 @@
     <string name="nm_wait_retrying_countdown">Model ocupat, se reîncearcă în %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Înapoi la ecranul principal</string>
     <string name="nm_mera_character_settings">Setări personaj</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Renderer nativ</string>
+    <string name="nm_mera_perf_fps">Apeluri Choreographer: %1$s fps, P95 al intervalului dintre cadre: %2$s ms. Aceasta nu este o măsurare a afișării pe ecran.</string>
+    <string name="nm_mera_perf_sim">Simulare %1$s ms, trimitere GL %2$s ms, pași %3$d, apeluri de desenare %4$d</string>
+    <string name="nm_mera_perf_touch">Evenimente de atingere %1$d, ultima întârziere de trimitere %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Țineți apăsat Setări personaj pentru a ascunde aceste detalii</string>
+    <string name="nm_mera_perf_toggle">Afișați sau ascundeți detaliile rendererului</string>
+    <string name="nm_mera_perf_fallback">Rendererul nativ nu este disponibil. Se afișează pagina de rezervă.</string>
 </resources>

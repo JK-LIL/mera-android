@@ -1540,4 +1540,14 @@
     <string name="nm_wait_retrying_countdown">Modelo ocupado, reintentando en %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Volver al inicio</string>
     <string name="nm_mera_character_settings">Ajustes del personaje</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Renderizador nativo</string>
+    <string name="nm_mera_perf_fps">Llamadas de Choreographer %1$s fps, P95 del intervalo entre fotogramas %2$s ms. No mide lo que se muestra en pantalla.</string>
+    <string name="nm_mera_perf_sim">Simulación %1$s ms, envío a GL %2$s ms, pasos %3$d, llamadas de dibujo %4$d</string>
+    <string name="nm_mera_perf_touch">Eventos táctiles %1$d, última demora de reenvío %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Mantén pulsado Ajustes del personaje para ocultar estos datos</string>
+    <string name="nm_mera_perf_toggle">Mostrar u ocultar los detalles del renderizador</string>
+    <string name="nm_mera_perf_fallback">El renderizador nativo no está disponible. Se muestra la página de respaldo.</string>
 </resources>

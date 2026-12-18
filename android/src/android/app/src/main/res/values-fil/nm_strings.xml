@@ -1540,4 +1540,14 @@
     <string name="nm_wait_retrying_countdown">Abala ang modelo, susubok muli sa %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Bumalik sa Home</string>
     <string name="nm_mera_character_settings">Mga setting ng karakter</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Native na renderer</string>
+    <string name="nm_mera_perf_fps">Mga callback ng Choreographer %1$s fps, P95 ng agwat ng frame %2$s ms. Hindi ito pagsukat ng ipinapakita sa screen.</string>
+    <string name="nm_mera_perf_sim">Simulasyon %1$s ms, pagsumite sa GL %2$s ms, mga hakbang %3$d, mga tawag sa pagguhit %4$d</string>
+    <string name="nm_mera_perf_touch">Mga event ng pagpindot %1$d, huling pagkaantala ng pagpapasa %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Pindutin nang matagal ang Mga setting ng karakter upang itago ang mga detalyeng ito</string>
+    <string name="nm_mera_perf_toggle">Ipakita o itago ang mga detalye ng renderer</string>
+    <string name="nm_mera_perf_fallback">Hindi available ang native na renderer. Ipinapakita ang fallback na pahina.</string>
 </resources>

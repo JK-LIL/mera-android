@@ -1512,4 +1512,14 @@
     <string name="nm_psync_deleted">已删除已同步的 API 服务商。</string>
     <string name="nm_mera_back_home">返回主界面</string>
     <string name="nm_mera_character_settings">角色设置</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">原生渲染器</string>
+    <string name="nm_mera_perf_fps">Choreographer 回调 %1$s fps，帧间隔 P95 %2$s ms。这不是屏幕实际显示的测量值。</string>
+    <string name="nm_mera_perf_sim">模拟 %1$s ms，GL 提交 %2$s ms，步数 %3$d，绘制调用 %4$d</string>
+    <string name="nm_mera_perf_touch">触控事件 %1$d，最近转发延迟 %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">长按“角色设置”隐藏这些信息</string>
+    <string name="nm_mera_perf_toggle">显示或隐藏渲染器信息</string>
+    <string name="nm_mera_perf_fallback">原生渲染器不可用，当前显示回退页面。</string>
 </resources>

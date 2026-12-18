@@ -74,6 +74,9 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           ./gradlew :app:assembleDebug --console=plain --no-daemon
 
+      - name: Verify Mera native library, JNI exports and offline assets
+        run: python3 scripts/mera/check-apk.py android/src/android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Show APK signer
         run: |
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"

@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace mera {
+
+// One PBD cloth grid. Both arrays are row-major (row * (cols + 1) + col) and
+// store x,y pairs, matching the JS SoftMesh layout.
+struct Mesh {
+    int cols = 0;
+    int rows = 0;
+    std::vector<float> rest;
+    std::vector<float> positions;
+};
+
+// Render-side animation state at the end of advance(). The expression values
+// are the final renderMood() result (including paw reactions) before the
+// renderer's own GPU-atlas smoothing.
+struct Pose {
+    float breathScale = 1.0f;
+    float pivotX = 0.0f;
+    float pivotY = 0.0f;
+    // Face-mesh affine at (364,500), span 22, as used by the expression atlas.
+    std::array<float, 6> affine{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
+    float poutFace = 0.0f;
+    float eyes = 0.0f;
+    float poutBlink = 0.0f;
+    float pawBlush = 0.0f;
+    float pawShyMarks = 0.0f;
+};
+
+// Extra read-only values for conformance probes. Not needed by the renderer.
+struct DebugState {
+    int stepsLastAdvance = 0;
+    int stepsTotal = 0;
+    bool sleeping = false;
+    bool idleSleepEnabled = true;
+
+    bool pointerActive = false;
+    bool pointerDragging = false;
+    float pointerX = 0.0f;
+    float pointerY = 0.0f;
+    float pointerPress = 0.0f;
+    float pointerSpeed = 0.0f;
+    float pointerCssSpeed = 0.0f;
+
+    int pawSide = 0;            // -1 left, +1 right, 0 none
+    bool pawContact = false;
+    bool pawActive = false;
+    float pawEnjoy = 0.0f;
+    float pawShy = 0.0f;
+    float pawAnger = 0.0f;
+    float pawGrab = 0.0f;
+    float pawPull = 0.0f;
+
+    float headX = 0.0f;
+    float headY = 0.0f;
+    float headRot = 0.0f;
+    float earL = 0.0f;
+    float earR = 0.0f;
+    float tailAngle = 0.0f;
+    float tailDown = 0.0f;
+    float tailRoot = 0.0f;
+    float tailAmount = 0.0f;
+
+    float fast = 0.0f;
+    float fastAmt = 0.0f;
+    float tail = 0.0f;
+    float tailAmt = 0.0f;
+    float pout = 0.0f;
+    bool poutEyes = false;
+
+    float worldPerCss = 1.0f;
+    float unitsPerDp = 1.0f;
+};
+
+// Single-owner simulation: every member runs on the EGL/render thread.
+// Coordinates are the 1280x900 authored world. Physics uses a fixed 120 Hz
+// step; the once-per-frame behaviour state advances on paired steps (60 Hz).
+class Simulation {
+public:
+    Simulation();
+    ~Simulation();
+    Simulation(const Simulation&) = delete;
+    Simulation& operator=(const Simulation&) = delete;
+    Simulation(Simulation&&) noexcept;
+    Simulation& operator=(Simulation&&) noexcept;
+
+    // action: 0 down, 1 up, 2 move, 3 cancel. timeNs shares a monotonic clock
+    // with advance(). Coordinates are already inverse-transformed from screen.
+    void touch(int action, float worldX, float worldY, int64_t timeNs);
+
+    // Advances to frameTimeNs with a capped catch-up (at most 50 ms / 6 physics
+    // steps). Returns how many 120 Hz physics steps actually ran. The first
+    // call establishes the clock and returns 0.
+    int advance(int64_t frameTimeNs);
+
+    // Empty for static Shadow and for the four GPU-atlas-only expression grids
+    // (FacePout, EyesOpen, EyesPout, EyesClosed). Face is kept for its affine.
+    const Mesh& mesh(int part) const;
+
+    Pose pose() const;
+    DebugState debug() const;
+
+    // 1280 * display density / view width (fast-pet and finger-radius scale).
+    void setWorldPerCss(float value);
+
+    // Screen bounds in un-breathing world coordinates plus density / camera.scale.
+    // Optional; without it the 1280x900 world and worldPerCss are used.
+    void setViewport(float left, float top, float right, float bottom, float unitsPerDp);
+
+    // Idle sleep is on by default: after input, springs, tail and expression
+    // reactions settle, mesh steps stop while breath/expression clocks remain.
+    // Any touch wakes and advances physics on the next tick.
+    void setIdleSleep(bool enabled);
+    void reset();
+
+    static constexpr int physicsHz = 120;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+} // namespace mera

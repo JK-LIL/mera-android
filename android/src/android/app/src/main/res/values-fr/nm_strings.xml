@@ -1541,4 +1541,14 @@
     <string name="nm_wait_retrying_countdown">Modèle occupé, nouvelle tentative dans %3$d s (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">Retour à l’accueil</string>
     <string name="nm_mera_character_settings">Réglages du personnage</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">Moteur de rendu natif</string>
+    <string name="nm_mera_perf_fps">Rappels Choreographer %1$s fps, P95 de l'intervalle entre images %2$s ms. Ce n'est pas une mesure de l'affichage à l'écran.</string>
+    <string name="nm_mera_perf_sim">Simulation %1$s ms, envoi GL %2$s ms, étapes %3$d, appels de dessin %4$d</string>
+    <string name="nm_mera_perf_touch">Événements tactiles %1$d, dernier délai de transfert %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">Appuyez longuement sur Réglages du personnage pour masquer ces détails</string>
+    <string name="nm_mera_perf_toggle">Afficher ou masquer les détails du moteur de rendu</string>
+    <string name="nm_mera_perf_fallback">Le moteur de rendu natif n'est pas disponible. La page de secours est affichée.</string>
 </resources>

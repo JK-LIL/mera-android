@@ -1536,4 +1536,14 @@
     <string name="nm_wait_retrying_countdown">모델이 혼잡해 %3$d초 후 자동 재시도합니다 (%1$d/%2$d)…</string>
     <string name="nm_mera_back_home">홈으로 돌아가기</string>
     <string name="nm_mera_character_settings">캐릭터 설정</string>
+
+    <!-- Native pet renderer details, shown by long-pressing Character settings -->
+    <string name="nm_mera_perf_title">네이티브 렌더러</string>
+    <string name="nm_mera_perf_fps">Choreographer 콜백 %1$s fps, 프레임 간격 P95 %2$s ms. 화면 표시 결과를 측정한 값이 아닙니다.</string>
+    <string name="nm_mera_perf_sim">시뮬레이션 %1$s ms, GL 제출 %2$s ms, 단계 %3$d, 그리기 호출 %4$d</string>
+    <string name="nm_mera_perf_touch">터치 이벤트 %1$d, 최근 전달 지연 %2$s ms</string>
+    <string name="nm_mera_perf_gl">GL %1$s</string>
+    <string name="nm_mera_perf_hint">캐릭터 설정을 길게 눌러 이 정보를 숨깁니다</string>
+    <string name="nm_mera_perf_toggle">렌더러 정보 표시 또는 숨기기</string>
+    <string name="nm_mera_perf_fallback">네이티브 렌더러를 사용할 수 없어 대체 페이지를 표시합니다.</string>
 </resources>

@@ -1,7 +1,9 @@
 package io.github.nanomuse.ui.pet
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +20,8 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +36,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -44,11 +48,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,8 +68,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openminis.app.R
 import io.github.nanomuse.ui.home.MuseTones
 import java.io.ByteArrayInputStream
+import java.util.Locale
 
-/** The full Mera pet page: the offline interaction embed over a native light or dark base. */
+/** The full Mera pet page: the native GLES pet over a Compose light or dark base, with the offline WebView as fallback. */
 const val ROUTE_MERA_PET = "nanomuse/mera"
 
 private const val MERA_PET_BASE_URL = "file:///android_asset/mera/mera.html"
@@ -209,6 +218,7 @@ fun MeraPetScreen(
     modifier: Modifier = Modifier,
 ) {
     val dark = MuseTones.isDark
+    var diagnosticsVisible by remember { mutableStateOf(false) }
     val base = if (dark) {
         Brush.verticalGradient(listOf(ComposeColor(0xFF241C31), ComposeColor(0xFF110E17)))
     } else {
@@ -228,6 +238,7 @@ fun MeraPetScreen(
         Column(Modifier.fillMaxSize()) {
             MeraPetStage(
                 dark = dark,
+                diagnosticsVisible = diagnosticsVisible,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -237,13 +248,80 @@ fun MeraPetScreen(
                 dark = dark,
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
+                onToggleDiagnostics = { diagnosticsVisible = !diagnosticsVisible },
             )
         }
     }
 }
 
+/**
+ * The full stage. Native EGL is the default; the original WebView is mounted only after the
+ * native host reports a startup failure or its ten second first-frame timeout. The Compose
+ * background and the two native action buttons stay outside the renderer in both paths.
+ */
 @Composable
-private fun MeraPetStage(dark: Boolean, modifier: Modifier = Modifier) {
+private fun MeraPetStage(
+    dark: Boolean,
+    diagnosticsVisible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    val window = remember(context) { context.findActivity()?.window }
+    var useWebView by remember(lifecycleOwner) { mutableStateOf(false) }
+    var nativeView by remember(lifecycleOwner) { mutableStateOf<MeraNativePetView?>(null) }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (useWebView) {
+            MeraPetWebViewStage(dark, Modifier.fillMaxSize())
+        } else {
+            key(lifecycleOwner) {
+                DisposableEffect(lifecycleOwner) {
+                    onDispose {
+                        nativeView?.let { view ->
+                            view.dispose()
+                            if (nativeView === view) nativeView = null
+                        }
+                    }
+                }
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        MeraNativePetView(viewContext, lifecycleOwner, window).also { view ->
+                            view.onFailed = { useWebView = true }
+                            view.setDiagnosticsVisible(diagnosticsVisible)
+                            nativeView = view
+                        }
+                    },
+                    update = { view -> view.setDiagnosticsVisible(diagnosticsVisible) },
+                )
+            }
+        }
+        if (diagnosticsVisible) {
+            val view = nativeView
+            if (useWebView || view == null) {
+                MeraPerformanceFallbackPanel(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .fillMaxWidth(0.94f),
+                )
+            } else {
+                val performance by view.performance.collectAsState()
+                MeraPerformancePanel(
+                    performance = performance,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .fillMaxWidth(0.94f),
+                )
+            }
+        }
+    }
+}
+
+/** The existing offline page, kept as the failure fallback for the native renderer. */
+@Composable
+private fun MeraPetWebViewStage(dark: Boolean, modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var attempt by remember { mutableIntStateOf(0) }
     // A new owner, theme or retry means a fresh document and a fresh set of callbacks.
@@ -302,6 +380,127 @@ private fun MeraPetStage(dark: Boolean, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * Renderer details. FPS and P95 come from the Choreographer frame timestamps this host sees,
+ * which is the callback cadence, not a scanout or on-screen measurement. The engine numbers are
+ * its own per-frame simulation and GL submission costs. The panel is only shown while the user
+ * has long-pressed Character settings.
+ */
+@Composable
+private fun MeraPerformancePanel(performance: MeraPetPerformance, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    val locale = Locale.getDefault()
+    val fps = String.format(locale, "%.1f", performance.fps)
+    val p95 = String.format(locale, "%.1f", performance.p95FrameMs)
+    val simulation = String.format(locale, "%.1f", performance.simulationMs)
+    val submit = String.format(locale, "%.1f", performance.submitMs)
+    val touchDelay = String.format(locale, "%.1f", performance.touchDelayMs)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(ComposeColor(0xD9110D1D))
+            .border(1.dp, ComposeColor(0x33FFFFFF), shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.nm_mera_perf_title),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(R.string.nm_mera_perf_fps, fps, p95),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.padding(top = 3.dp),
+        )
+        Text(
+            text = stringResource(
+                R.string.nm_mera_perf_sim,
+                simulation,
+                submit,
+                performance.simulationSteps,
+                performance.drawCalls,
+            ),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+        )
+        Text(
+            text = stringResource(
+                R.string.nm_mera_perf_touch,
+                performance.touchEvents,
+                touchDelay,
+            ),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+        )
+        Text(
+            text = stringResource(
+                R.string.nm_mera_perf_gl,
+                performance.glInfo.ifBlank { "…" },
+            ),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+        )
+        Text(
+            text = stringResource(R.string.nm_mera_perf_hint),
+            color = ComposeColor(0xB3FFFFFF),
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun MeraPerformanceFallbackPanel(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(ComposeColor(0xD9110D1D))
+            .border(1.dp, ComposeColor(0x33FFFFFF), shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.nm_mera_perf_title),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(R.string.nm_mera_perf_fallback),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            modifier = Modifier.padding(top = 3.dp),
+        )
+        Text(
+            text = stringResource(R.string.nm_mera_perf_hint),
+            color = ComposeColor(0xB3FFFFFF),
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -434,6 +633,7 @@ private fun MeraPetActions(
     dark: Boolean,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onToggleDiagnostics: () -> Unit,
 ) {
     val shape = RoundedCornerShape(26.dp)
     val primaryContainer = if (dark) ComposeColor(0xFFEADFFB) else ComposeColor(0xFF4A3A67)
@@ -467,19 +667,28 @@ private fun MeraPetActions(
                 maxLines = 2,
             )
         }
-        OutlinedButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-            shape = shape,
-            border = BorderStroke(1.dp, secondaryBorder),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = secondaryContainer,
-                contentColor = secondaryContent,
-            ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        // Combined click keeps the usual tap on Character settings and adds a long-press
+        // long-click action for the renderer details. The accessibility long-click label says
+        // what it does; the button remains a native-size touch target in the same style.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 50.dp)
+                .clip(shape)
+                .background(secondaryContainer)
+                .border(BorderStroke(1.dp, secondaryBorder), shape)
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.nm_mera_perf_toggle),
+                    onLongClick = onToggleDiagnostics,
+                    onClick = onOpenSettings,
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = stringResource(R.string.nm_mera_character_settings),
+                color = secondaryContent,
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
