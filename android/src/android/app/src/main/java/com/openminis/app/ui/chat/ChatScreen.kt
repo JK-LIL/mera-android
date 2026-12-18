@@ -2577,7 +2577,13 @@ fun ChatScreen(
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
                             // nanoMuse: share the capsule and tap guard with the tab headers.
-                            val nmMood = io.github.nanomuse.ui.avatar.rememberAgentMood(isStreaming, error, sessionId = nmDisplayedSessionId)
+                            // nanoMuse: the same stop-edge snapshot feeds the capsule's outcome.
+                            val nmMoodState = io.github.nanomuse.ui.avatar.rememberAgentMoodState(
+                                isStreaming,
+                                error,
+                                sessionId = nmDisplayedSessionId,
+                            )
+                            val nmMood = nmMoodState.mood
                             val nmSideChat = nmHome != null && !nmHome.isMainChat
                             // nanoMuse: on the main chat the pill is the agent's name;
                             // on side chats it shows the chat title so each conversation
@@ -2611,6 +2617,7 @@ fun ChatScreen(
                                 mainChat = nmHome?.isMainChat == true,
                                 scale = nmScale,
                                 onAvatarClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
+                                runEnd = nmMoodState.runEnd,
                             )
                             // nanoMuse: no model rows under the name unless the Setting asks for them.
                             if (!nmHideModelRows && (nmHome != null || nmStatusLine == null))

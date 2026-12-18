@@ -36,8 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.ui.theme.ChatColors
-import io.github.nanomuse.ui.avatar.MeraCapsule
 import io.github.nanomuse.ui.avatar.AgentMood
+import io.github.nanomuse.ui.avatar.AgentRunEnd
+import io.github.nanomuse.ui.avatar.MeraCapsule
 import io.github.nanomuse.ui.avatar.rememberAvatarSize
 
 /** The soft disc the face sits on — Muse draws its character on a pale circle. */
@@ -62,6 +63,7 @@ fun MuseHeader(
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     working: Boolean = false,
+    runEnd: AgentRunEnd = AgentRunEnd.Completed,
 ) {
     val size by rememberAvatarSize()
     Box(
@@ -77,6 +79,7 @@ fun MuseHeader(
             statusLine = statusLine,
             statusColor = statusColor,
             working = working,
+            runEnd = runEnd,
             onAvatarClick = onAvatarClick,
             onNameClick = onNameClick,
             modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 68.dp),

@@ -58,8 +58,9 @@ enum class MeraAvatarVisualState(val jsName: String) {
 private val mainCapsule: CapsuleState by lazy { CapsuleState() }
 
 /**
- * One capsule's visual lifecycle. Every work completion gets a fresh [MERA_HAPPY_WINDOW_MS]
- * window and every happy first tap a fresh [MERA_SHY_PLAYBACK_MS] playback; a generation
+ * One capsule's visual lifecycle. Every successful work completion gets a fresh
+ * [MERA_HAPPY_WINDOW_MS] window and every happy first tap a fresh [MERA_SHY_PLAYBACK_MS]
+ * playback; a failed, timed-out or cancelled run ends quietly in idle instead. A generation
  * ticket retires any older coroutine so a late tick or a new work run cannot overwrite the
  * current reaction. Expiry is compared against [now] (the elapsed-realtime clock), so a phone
  * that slept through the window still treats the next tap as idle instead of eating it.
@@ -78,10 +79,11 @@ internal class CapsuleState(
 
     /**
      * Called once per composition frame (and again behind other tabs). Only a transition into
-     * WORKING clears timers; repeated `false` reports from another header must not extend or
-     * restart the current window.
+     * WORKING clears timers; repeated reports from other headers cannot extend a window or
+     * replay a reaction. The [runEnd] is consulted only on the WORKING → idle edge, so a stale
+     * report arriving after another header already finished this work is ignored.
      */
-    fun observeWorking(working: Boolean) {
+    fun observeWorking(working: Boolean, runEnd: AgentRunEnd = AgentRunEnd.Completed) {
         if (closed) return
         if (working) {
             if (state != MeraAvatarVisualState.WORKING) {
@@ -92,8 +94,13 @@ internal class CapsuleState(
         }
         when (state) {
             MeraAvatarVisualState.WORKING -> {
-                state = MeraAvatarVisualState.HAPPY
-                armExpiry(MERA_HAPPY_WINDOW_MS)
+                if (runEnd == AgentRunEnd.Completed) {
+                    state = MeraAvatarVisualState.HAPPY
+                    armExpiry(MERA_HAPPY_WINDOW_MS)
+                } else {
+                    invalidateExpiry()
+                    state = MeraAvatarVisualState.IDLE
+                }
             }
             MeraAvatarVisualState.HAPPY, MeraAvatarVisualState.SHY -> refreshExpiry()
             MeraAvatarVisualState.IDLE -> Unit
@@ -191,9 +198,10 @@ fun meraCapsuleOverlap(scale: Float): Dp = PILL_OVERLAP *
 
 /**
  * The header's Mera capsule. Only the face grows when the agent works; the name pill keeps its
- * size and normal text and moves below the enlarged face. A finished run keeps its happy face
- * and bubble for at most [MERA_HAPPY_WINDOW_MS]; its first tap plays the shy reaction in place,
- * and only a later tap (or a tap after the window) opens the pet page through [onAvatarClick].
+ * size and normal text and moves below the enlarged face. A successfully finished run keeps its
+ * happy face and bubble for at most [MERA_HAPPY_WINDOW_MS]; its first tap plays the shy reaction
+ * in place, and only a later tap (or a tap after the window) opens the pet page through
+ * [onAvatarClick]. A failed, timed-out or cancelled [runEnd] returns straight to idle.
  */
 @Composable
 fun MeraCapsule(
@@ -208,6 +216,7 @@ fun MeraCapsule(
     modifier: Modifier = Modifier,
     mainChat: Boolean = true,
     scale: Float = meraCapsuleScale(working),
+    runEnd: AgentRunEnd = AgentRunEnd.Completed,
 ) {
     val capsule = if (mainChat) mainCapsule else remember { CapsuleState() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -223,7 +232,7 @@ fun MeraCapsule(
     DisposableEffect(capsule) {
         onDispose { if (!mainChat) capsule.close() }
     }
-    SideEffect { capsule.observeWorking(working) }
+    SideEffect { capsule.observeWorking(working, runEnd) }
     val visualState = if (working) MeraAvatarVisualState.WORKING else capsule.state
     fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
         {

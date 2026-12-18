@@ -315,6 +315,84 @@ class MeraCapsuleStateTest {
         side.close()
     }
 
+    @Test fun `a failed run returns straight to idle and the next tap opens`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Failed)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+
+        advanceTimeBy(MERA_HAPPY_WINDOW_MS)
+        runCurrent()
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+        capsule.tap { opened++ }
+        assertEquals(1, opened)
+        capsule.close()
+    }
+
+    @Test fun `a cancelled run returns straight to idle without a celebration window`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Cancelled)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+
+        advanceTimeBy(1)
+        runCurrent()
+        capsule.tap { opened++ }
+        assertEquals(1, opened)
+        capsule.close()
+    }
+
+    @Test fun `a failed new run replaces an older happy window and leaves no stale timer`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Completed)
+        assertEquals(MeraAvatarVisualState.HAPPY, capsule.state)
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Failed)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+        advanceTimeBy(MERA_HAPPY_WINDOW_MS)
+        runCurrent()
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+        capsule.tap { opened++ }
+        assertEquals(1, opened)
+        capsule.close()
+    }
+
+    @Test fun `a later completed report cannot revive a run another header saw abort`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Cancelled)
+        capsule.observeWorking(false, AgentRunEnd.Completed)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+
+        capsule.tap { opened++ }
+        assertEquals(1, opened)
+        capsule.close()
+    }
+
+    @Test fun `a successful run after a failed one still celebrates normally`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Failed)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+
+        capsule.observeWorking(true)
+        capsule.observeWorking(false, AgentRunEnd.Completed)
+        assertEquals(MeraAvatarVisualState.HAPPY, capsule.state)
+        capsule.tap { opened++ }
+        assertEquals(MeraAvatarVisualState.SHY, capsule.state)
+        assertEquals(0, opened)
+        capsule.close()
+    }
+
     @Test fun `closing a capsule cancels its timer and ignores further taps`() = runTest(dispatcher) {
         val capsule = capsule()
         var opened = 0

@@ -611,6 +611,12 @@ object SessionActivityTracker {
                         lastOutcome = outcome,
                     )
                 )
+            } else if (outcome == ToolOutcome.Cancelled) {
+                // nanoMuse: a Stop during a text-only run has no running tool to clear, and
+                // may arrive before this run activated; record the typed Cancelled result so
+                // the mood/capsule read this run's outcome rather than an older one.
+                val entry = prev ?: SessionToolActivity()
+                _sessionTools.value = _sessionTools.value + (sid to entry.copy(lastOutcome = outcome))
             }
         }
         if (!_isToolRunning.value && _currentToolName.value == null) return

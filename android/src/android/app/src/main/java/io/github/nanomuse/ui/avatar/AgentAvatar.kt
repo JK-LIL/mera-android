@@ -39,13 +39,56 @@ private const val HAPPY_AFTERGLOW_MS = 3_000L
 private const val ERROR_AFTERGLOW_MS = 4_000L
 
 /**
+ * How a run ended. The header's afterglow and the Mera capsule share this classification: a
+ * normal reply is [Completed] even when it used no tools, a failed/timed-out run is [Failed],
+ * and a Stop is [Cancelled] (quiet, and takes precedence over an accompanying error).
+ */
+enum class AgentRunEnd { Completed, Failed, Cancelled }
+
+/** The single reading of the existing mood rules, used by the afterglow and the capsule. */
+internal fun agentRunEnd(outcome: ToolOutcome?, error: String?): AgentRunEnd = when {
+    outcome == ToolOutcome.Cancelled -> AgentRunEnd.Cancelled
+    error != null || outcome == ToolOutcome.Error || outcome == ToolOutcome.Timeout -> AgentRunEnd.Failed
+    else -> AgentRunEnd.Completed
+}
+
+/**
+ * The outcome of the run that just stopped. A session-scoped entry is reset by the new run's
+ * setActive(), so a no-tool reply reads Unknown rather than the previous turn's result. The
+ * global outcome is only the fallback for the legacy `sessionId == null` callers.
+ */
+internal fun agentRunOutcome(sessionId: String?): ToolOutcome? =
+    if (sessionId == null) {
+        SessionActivityTracker.lastToolOutcome.value
+    } else {
+        SessionActivityTracker.sessionTools.value[sessionId]?.lastOutcome
+    }
+
+/** The header's mood plus the outcome the capsule needs at the same work→idle edge. */
+internal data class AgentMoodState(val mood: AgentMood, val runEnd: AgentRunEnd)
+
+/**
  * The mood of the chat header, derived from the session's own streaming flag and the app-wide
  * "it needs you" gates. Nothing here is new state: waiting comes from the permission and config
  * confirmation queues, working from [isStreaming], and the short smile / wince after a turn ends
  * is the only thing remembered locally.
  */
 @Composable
-fun rememberAgentMood(isStreaming: Boolean, error: String?, sessionId: String? = null): AgentMood {
+fun rememberAgentMood(isStreaming: Boolean, error: String?, sessionId: String? = null): AgentMood =
+    rememberAgentMoodState(isStreaming, error, sessionId).mood
+
+/**
+ * The same mood together with the run-end result. [runSessionId] scopes the tracker outcome
+ * independently of [sessionId], whose null value keeps the home header's older global "needs you"
+ * waiting state intact.
+ */
+@Composable
+internal fun rememberAgentMoodState(
+    isStreaming: Boolean,
+    error: String?,
+    sessionId: String? = null,
+    runSessionId: String? = sessionId,
+): AgentMoodState {
     val pendingPermission by OffloadPermissionManager.pendingRequest.collectAsState()
     val pendingAndroidPermission by OffloadPermissionManager.pendingAndroidPermission.collectAsState()
     val pendingSettingsGate by OffloadPermissionManager.pendingSettingsGate.collectAsState()
@@ -58,36 +101,20 @@ fun rememberAgentMood(isStreaming: Boolean, error: String?, sessionId: String? =
         )
     val waiting = globalWaiting || pendingRisk != null
 
-    // The tracker's last tool outcome is sticky across turns, so only an outcome that landed
-    // during *this* run may colour the afterglow: a plain reply after an old failure is a
-    // success, not a second wince.
-    var runOutcome by remember(sessionId) { mutableStateOf<ToolOutcome?>(null) }
-    LaunchedEffect(isStreaming, sessionId) {
-        if (isStreaming) {
-            runOutcome = null
-            if (sessionId != null) {
-                SessionActivityTracker.sessionTools.collect { map ->
-                    val o = map[sessionId]?.lastOutcome ?: ToolOutcome.Unknown
-                    if (o != ToolOutcome.Unknown) runOutcome = o
-                }
-            } else {
-                SessionActivityTracker.lastToolOutcome.collect { o ->
-                    if (o != ToolOutcome.Unknown) runOutcome = o
-                }
-            }
-        }
-    }
+    // Re-read the actual tracker at the stop edge; nothing sticky is copied into this state.
+    val runEnd = if (isStreaming) AgentRunEnd.Completed else agentRunEnd(agentRunOutcome(runSessionId), error)
 
     var afterglow by remember(sessionId) { mutableStateOf<AgentMood?>(null) }
     var previousStreaming by remember(sessionId) { mutableStateOf(isStreaming) }
-    LaunchedEffect(isStreaming, sessionId) {
-        if (previousStreaming && !isStreaming) {
-            val outcome = runOutcome
-            val failed = error != null || outcome == ToolOutcome.Error || outcome == ToolOutcome.Timeout
+    LaunchedEffect(isStreaming, sessionId, runSessionId) {
+        if (isStreaming) {
+            // A fresh run must not inherit an unfinished afterglow from the previous stop.
+            afterglow = null
+        } else if (previousStreaming) {
             // A run the user stopped ends quietly: no smile, no wince.
-            if (outcome != ToolOutcome.Cancelled) {
-                afterglow = if (failed) AgentMood.ERROR else AgentMood.HAPPY
-                delay(if (failed) ERROR_AFTERGLOW_MS else HAPPY_AFTERGLOW_MS)
+            if (runEnd != AgentRunEnd.Cancelled) {
+                afterglow = if (runEnd == AgentRunEnd.Failed) AgentMood.ERROR else AgentMood.HAPPY
+                delay(if (runEnd == AgentRunEnd.Failed) ERROR_AFTERGLOW_MS else HAPPY_AFTERGLOW_MS)
                 afterglow = null
             }
         }
@@ -102,11 +129,12 @@ fun rememberAgentMood(isStreaming: Boolean, error: String?, sessionId: String? =
             (avatarStage is io.github.nanomuse.avatar.AvatarFlow.Stage.Choosing && avatarSlots.any { it is io.github.nanomuse.avatar.AvatarStudio.Slot.Loading })
         )
 
-    return when {
+    val mood = when {
         waiting -> AgentMood.WAITING
         isStreaming || drawing -> AgentMood.WORKING
         else -> afterglow ?: AgentMood.IDLE
     }
+    return AgentMoodState(mood, runEnd)
 }
 
 /**

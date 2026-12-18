@@ -11,7 +11,7 @@ is described in [MERALAB.md](../MERALAB.md).
 - **Header capsule.** At rest, tapping Mera's face or name opens the full pet page.
   While the agent works, the face keeps its working size, a short random line
   appears beside it now and then, and a tap does not leave the page. When the work
-  finishes, the completion line stays beside the face until the first tap: that
+  finishes successfully, the completion line stays beside the face until the first tap: that
   tap plays the shy mood with a single particle burst, and the next tap opens the
   pet page. Without a tap, the capsule returns to its resting entry after 60
   seconds, so the next tap opens the page directly.

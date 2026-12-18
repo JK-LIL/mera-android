@@ -80,7 +80,8 @@ import io.github.nanomuse.hub.DeviceConversations
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.ui.cloud.DeviceConversationPanel
 import io.github.nanomuse.ideas.Idea
-import io.github.nanomuse.ui.avatar.rememberAgentMood
+import io.github.nanomuse.ui.avatar.AgentRunEnd
+import io.github.nanomuse.ui.avatar.rememberAgentMoodState
 import io.github.nanomuse.ui.feed.FeedTab
 import io.github.nanomuse.ui.feed.FeedUi
 import io.github.nanomuse.ui.goals.GoalsTab
@@ -276,7 +277,16 @@ fun NanoMuseHome(
     }
     val streaming by (mainVm?.isStreaming ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
     val error by (mainVm?.error ?: remember { kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }).collectAsState()
-    val mood = rememberAgentMood(streaming, error)
+    // nanoMuse: both the always-composed chat header and these tab headers must read the same
+    // session's run outcome, including a draft promoted to its persisted id mid-run.
+    val fallbackMainSession = remember(mainSessionId) {
+        kotlinx.coroutines.flow.MutableStateFlow<String?>(mainSessionId)
+    }
+    val mainDisplayedSessionFlow: kotlinx.coroutines.flow.StateFlow<String?> =
+        mainVm?.displayedSessionId ?: fallbackMainSession
+    val mainDisplayedSessionId by mainDisplayedSessionFlow.collectAsState()
+    val moodState = rememberAgentMoodState(streaming, error, runSessionId = mainDisplayedSessionId)
+    val mood = moodState.mood
     // The same account of the work the chat header gives: the step, the reply arriving, or the request it is on.
     val replying by remember(mainVm) {
         mainVm?.streamingById?.let { flow ->
@@ -538,6 +548,7 @@ fun NanoMuseHome(
                                     tab = page,
                                     working = streaming,
                                     mood = mood,
+                                    runEnd = moodState.runEnd,
                                     name = agentName,
                                     statusLine = statusLine,
                                     onAvatarClick = { navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) { launchSingleTop = true } },
@@ -652,6 +663,7 @@ private fun TabHeader(
     tab: HomeTab,
     working: Boolean,
     mood: io.github.nanomuse.ui.avatar.AgentMood,
+    runEnd: AgentRunEnd,
     name: String,
     statusLine: String?,
     onAvatarClick: () -> Unit,
@@ -663,6 +675,7 @@ private fun TabHeader(
     var menu by remember { mutableStateOf(false) }
     MuseHeader(
         working = working,
+        runEnd = runEnd,
         mood = mood,
         name = name,
         statusLine = statusLine,
