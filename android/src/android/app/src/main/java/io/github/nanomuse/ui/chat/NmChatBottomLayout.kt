@@ -60,7 +60,7 @@ fun NmChatBottomLayout(
     val footerSlot: @Composable () -> Unit = remember {
         val slot: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth()) {
-                currentBottomContent.value()
+                currentBottomContent.value.invoke(this)
             }
         }
         slot
@@ -83,7 +83,7 @@ fun NmChatBottomLayout(
         val bodySlot = bodySlotCache.getOrPut(bottomChromeHeightDp) {
             val slot: @Composable () -> Unit = {
                 Box(Modifier.fillMaxSize()) {
-                    currentContent.value(bottomChromeHeightDp)
+                    currentContent.value.invoke(this, bottomChromeHeightDp)
                 }
             }
             slot
