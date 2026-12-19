@@ -62,9 +62,8 @@ internal class MeraNativeRenderer(
     private var height = 0
     private var density = 1f
     private var rendering = false
-    private var framePosted = false
-    private var scheduledGeneration = -1
     private var choreographer: Choreographer? = null
+    private var frameScheduler: MeraFrameScheduler? = null
     private var sessionFirstFrame = false
     private var glInfo = ""
     private var lastPublishNanos = 0L
@@ -136,7 +135,13 @@ internal class MeraNativeRenderer(
         if (disposed) return
         val changed = diagnosticsEnabled != visible
         diagnosticsEnabled = visible
-        if (visible && changed) handler.post { publishSnapshot(force = true) }
+        if (!visible) {
+            // Swap timing is only collected while the panel is open; do not show a sample from
+            // an earlier panel session when it opens again.
+            if (changed) handler.post { tracker.clearSwapSample() }
+        } else if (changed) {
+            handler.post { publishSnapshot(force = true) }
+        }
     }
 
     /**
@@ -381,28 +386,35 @@ internal class MeraNativeRenderer(
     }
 
     private fun scheduleFrame(generation: Int) {
-        if (framePosted || !rendering || disposed || !shouldRun(generation)) return
+        if (!rendering || disposed || !shouldRun(generation)) return
         val choreographer = choreographer ?: Choreographer.getInstance().also { choreographer = it }
-        framePosted = true
-        scheduledGeneration = generation
-        choreographer.postFrameCallback(frameCallback)
+        val scheduler = frameScheduler ?: MeraFrameScheduler(
+            post = { choreographer.postFrameCallback(frameCallback) },
+            remove = { runCatching { choreographer.removeFrameCallback(frameCallback) } },
+        ).also { frameScheduler = it }
+        scheduler.schedule(generation)
     }
 
     private fun removeFrameCallback() {
-        if (!framePosted) return
-        framePosted = false
-        runCatching { choreographer?.removeFrameCallback(frameCallback) }
+        frameScheduler?.cancel()
     }
 
     private fun onFrame(frameTimeNanos: Long) {
-        framePosted = false
-        val generation = scheduledGeneration
+        val generation = frameScheduler?.take() ?: return
+        if (generation < 0) return
         val display = eglDisplay
         val surface = eglSurface
         if (!rendering || disposed || !shouldRun(generation) || engineHandle == 0L ||
             display == null || surface == null
         ) return
 
+        // Register the next callback before drawing and swapping. eglSwapBuffers can wait for
+        // a free buffer under backpressure, and a callback registered after that wait can miss
+        // the next vsync. The scheduler keeps one callback pending; failSession, pause and
+        // teardown cancel it through removeFrameCallback.
+        scheduleFrame(generation)
+
+        val collectSwap = diagnosticsEnabled
         val drawn = try {
             MeraNative.draw(engineHandle, frameTimeNanos, metrics)
         } catch (_: Throwable) {
@@ -412,6 +424,7 @@ internal class MeraNativeRenderer(
             failSession(generation, "draw")
             return
         }
+        val swapStart = if (collectSwap) System.nanoTime() else 0L
         val presented = try {
             EGL14.eglSwapBuffers(display, surface)
         } catch (_: Throwable) {
@@ -420,6 +433,10 @@ internal class MeraNativeRenderer(
         if (!presented) {
             failSession(generation, "present")
             return
+        }
+        if (collectSwap) {
+            // CPU wall time of the swap call, including any BufferQueue wait. Not a GPU timer.
+            tracker.onSwap(System.nanoTime() - swapStart)
         }
 
         if (!sessionFirstFrame) {
@@ -443,7 +460,6 @@ internal class MeraNativeRenderer(
             lastPublishNanos = frameTimeNanos
             publishSnapshot()
         }
-        scheduleFrame(generation)
     }
 
     private fun handleTouch(action: Int, x: Float, y: Float, eventTimeNanos: Long) {

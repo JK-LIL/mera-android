@@ -387,8 +387,9 @@ private fun MeraPetWebViewStage(dark: Boolean, modifier: Modifier = Modifier) {
 /**
  * Renderer details. FPS and P95 come from the Choreographer frame timestamps this host sees,
  * which is the callback cadence, not a scanout or on-screen measurement. The engine numbers are
- * its own per-frame simulation and GL submission costs. The panel is only shown while the user
- * has long-pressed Character settings.
+ * its own per-frame simulation and GL submission costs. `eglSwapBuffers` is the wall time of
+ * that call, including any buffer wait, and is collected only while this panel is open. The
+ * panel is only shown while the user has long-pressed Character settings.
  */
 @Composable
 private fun MeraPerformancePanel(
@@ -445,6 +446,14 @@ private fun MeraPerformancePanel(
                 performance.simulationSteps,
                 performance.drawCalls,
             ),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+        )
+        Text(
+            text = "eglSwapBuffers " +
+                (performance.swapMs?.let { String.format(locale, "%.1f", it) } ?: "…") + " ms",
             color = ComposeColor(0xFFF4ECFF),
             fontSize = 11.sp,
             lineHeight = 15.sp,

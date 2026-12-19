@@ -1,11 +1,18 @@
 package io.github.nanomuse.ui.pet
 
-/** Immutable data shown by the long-press renderer panel. */
+/**
+ * Immutable data shown by the long-press renderer panel.
+ *
+ * [submitMs] is the engine's own GL submission time. [swapMs] is the wall-clock duration of the
+ * last `eglSwapBuffers` call while the panel was open, including any wait for a free buffer; it
+ * is null until such a sample exists and is not a GPU timer.
+ */
 internal data class MeraPetPerformance(
     val fps: Double = 0.0,
     val p95FrameMs: Double = 0.0,
     val simulationMs: Double = 0.0,
     val submitMs: Double = 0.0,
+    val swapMs: Double? = null,
     val simulationSteps: Long = 0L,
     val drawCalls: Long = 0L,
     val touchEvents: Long = 0L,
@@ -33,6 +40,8 @@ internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
     private var drawCalls = 0L
     private var touchEvents = 0L
     private var touchDelayNanos = 0L
+    private var swapNanos = 0L
+    private var hasSwapSample = false
 
     init {
         require(capacity > 0) { "capacity must be positive" }
@@ -53,6 +62,7 @@ internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
         nextInterval = 0
         hasLastFrame = false
         lastFrameNanos = 0L
+        clearSwapSample()
     }
 
     fun onFrame(
@@ -83,6 +93,18 @@ internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
         touchDelayNanos = delayNanos.coerceAtLeast(0L)
     }
 
+    /** One successful swap call's wall time. Collected only while the panel is open. */
+    fun onSwap(durationNanos: Long) {
+        swapNanos = durationNanos.coerceAtLeast(0L)
+        hasSwapSample = true
+    }
+
+    /** Drop the swap sample without touching the other counters. */
+    fun clearSwapSample() {
+        swapNanos = 0L
+        hasSwapSample = false
+    }
+
     fun snapshot(glInfo: String): MeraPetPerformance {
         val samples = activeIntervals()
         var fps = 0.0
@@ -100,6 +122,7 @@ internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
             p95FrameMs = p95Ms,
             simulationMs = simulationNanos / 1_000_000.0,
             submitMs = submitNanos / 1_000_000.0,
+            swapMs = if (hasSwapSample) swapNanos / 1_000_000.0 else null,
             simulationSteps = simulationSteps,
             drawCalls = drawCalls,
             touchEvents = touchEvents,

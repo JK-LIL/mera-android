@@ -1,6 +1,7 @@
 package io.github.nanomuse.ui.pet
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MeraPetPerformanceTrackerTest {
@@ -27,6 +28,7 @@ class MeraPetPerformanceTrackerTest {
         assertEquals(0.0, snapshot.p95FrameMs, 0.0)
         assertEquals(0.0, snapshot.simulationMs, 0.0)
         assertEquals(0.0, snapshot.submitMs, 0.0)
+        assertNull(snapshot.swapMs)
         assertEquals(0L, snapshot.simulationSteps)
         assertEquals(0L, snapshot.drawCalls)
         assertEquals(0L, snapshot.touchEvents)
@@ -71,15 +73,31 @@ class MeraPetPerformanceTrackerTest {
         val tracker = MeraPetPerformanceTracker(capacity = 8)
         tracker.feed(0L, listOf(5L, 5L), simulationNanos = 3_000_000L, steps = 3L, draws = 4L)
         tracker.onTouchForwarded(2_500_000L)
+        tracker.onSwap(4_000_000L)
         tracker.clearFrameWindow()
         val snapshot = tracker.snapshot("")
         assertEquals(0.0, snapshot.fps, 0.0)
         assertEquals(0.0, snapshot.p95FrameMs, 0.0)
+        assertNull(snapshot.swapMs)
         assertEquals(3.0, snapshot.simulationMs, 0.0)
         assertEquals(3L, snapshot.simulationSteps)
         assertEquals(4L, snapshot.drawCalls)
         assertEquals(1L, snapshot.touchEvents)
         assertEquals(2.5, snapshot.touchDelayMs, 0.0)
+    }
+
+    @Test fun `swap timing is a diagnostics sample and clamps negative values`() {
+        val tracker = MeraPetPerformanceTracker()
+        assertNull(tracker.snapshot("").swapMs)
+        tracker.onSwap(2_500_000L)
+        assertEquals(2.5, tracker.snapshot("").swapMs ?: -1.0, 0.0)
+        tracker.onSwap(-5L)
+        assertEquals(0.0, tracker.snapshot("").swapMs ?: -1.0, 0.0)
+        tracker.clearSwapSample()
+        assertNull(tracker.snapshot("").swapMs)
+        tracker.onSwap(1_000_000L)
+        tracker.reset()
+        assertNull(tracker.snapshot("").swapMs)
     }
 
     @Test fun `touch forwarding counts events and clamps negative delays`() {
