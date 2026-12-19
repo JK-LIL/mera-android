@@ -398,7 +398,7 @@
     <string name="nm_setup_step_models">เลือกโมเดล</string>
     <string name="nm_setup_step_models_sub">โมเดลที่ผู้ให้บริการของคุณมีจะแสดงเป็นรายการให้ เลือกได้สูงสุดสามตัว</string>
     <string name="nm_setup_step_start">พบกับ %1$s</string>
-    <string name="nm_setup_step_start_sub">บทสนทนาแรก: มันจะถามว่าควรเรียกคุณว่าอะไรและเลือกชื่อของตัวเอง</string>
+    <string name="nm_setup_step_start_sub">บทสนทนาแรก: Mera จะถามว่าคุณอยากให้เรียกคุณว่าอะไร</string>
     <string name="nm_setup_continue">ดำเนินการต่อ</string>
     <string name="nm_setup_start">เริ่ม</string>
     <string name="nm_setup_skip_models">ข้ามไปก่อน</string>

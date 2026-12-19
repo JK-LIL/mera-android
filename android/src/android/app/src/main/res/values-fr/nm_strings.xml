@@ -402,7 +402,7 @@
     <string name="nm_setup_step_models">Choisir les modèles</string>
     <string name="nm_setup_step_models_sub">Les modèles proposés par votre fournisseur sont listés pour vous ; choisissez-en jusqu’à trois</string>
     <string name="nm_setup_step_start">Rencontrer %1$s</string>
-    <string name="nm_setup_step_start_sub">Une première conversation : il demande comment vous appeler et choisit son propre nom</string>
+    <string name="nm_setup_step_start_sub">Lors de votre première conversation, Mera vous demande comment vous appeler</string>
     <string name="nm_setup_continue">Continuer</string>
     <string name="nm_setup_start">Commencer</string>
     <string name="nm_setup_skip_models">Passer pour l’instant</string>

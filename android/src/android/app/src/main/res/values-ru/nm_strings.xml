@@ -407,7 +407,7 @@
     <string name="nm_setup_step_models">Выберите модели</string>
     <string name="nm_setup_step_models_sub">Модели вашего провайдера показаны списком; выберите до трёх</string>
     <string name="nm_setup_step_start">Знакомьтесь: %1$s</string>
-    <string name="nm_setup_step_start_sub">Первый разговор: агент спросит, как к вам обращаться, и выберет себе имя</string>
+    <string name="nm_setup_step_start_sub">Первый разговор: Mera спросит, как к вам обращаться</string>
     <string name="nm_setup_continue">Продолжить</string>
     <string name="nm_setup_start">Начать</string>
     <string name="nm_setup_skip_models">Пока пропустить</string>

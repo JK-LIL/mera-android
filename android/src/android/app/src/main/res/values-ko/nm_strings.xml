@@ -398,7 +398,7 @@
     <string name="nm_setup_step_models">모델 선택</string>
     <string name="nm_setup_step_models_sub">제공자가 서비스하는 모델이 나열됩니다. 최대 세 개를 고르세요</string>
     <string name="nm_setup_step_start">%1$s 만나기</string>
-    <string name="nm_setup_step_start_sub">첫 대화: 뭐라고 부를지 묻고 자기 이름을 고릅니다</string>
+    <string name="nm_setup_step_start_sub">첫 대화에서 Mera가 어떻게 불러드릴지 물어봅니다</string>
     <string name="nm_setup_continue">계속</string>
     <string name="nm_setup_start">시작</string>
     <string name="nm_setup_skip_models">지금은 건너뛰기</string>

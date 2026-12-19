@@ -402,7 +402,7 @@
     <string name="nm_setup_step_models">Escolher modelos</string>
     <string name="nm_setup_step_models_sub">Os modelos que seu provedor oferece são listados para você; escolha até três</string>
     <string name="nm_setup_step_start">Conheça %1$s</string>
-    <string name="nm_setup_step_start_sub">Uma primeira conversa: ele pergunta como chamar você e escolhe o próprio nome</string>
+    <string name="nm_setup_step_start_sub">Na primeira conversa, Mera pergunta como você quer que ela te chame</string>
     <string name="nm_setup_continue">Continuar</string>
     <string name="nm_setup_start">Começar</string>
     <string name="nm_setup_skip_models">Pular por enquanto</string>

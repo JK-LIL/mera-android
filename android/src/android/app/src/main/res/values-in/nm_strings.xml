@@ -398,7 +398,7 @@
     <string name="nm_setup_step_models">Pilih model</string>
     <string name="nm_setup_step_models_sub">Model yang disediakan penyediamu ditampilkan untukmu; pilih paling banyak tiga</string>
     <string name="nm_setup_step_start">Berkenalan dengan %1$s</string>
-    <string name="nm_setup_step_start_sub">Percakapan pertama: ia menanyakan panggilanmu dan memilih namanya sendiri</string>
+    <string name="nm_setup_step_start_sub">Di percakapan pertama, Mera menanyakan bagaimana kamu ingin dipanggil</string>
     <string name="nm_setup_continue">Lanjutkan</string>
     <string name="nm_setup_start">Mulai</string>
     <string name="nm_setup_skip_models">Lewati dulu</string>

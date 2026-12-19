@@ -398,7 +398,7 @@
     <string name="nm_setup_step_models">モデルを選ぶ</string>
     <string name="nm_setup_step_models_sub">プロバイダが提供するモデルを一覧にします。最大 3 つ選べます</string>
     <string name="nm_setup_step_start">%1$s に会う</string>
-    <string name="nm_setup_step_start_sub">最初の会話: あなたの呼び方を尋ね、自分の名前を決めます</string>
+    <string name="nm_setup_step_start_sub">初めてのチャットで、Mera があなたの呼び方を尋ねます</string>
     <string name="nm_setup_continue">続ける</string>
     <string name="nm_setup_start">始める</string>
     <string name="nm_setup_skip_models">今はスキップ</string>

@@ -401,7 +401,7 @@
     <string name="nm_setup_step_models">Pumili ng mga modelo</string>
     <string name="nm_setup_step_models_sub">Nakalista para sa iyo ang mga modelong inihahain ng provider mo; pumili ng hanggang tatlo</string>
     <string name="nm_setup_step_start">Kilalanin si %1$s</string>
-    <string name="nm_setup_step_start_sub">Isang unang usapan: itatanong nito kung ano ang itatawag sa iyo at pipili ito ng sarili nitong pangalan</string>
+    <string name="nm_setup_step_start_sub">Unang usapan: itatanong ni Mera kung ano ang gusto mong itawag sa iyo</string>
     <string name="nm_setup_continue">Magpatuloy</string>
     <string name="nm_setup_start">Simulan</string>
     <string name="nm_setup_skip_models">Laktawan muna</string>

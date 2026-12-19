@@ -404,7 +404,7 @@
     <string name="nm_setup_step_models">Alege modelele</string>
     <string name="nm_setup_step_models_sub">Modelele oferite de furnizorul tău sunt listate pentru tine; alege până la trei</string>
     <string name="nm_setup_step_start">Fă cunoștință cu %1$s</string>
-    <string name="nm_setup_step_start_sub">O primă conversație: te întreabă cum să-ți spună și își alege propriul nume</string>
+    <string name="nm_setup_step_start_sub">La prima conversație, Mera te întreabă cum vrei să te numească</string>
     <string name="nm_setup_continue">Continuă</string>
     <string name="nm_setup_start">Începe</string>
     <string name="nm_setup_skip_models">Sari peste deocamdată</string>

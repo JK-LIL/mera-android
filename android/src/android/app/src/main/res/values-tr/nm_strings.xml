@@ -401,7 +401,7 @@
     <string name="nm_setup_step_models">Modelleri seç</string>
     <string name="nm_setup_step_models_sub">Sağlayıcının sunduğu modeller senin için listelenir; en fazla üç tane seç</string>
     <string name="nm_setup_step_start">%1$s ile tanış</string>
-    <string name="nm_setup_step_start_sub">İlk konuşma: sana nasıl hitap edeceğini sorar ve kendi adını seçer</string>
+    <string name="nm_setup_step_start_sub">İlk konuşma: Mera sana nasıl hitap edeceğini sorar</string>
     <string name="nm_setup_continue">Devam et</string>
     <string name="nm_setup_start">Başla</string>
     <string name="nm_setup_skip_models">Şimdilik atla</string>

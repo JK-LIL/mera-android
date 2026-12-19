@@ -401,7 +401,7 @@
     <string name="nm_setup_step_models">Modelle wählen</string>
     <string name="nm_setup_step_models_sub">Die Modelle deines Anbieters werden für dich aufgelistet; wähle bis zu drei</string>
     <string name="nm_setup_step_start">Lerne %1$s kennen</string>
-    <string name="nm_setup_step_start_sub">Ein erstes Gespräch: Er fragt, wie er dich nennen soll, und wählt seinen eigenen Namen</string>
+    <string name="nm_setup_step_start_sub">Im ersten Gespräch fragt Mera, wie du genannt werden möchtest</string>
     <string name="nm_setup_continue">Weiter</string>
     <string name="nm_setup_start">Los</string>
     <string name="nm_setup_skip_models">Vorerst überspringen</string>

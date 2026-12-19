@@ -395,7 +395,7 @@
     <string name="nm_setup_step_models">Choose models</string>
     <string name="nm_setup_step_models_sub">The models your provider serves are listed for you; pick up to three</string>
     <string name="nm_setup_step_start">Meet %1$s</string>
-    <string name="nm_setup_step_start_sub">A first conversation: it asks what to call you and picks its own name</string>
+    <string name="nm_setup_step_start_sub">On your first chat, Mera asks what you would like to be called</string>
     <string name="nm_setup_continue">Continue</string>
     <string name="nm_setup_start">Start</string>
     <string name="nm_setup_skip_models">Skip for now</string>

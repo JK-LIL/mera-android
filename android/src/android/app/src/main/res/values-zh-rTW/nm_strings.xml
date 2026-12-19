@@ -386,7 +386,7 @@
     <string name="nm_setup_step_models">選擇模型</string>
     <string name="nm_setup_step_models_sub">自動列出服務商提供的模型，最多選三個</string>
     <string name="nm_setup_step_start">認識 %1$s</string>
-    <string name="nm_setup_step_start_sub">第一次對話：它問怎麼稱呼你，也給自己取個名字</string>
+    <string name="nm_setup_step_start_sub">第一次聊天時，Mera 會問你喜歡被怎麼稱呼</string>
     <string name="nm_setup_continue">繼續</string>
     <string name="nm_setup_start">開始</string>
     <string name="nm_setup_skip_models">先跳過</string>

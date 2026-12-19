@@ -398,7 +398,7 @@
     <string name="nm_setup_step_models">Pilih model</string>
     <string name="nm_setup_step_models_sub">Model yang disediakan penyedia anda disenaraikan untuk anda; pilih sehingga tiga</string>
     <string name="nm_setup_step_start">Kenali %1$s</string>
-    <string name="nm_setup_step_start_sub">Perbualan pertama: ia bertanya apa patut dipanggil anda dan memilih namanya sendiri</string>
+    <string name="nm_setup_step_start_sub">Dalam perbualan pertama, Mera bertanya bagaimana anda mahu dipanggil</string>
     <string name="nm_setup_continue">Teruskan</string>
     <string name="nm_setup_start">Mula</string>
     <string name="nm_setup_skip_models">Langkau buat masa ini</string>
