@@ -1,7 +1,7 @@
 name: Mera Android
 
 # Build an arm64-v8a debug APK for Mera on every push to main and on demand.
-# Debug-signed only: no keystore and no secrets are involved.
+# The debug APK keeps the existing signing identity for in-place upgrades.
 
 on:
   push:
@@ -49,6 +49,9 @@ jobs:
       - name: Test the shared mobile HTTPS reader
         working-directory: android/deps/rclone-mobile
         run: go test -mod=readonly ./publicwatch
+
+      - name: Check Mera camera, touch gestures and fixed-step timing
+        run: python3 scripts/mera/run-native-qa.py core --no-bench --deps / --out "$RUNNER_TEMP/mera-core"
 
       - name: Native artifacts (proot, Alpine rootfs, rclone.aar)
         env:
