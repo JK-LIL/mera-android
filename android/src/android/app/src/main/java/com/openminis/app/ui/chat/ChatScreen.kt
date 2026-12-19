@@ -3663,7 +3663,6 @@ fun ChatScreen(
                     is FlatChatItem.AssistantThinking -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantToolUse -> grayedMap[originalMessageId(messageId)] == true
                     is FlatChatItem.AssistantInfo -> false  // system rows never grayed
-                    is FlatChatItem.NanoMuseNaming -> false // nanoMuse
                     is FlatChatItem.NanoMuseAvatarOptions -> false // nanoMuse
                     is FlatChatItem.NanoMuseAvatarShare -> false // nanoMuse
                     is FlatChatItem.NanoMuseAvatarConfirm -> false // nanoMuse
@@ -4318,23 +4317,6 @@ fun ChatScreen(
                                     { viewModel.revertCompact() }
                                 } else null,
                             )
-                            // nanoMuse: the first-conversation name chooser.
-                            // A chip names the agent (and sends the name as the
-                            // user's message, as Muse does); the dashed row
-                            // hands over to the composer.
-                            is FlatChatItem.NanoMuseNaming -> {
-                                val nmCard by viewModel.nmNamingCard.collectAsState()
-                                nmCard?.let { card ->
-                                    io.github.nanomuse.ui.onboarding.NamingCard(
-                                        state = card,
-                                        onPick = { name -> viewModel.nmPickName(name) },
-                                        onCustom = {
-                                            try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
-                                            keyboardController?.show()
-                                        },
-                                    )
-                                }
-                            }
                             // nanoMuse: the four candidates for a new face;
                             // tapping one adopts it (typing "第二个" works too).
                             is FlatChatItem.NanoMuseAvatarOptions -> io.github.nanomuse.ui.avatar.AvatarOptionsCard(
@@ -6149,20 +6131,14 @@ fun ChatScreen(
                                         // swaps instantly — matching the iOS
                                         // Reduce Motion branch.
                                         val fadeMs = if (animationsDisabled(context)) 0 else 220
-                                        // nanoMuse: while the name chooser is
-                                        // up, the composer asks for a name
-                                        // (Muse: "Write a name here").
-                                        val nmNamingCard by viewModel.nmNamingCard.collectAsState()
-                                        val nmChoosingName = nmNamingCard != null && nmNamingCard?.chosen == null
                                         Crossfade(
                                             targetState = placeholderIndex,
                                             animationSpec = tween(durationMillis = fadeMs),
                                             label = "composerPlaceholder",
                                         ) { idx ->
                                             Text(
-                                                if (nmChoosingName) stringResource(R.string.nm_naming_placeholder)
                                                 // nanoMuse: Muse's pill says just "Message".
-                                                else if (nmPill) stringResource(R.string.nm_composer_placeholder)
+                                                if (nmPill) stringResource(R.string.nm_composer_placeholder)
                                                 else composerPlaceholderText(idx, soulName.name),
                                                 color = if (nmPill) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),

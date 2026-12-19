@@ -3450,15 +3450,12 @@ class ChatViewModel(
             nmDisplayedSessionId.value = value.ifEmpty { sessionId }
         }
 
-    // nanoMuse: the first conversation — scripted opening, "what should I call
-    // you?", then the name chooser. Logic lives in io.github.nanomuse.onboarding;
-    // this VM only seeds the virtual messages, intercepts the name, and appends
-    // the phase addendum to the system prompt. Declared before init so
-    // loadSession() can use it.
+    // nanoMuse: the first conversation — scripted opening and "what should I call
+    // you?". Logic lives in io.github.nanomuse.onboarding; this VM only seeds the
+    // virtual opening and appends the phase addendum to the system prompt. Declared
+    // before init so loadSession() can use it.
     internal val nmFirstConversation =
-        io.github.nanomuse.onboarding.FirstConversation(context, memoryRepository)
-    val nmNamingCard: StateFlow<io.github.nanomuse.onboarding.NamingCardState?>
-        get() = nmFirstConversation.namingCard
+        io.github.nanomuse.onboarding.FirstConversation(context)
 
     // nanoMuse: the home shell asks the composer to take focus (profile page →
     // "Change avatar" pre-fills the text and wants the keyboard up).
@@ -6434,13 +6431,6 @@ class ChatViewModel(
         }
         val referenceUri = _attachments.value.firstOrNull { it.isImage }?.uri
         _attachments.value = emptyList()
-        // The first conversation's "what should I call you?" is not answered by this.
-        nmFirstConversation.takeIf { it.isBoundTo(sid) }?.let { fc ->
-            if (fc.phase == io.github.nanomuse.onboarding.Phase.ASK_AGENT_NAME) {
-                fc.dismissChooser()
-                _messages.value = _messages.value.filterNot { it.id == nmNamingCardId }
-            }
-        }
         viewModelScope.launch {
             // A draft main chat gets its session row first, so the request and the
             // reply persist like any other turn.
@@ -6693,11 +6683,8 @@ class ChatViewModel(
 
     // ─── nanoMuse: first conversation ──────────────────────────────────────
     // See io.github.nanomuse.onboarding.FirstConversation for the flow. The
-    // opening and the chooser are virtual messages: in _messages only, never
-    // in the DB or agentHistory. The model hears about the phase through
-    // buildSystemPrompt().
-
-    private val nmNamingCardId = "nm_naming_card"
+    // opening is virtual: in _messages only, never in the DB or agentHistory.
+    // The model hears about the phase through buildSystemPrompt().
 
     private suspend fun nmSeedFirstConversation() {
         val fc = nmFirstConversation
@@ -6713,28 +6700,11 @@ class ChatViewModel(
             )
         }
         _messages.value = intro + _messages.value.filterNot { it.id.startsWith("nm_intro_") }
-        if (fc.phase == io.github.nanomuse.onboarding.Phase.ASK_AGENT_NAME) nmShowNamingCard()
-    }
-
-    private fun nmShowNamingCard() {
-        if (_messages.value.any { it.id == nmNamingCardId }) return
-        _messages.value = _messages.value + ChatMessage(
-            id = nmNamingCardId,
-            role = "system",
-            content = "",
-            toolBlocks = listOf(AssistantBlock(id = "${nmNamingCardId}_block", kind = "nm_naming")),
-        )
     }
 
     // nanoMuse: what the user typed during the first conversation goes to the model as it is —
-    // the model reads it (a name, a "no thanks", or something else entirely) and reports back in
-    // a `nanomuse-naming` block; see FirstConversation.afterTurn.
-
-    /** A suggestion chip was tapped: name the agent and send the name as the user's message. */
-    fun nmPickName(name: String) {
-        nmFirstConversation.pick(name)
-        sendMessage(name, skipContextCheck = false)
-    }
+    // the model reads it (how to address them, or something else entirely) and reports the form
+    // of address in a `nanomuse-naming` block; see FirstConversation.afterTurn.
 
     private fun nmAfterTurn() {
         val sid = realSessionId.ifEmpty { sessionId }
@@ -6755,14 +6725,9 @@ class ChatViewModel(
         val fc = nmFirstConversation
         if (!fc.isBoundTo(sid)) return
         val phaseBefore = fc.phase
-        if (fc.afterTurn(reply)) {
-            // The chooser sits under the latest question, so it moves down when the model
-            // steered back after a detour.
-            _messages.value = _messages.value.filterNot { it.id == nmNamingCardId }
-            nmShowNamingCard()
-        }
-        // The agent has its name and a model just answered: the first feed day is written
-        // in the background, once per install (FeedFlow).
+        fc.afterTurn(reply)
+        // The first conversation is over and a model just answered: the first feed day is
+        // written in the background, once per install (FeedFlow).
         if (phaseBefore != io.github.nanomuse.onboarding.Phase.DONE && fc.phase == io.github.nanomuse.onboarding.Phase.DONE) {
             io.github.nanomuse.feed.FeedFlow.writeFirstDay(context)
         }

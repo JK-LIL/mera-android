@@ -449,13 +449,6 @@ internal sealed class FlatChatItem {
         override val contentType = "nm_hands_replay"
     }
 
-    // nanoMuse: the first-conversation name chooser; rendered by
-    // io.github.nanomuse.ui.onboarding.NamingCard from the view model's state.
-    data class NanoMuseNaming(val messageId: String) : FlatChatItem() {
-        override val key = "nm_naming:$messageId"
-        override val contentType = "nm_naming"
-    }
-
     // nanoMuse: the "change your avatar" options card (live state in AvatarFlow / AvatarStudio)
     // and the share card once the new face is done.
     data class NanoMuseAvatarOptions(val messageId: String) : FlatChatItem() {
@@ -610,7 +603,6 @@ internal fun buildFlatChatItems(
             is FlatChatItem.AssistantToolUse -> item.copy(messageId = "${item.messageId}#$n")
             is FlatChatItem.AssistantInfo -> item.copy(messageId = "${item.messageId}#$n")
             is FlatChatItem.HandsReplay -> item.copy(messageId = "${item.messageId}#$n") // nanoMuse
-            is FlatChatItem.NanoMuseNaming -> item.copy(messageId = "${item.messageId}#$n") // nanoMuse
             is FlatChatItem.NanoMuseAvatarOptions -> item.copy(messageId = "${item.messageId}#$n") // nanoMuse
             is FlatChatItem.NanoMuseAvatarShare -> item.copy(messageId = "${item.messageId}#$n") // nanoMuse
             is FlatChatItem.NanoMuseAvatarConfirm -> item.copy(messageId = "${item.messageId}#$n") // nanoMuse
@@ -731,7 +723,6 @@ internal fun buildFlatChatItems(
                     messageId = message.id,
                     block = block,
                 )))
-                "nm_naming" -> out.add(dedupe(FlatChatItem.NanoMuseNaming(message.id))) // nanoMuse
                 "nm_avatar_options" -> out.add(dedupe(FlatChatItem.NanoMuseAvatarOptions(message.id))) // nanoMuse
                 "nm_avatar_share" -> out.add(dedupe(FlatChatItem.NanoMuseAvatarShare(message.id, block.content))) // nanoMuse
                 "nm_avatar_confirm" -> out.add(dedupe(FlatChatItem.NanoMuseAvatarConfirm(message.id, block.content))) // nanoMuse
