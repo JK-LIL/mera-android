@@ -17,6 +17,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,6 +46,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,9 +69,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openminis.app.R
+import io.github.nanomuse.care.CareOverlay
+import io.github.nanomuse.care.MeraCare
+import io.github.nanomuse.care.PET_REWARD
 import io.github.nanomuse.ui.home.MuseTones
 import java.io.ByteArrayInputStream
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** The full Mera pet page: the native GLES pet over a Compose light or dark base, with the offline WebView as fallback. */
 const val ROUTE_MERA_PET = "nanomuse/mera"
@@ -131,6 +140,10 @@ private class MeraPetWebViewHolder {
         timeout?.let { view.removeCallbacks(it) }
         timeout = null
     }
+}
+
+private fun showPetToast(context: Context, message: String) {
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
 private fun blockedPetResponse() = WebResourceResponse(
@@ -268,11 +281,46 @@ private fun MeraPetStage(
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val window = remember(context) { context.findActivity()?.window }
+    val scope = rememberCoroutineScope()
+    val petting = remember { AtomicBoolean(false) }
+    val petContext = remember(context) { context.applicationContext ?: context }
+    val petHead: () -> Unit = remember(scope, context) {
+        {
+            if (petting.compareAndSet(false, true)) {
+                scope.launch {
+                    try {
+                        when (meraPetTouchFeedback(MeraCare.pet(context))) {
+                            MeraPetTouchFeedback.REWARD -> showPetToast(
+                                petContext,
+                                petContext.getString(R.string.nm_care_pet_reward, PET_REWARD),
+                            )
+                            MeraPetTouchFeedback.ERROR -> showPetToast(
+                                petContext,
+                                petContext.getString(R.string.nm_care_error),
+                            )
+                            null -> Unit
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        showPetToast(petContext, petContext.getString(R.string.nm_care_error))
+                    } finally {
+                        petting.set(false)
+                    }
+                }
+            }
+        }
+    }
+    val currentPetHead by rememberUpdatedState(petHead)
     var useWebView by remember(lifecycleOwner) { mutableStateOf(false) }
     var nativeView by remember(lifecycleOwner) { mutableStateOf<MeraNativePetView?>(null) }
     Box(modifier, contentAlignment = Alignment.Center) {
         if (useWebView) {
-            MeraPetWebViewStage(dark, Modifier.fillMaxSize())
+            MeraPetWebViewStage(
+                dark = dark,
+                onHeadPet = { currentPetHead() },
+                modifier = Modifier.fillMaxSize(),
+            )
         } else {
             key(lifecycleOwner) {
                 DisposableEffect(lifecycleOwner) {
@@ -289,6 +337,15 @@ private fun MeraPetStage(
                         MeraNativePetView(viewContext, lifecycleOwner, window).also { view ->
                             view.onFailed = { useWebView = true }
                             view.setDiagnosticsVisible(diagnosticsVisible)
+                            view.setOnTouchListener(
+                                MeraPetHeadTouchDetector(
+                                    ready = { view.touchReady },
+                                    geometry = { width, height ->
+                                        MeraPetTouchGeometry.forNative(width, height)
+                                    },
+                                    onHeadPet = { currentPetHead() },
+                                ),
+                            )
                             nativeView = view
                         }
                     },
@@ -296,6 +353,7 @@ private fun MeraPetStage(
                 )
             }
         }
+        CareOverlay(Modifier.fillMaxSize())
         if (diagnosticsVisible) {
             val view = nativeView
             if (useWebView || view == null) {
@@ -323,8 +381,13 @@ private fun MeraPetStage(
 
 /** The existing offline page, kept as the failure fallback for the native renderer. */
 @Composable
-private fun MeraPetWebViewStage(dark: Boolean, modifier: Modifier = Modifier) {
+private fun MeraPetWebViewStage(
+    dark: Boolean,
+    onHeadPet: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnHeadPet by rememberUpdatedState(onHeadPet)
     var attempt by remember { mutableIntStateOf(0) }
     // A new owner, theme or retry means a fresh document and a fresh set of callbacks.
     key(lifecycleOwner, dark, attempt) {
@@ -351,7 +414,13 @@ private fun MeraPetWebViewStage(dark: Boolean, modifier: Modifier = Modifier) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
-                    createMeraPetWebView(viewContext, lifecycleOwner, holder, meraPetUrl(dark))
+                    createMeraPetWebView(
+                        context = viewContext,
+                        lifecycleOwner = lifecycleOwner,
+                        holder = holder,
+                        url = meraPetUrl(dark),
+                        onHeadPet = { currentOnHeadPet() },
+                    )
                 },
             )
             if (holder.state == PetPageState.FAILED) {
@@ -536,6 +605,7 @@ private fun createMeraPetWebView(
     lifecycleOwner: androidx.lifecycle.LifecycleOwner,
     holder: MeraPetWebViewHolder,
     url: String,
+    onHeadPet: () -> Unit,
 ): WebView {
     val view = WebView(context)
     val lifecycle = lifecycleOwner.lifecycle
@@ -549,6 +619,19 @@ private fun createMeraPetWebView(
         isNestedScrollingEnabled = false
         isLongClickable = false
         setOnLongClickListener { true }
+        setOnTouchListener(
+            MeraPetHeadTouchDetector(
+                ready = { holder.state == PetPageState.READY && !holder.paused },
+                geometry = { width, height ->
+                    MeraPetTouchGeometry.forWebView(
+                        width,
+                        height,
+                        view.resources.displayMetrics.density,
+                    )
+                },
+                onHeadPet = onHeadPet,
+            ),
+        )
 
         settings.apply {
             javaScriptEnabled = true

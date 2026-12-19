@@ -45,6 +45,14 @@ internal class MeraNativePetView(
     var updatesPerSecond: Double? = null
         private set
 
+    /**
+     * A presented frame exists for the current surface and the view can still receive touches.
+     * Resuming keeps the last presented frame, so pause does not discard `ready` and the next
+     * surface still has to present its own first frame before this becomes true again.
+     */
+    internal val touchReady: Boolean
+        get() = ready && hostResumed && !disposed && !failed
+
     var onReady: (() -> Unit)? = null
     var onFailed: ((String) -> Unit)? = null
 
