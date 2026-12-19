@@ -63,7 +63,11 @@ private val workingQuotes = intArrayOf(
  * the bottom edge.
  */
 @Composable
-internal fun BoxScope.MeraCelebration(state: MeraAvatarVisualState, discSize: Dp) {
+internal fun BoxScope.MeraCelebration(
+    state: MeraAvatarVisualState,
+    discSize: Dp,
+    sipBubble: Boolean = false,
+) {
     // Keep the previous quote across work runs, while cancelling the current one immediately.
     var lastQuote by remember { mutableStateOf(-1) }
     // A header mounted midway through SHY (e.g. when changing tabs) must not replay the burst.
@@ -77,7 +81,17 @@ internal fun BoxScope.MeraCelebration(state: MeraAvatarVisualState, discSize: Dp
     }
 
     when (state) {
-        MeraAvatarVisualState.WORKING -> WorkingSpeech(discSize, lastQuote) { lastQuote = it }
+        MeraAvatarVisualState.WORKING -> if (sipBubble) {
+            // The sip owns the working bubble while it plays. Removing WorkingSpeech here
+            // (rather than drawing two bubbles) pauses its quote loop and prevents overlap.
+            SpeechBubble(
+                discSize = discSize,
+                message = stringResource(R.string.nm_care_sip),
+                completed = false,
+            )
+        } else {
+            WorkingSpeech(discSize, lastQuote) { lastQuote = it }
+        }
         MeraAvatarVisualState.HAPPY -> SpeechBubble(
             discSize = discSize,
             message = stringResource(R.string.nm_mera_task_done),

@@ -29,6 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.openminis.app.R
+import io.github.nanomuse.care.MeraCare
 import io.github.nanomuse.ui.home.MuseNamePill
 import io.github.nanomuse.ui.home.PILL_AREA_HEIGHT
 import io.github.nanomuse.ui.home.PILL_OVERLAP
@@ -223,9 +224,14 @@ fun MeraCapsule(
 ) {
     val capsule = if (mainChat) mainCapsule else remember { CapsuleState() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    var lifecycleResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
     DisposableEffect(lifecycleOwner, capsule) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) capsule.refreshExpiry()
+            lifecycleResumed =
+                lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -237,6 +243,17 @@ fun MeraCapsule(
     }
     SideEffect { capsule.observeWorking(working, runEnd) }
     val visualState = if (working) MeraAvatarVisualState.WORKING else capsule.state
+    // The care record is read even in a retained/hidden header so its presentation follows
+    // midnight and serve changes; only the visible, resumed header's work schedules a sip.
+    val todayDrink = MeraCare.state().todayDrink
+    val careSipEnabled = meraSipEnabled(
+        todayDrink = todayDrink,
+        working = working,
+        avatarVisible = avatarVisible,
+        lifecycleResumed = lifecycleResumed,
+        hasDisc = discSize != null,
+    )
+    val careSip = rememberMeraSipState(enabled = careSipEnabled, drink = todayDrink)
     fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
         {
             if (!working) {
@@ -274,7 +291,14 @@ fun MeraCapsule(
                     avatarVisible = avatarVisible,
                     deferAvatarIdleMotion = deferAvatarIdleMotion,
                 )
-                MeraCelebration(state = visualState, discSize = discSize * scale)
+                if (avatarVisible && todayDrink != null) {
+                    MeraCareCup(drink = todayDrink, sip = careSip)
+                }
+                MeraCelebration(
+                    state = visualState,
+                    discSize = discSize * scale,
+                    sipBubble = careSip.bubbleVisible,
+                )
             }
         } else {
             Spacer(Modifier.height(10.dp))
