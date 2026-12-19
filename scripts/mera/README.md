@@ -218,10 +218,9 @@ does not check an item off by itself. Emulator results also cannot cover the
 phone's EGL and WebView rendering, touch delivery, system Toasts, navigation
 gestures, clock broadcasts or storage durability.
 
-Use a spare phone or a separate Android user. There is no care-only reset.
-Android's **Clear storage** and uninstalling remove the care state together
-with chats, settings and sign-in. Do not use either on a phone whose
-conversations you need.
+Use a spare phone or a separate Android user that has no earlier care state.
+There is no care-only reset; start each clean walkthrough on a test device or
+test user without earlier care data.
 
 Record for each run:
 
@@ -238,9 +237,10 @@ Set up in this order:
    a custom assistant name and settings. Check that all of them and the
    sign-in survive. The new care state starts at 0 coins, Normal mood, no
    today's drink and empty stock.
-2. For the controlled walkthrough, use a disposable profile. Clear app
-   storage, complete onboarding and use an account allowed to make model
-   requests. Record that this setup differs from the update check.
+2. For the controlled walkthrough, use a separate test device or Android user
+   with no earlier care state. Complete onboarding there and use an account
+   allowed to make model requests. Record that this setup differs from the
+   update check.
 3. Turn off automatic date and time. Set the local clock to noon on the first
    day. For each later day, force-stop the app, move the clock to noon on the
    next date and launch again unless an item says to keep the page open.
@@ -282,7 +282,7 @@ Set up in this order:
   Goals. They are separate header implementations; one showing the drink does
   not prove the other. With no drink served for the current local day, neither
   header shows one, including after a purchase that only added a cup to
-  *Items*.
+  *Items* > *Food*.
 
 ### B. Layering, touch and panels
 
@@ -326,49 +326,53 @@ Set up in this order:
 
 ### C. Controlled state walkthrough
 
-Start after setup steps 1 to 3 with a cleaned profile, the local date at noon
-and the app freshly launched. The expected values are cumulative; a wrong
+Start after setup steps 1 to 3 in the separate test device or Android user,
+with no earlier care state, the local date at noon and the app freshly
+launched. The expected values are cumulative; a wrong
 earlier value invalidates the later coin counts, so record the first
 mismatch and stop the sequence.
 
 - [ ] **C1 Clean state and empty panels.** Open the pet page. Coins are 0, mood
-  is *Normal*, the petting task shows 0/1, and Today’s drink, Items and
-  the header show no drink. Open Shop: all four drinks are listed with the
-  prices 6, 8, 8 and 10. Tap Buy for the orange juice while coins are 0. The
-  answer is *Not enough coins.*; coins stay 0, stock stays empty and the shop
-  is still available. Shop has only its Drinks list; there are no Clothes,
-  Food, Items or Decor groups in Shop. Open Items and visit its five tabs:
-  Drinks shows *No drinks yet. Have a look in the shop.* with *Go to shop*;
-  Clothes shows *No clothes in the shop yet.* with no button; Food, Items and
-  Decor each show *No items yet.* with no button. Visiting those tabs changes
-  no coins, stock, mood or today's drink. Open Today’s drink: it explains that
-  it is empty and offers *Go to shop*. That button opens the Drinks shop,
-  and changing panels changes no state.
+  is *Normal*, the petting task shows 0/1, Today’s drink and the header show
+  no drink, and Food is empty. Open Shop and visit its two tabs. *Drinks* lists
+  all four drinks with the prices 6, 8, 8 and 10; *Clothes* is reserved and
+  shows *No clothes in the shop yet.* with no button. On *Drinks*, tap Buy for
+  the orange juice while coins are 0. The answer is *Not enough coins.*; coins
+  stay 0, stock stays empty and the shop is still available. Open Items and
+  visit its three tabs: *Food* shows *No drinks yet. Have a look in the shop.*
+  with *Go to shop*; *Items* and *Decor* each show *No items yet.* with no
+  button. There are no Drinks or Clothes stock tabs in Items. Visiting those
+  tabs changes no coins, stock, mood or today's drink. Open Today’s drink: it
+  explains that it is empty and offers *Go to shop*. That button opens the
+  Shop, and changing panels changes no state.
 - [ ] **C2 First pet.** Close all panels. Pet her head once. Coins become 10,
   the pet task becomes 1/1 and is marked done. The line *Head pat done, coins
   +10* appears once, and there is no Claim button or claim step anywhere.
   Pet again, then pet an ear, rub a paw and pull the tail: coins stay 10, the
   line does not appear again, and the task stays done. The mood is still
   *Normal*.
-- [ ] **C3 Buy only.** In Shop, buy *Freshly squeezed orange juice* for 6.
-  Coins become 4, Items shows one orange juice, and Today’s drink and mood
-  stay empty and Normal. Try another drink and
-  retry orange: no more coins are spent, stock stays at one and Shop shows
-  *You already bought a drink today.* Return to the main screen: the header
-  still shows no today's drink. A purchase has not chosen the day's drink.
+- [ ] **C3 Buy only.** On *Shop* > *Drinks*, buy *Freshly squeezed orange
+  juice* for 6. Coins become 4, *Items* > *Food* shows one orange juice, and
+  Today’s drink and mood stay empty and Normal. Try to buy another drink and
+  retry orange: the Buy buttons are disabled, no more coins are spent, stock
+  stays at one and Shop shows *You already bought a drink today.* Return to
+  the main screen: the header still shows no today's drink. A purchase has not
+  chosen the day's drink.
 - [ ] **C4 Restart after buying.** Force-stop the app immediately after C3,
-  launch it and open the pet page. Coins are 4, Items has one orange juice,
+  launch it and open the pet page. Coins are 4, Food has one orange juice,
   Today’s drink is empty and the shop still reports today's purchase used.
   No purchase is duplicated and the pet task stays done. Petting again adds
   nothing.
-- [ ] **C5 Serve from Items.** Open Items and tap *Give her a drink* for the
-  orange juice. Coins stay 4, that cup leaves Items, Today’s drink becomes
+- [ ] **C5 Serve from Food.** Open Items > Food and tap *Give her a drink* for
+  the orange juice. Coins stay 4, that cup leaves Food, Today’s drink becomes
   *Freshly squeezed orange juice* and the mood
   becomes *Happy*. The line *She loves it. Today’s mood is Happy.* appears.
-  Today’s drink now shows *You already picked today’s drink.* and no enabled
-  Give her a drink button. When the last cup is gone, Items says *No items
-  yet.* Return to the main screen: both the Chat header and a tab header show
-  the orange juice outside the avatar circle.
+  Food shows *You already picked today’s drink.* and no enabled Give her a
+  drink button. When the last cup is gone, Food says *No drinks yet. Have a
+  look in the shop.* The Today’s drink shortcut shows the orange juice as
+  served, with *She loves it. Today’s mood is Happy.* and *A little break~*,
+  and offers no serve button. Return to the main screen: both the Chat header
+  and a tab header show the orange juice outside the avatar circle.
 - [ ] **C6 Restart after serving.** Force-stop and relaunch on the same local
   day. The page shows 4 coins, the orange juice as today's drink, Happy, the
   petting task done and no stock. The header still shows the orange juice. The
@@ -380,28 +384,28 @@ mismatch and stop the sequence.
   date to the next day at noon and launch. Coins remain 4, Today’s drink is
   empty, mood is Normal, the petting task is 0/1,
   the shop is available and the header has no drink. Pet the head once
-  (coins 14), then buy *Matcha latte* for 10 (coins 4). Items has one matcha
+  (coins 14), then buy *Matcha latte* for 10 (coins 4). Food has one matcha
   latte. Open Today’s drink while no drink is picked: it lists that cup as an
   available serve action; close it without serving. Start a working run with
   this unserved cup in stock. The header still shows no today's drink and must
-  not raise a cup, because nothing has been served. After the run, Items still
+  not raise a cup, because nothing has been served. After the run, Food still
   has one matcha latte and coins are still 4.
 - [ ] **C8 Carry stock into the next day.** Force-stop, set the next local
-  date at noon and launch. Coins are 4, the matcha latte remains in Items,
+  date at noon and launch. Coins are 4, the matcha latte remains in Food,
   today's drink is empty, mood is Normal, the petting task is 0/1 and the shop
   is available. Pet (coins 14) and buy a second *Matcha latte* for 10 (coins 4).
-  Items now has two matcha lattes, Today’s drink is still empty and Shop
+  Food now has two matcha lattes, Today’s drink is still empty and Shop
   reports today's purchase used.
 - [ ] **C9 Serve once with stock remaining, then work.** Force-stop, set the
   next local date at noon and launch. Coins are 4, two matcha lattes remain,
   today's drink is empty and the petting task is 0/1. Pet (coins 14), then serve one
-  matcha latte from Items. One matcha latte remains, Today’s drink shows the
+  matcha latte from Food. One matcha latte remains, Today’s drink shows the
   matcha latte, mood is Happy and coins are 14. The
   header shows the matcha latte. Start a working run and keep it running for
   at least one full cup animation cycle. While working, the avatar
   occasionally raises a cup matching the matcha latte and shows the short line
   *A little break~*; this can take more than one run if the run ends first. Observe the
-  header while the run is active, then let it finish. Items still has one
+  header while the run is active, then let it finish. Food still has one
   matcha latte, Today’s drink is still the matcha latte and coins are still
   14. The care mood is still Happy until midnight. At rest the working cup
   and bubble do not remain; the today's drink label still does. Neither the
@@ -409,22 +413,26 @@ mismatch and stop the sequence.
 - [ ] **C10 Enough for a second drink type.** Force-stop, set the next local
   date at noon and launch. Coins are 14, one matcha latte remains, Today’s
   drink is empty, mood is Normal and the petting task is 0/1. Pet (coins 24) and buy
-  *Strawberry milk* for 8 (coins 16). Stock now has one matcha latte and one
+  *Strawberry milk* for 8 (coins 16). Food now has one matcha latte and one
   strawberry milk. Do not serve either one. The header still has no drink and
   Shop reports today's purchase used.
 - [ ] **C11 Serve through Today’s drink.** Force-stop, set the next local date
   at noon and launch. Coins are 16, the matcha latte and strawberry milk
   remain, today's drink is empty and the petting task is 0/1. Pet (coins 26) and buy
   *Bubble tea* for 8 (coins 18). The shop is now used for the day; three cups
-  are in Items. Open Today’s drink while no drink is picked. Its list offers
+  are in Food. Open Today’s drink while no drink is picked. Its list offers
   the stock cups; use it to serve the bubble tea. One bubble tea leaves stock,
   the matcha latte and strawberry milk remain, Today’s drink is the bubble
-  tea, mood is Happy and coins stay 18. Today’s drink
-  now refuses a second serve with *You already picked today’s drink.* Open
-  Items and try to serve the matcha latte or strawberry milk: no cup is taken,
-  coins and today's drink do not change and there is no negative stock. The
-  header shows the bubble tea. Force-stop, relaunch and confirm the same
-  values and that a second serve is still refused.
+  tea, mood is Happy and coins stay 18. The Today’s drink panel now shows the
+  bubble tea as served, with *She loves it. Today’s mood is Happy.* and the
+  short *A little break~* line, and offers no serve button. Food shows
+  *You already picked today’s drink.* and keeps the remaining stock rows, with
+  every Give her a drink button disabled. Tap the disabled serve buttons for
+  the matcha latte or strawberry milk: no cup is taken, coins and today's
+  drink do not change and there is no negative stock. The header shows the
+  bubble tea. Force-stop,
+  relaunch and confirm the same values and that a second serve is still
+  refused.
 - [ ] **C12 Last day of the walkthrough.** Force-stop, set the next local date
   at noon and launch. Coins are 18; the unserved matcha latte and strawberry
   milk remain; Today’s drink is empty; mood is Normal; the petting task is 0/1;
@@ -461,7 +469,7 @@ mismatch and stop the sequence.
   purchase completes: coins fall by exactly that drink's price, stock rises by
   exactly one and Shop reports the purchase used. On a new day with at least
   two stock cups and no today's drink, double-tap one *Give her a drink* and
-  then use two fingers on two different enabled drink buttons in Items or
+  then use two fingers on two different enabled drink buttons in Food or
   Today’s drink. At most one serve completes; stock falls by one, today's
   drink has one value and mood is Happy. No negative count, error toast after
   a success or second cup taken.
@@ -469,7 +477,7 @@ mismatch and stop the sequence.
   Buy (or Give her a drink) and immediately press Home, press Back or
   force-stop the app within the same moment. Relaunch and compare coins and
   stock. The transaction is either fully present or fully absent: coins are
-  never lower without the cup in Items, and a cup is never gone without the
+  never lower without the cup in Food, and a cup is never gone without the
   day's drink and Happy mood. If the timing cannot be captured reliably, mark
   this unverified rather than pass. A process kill is not a power-loss test.
 - [ ] **D6 Activity interruption and rotation during an action.** While buy or

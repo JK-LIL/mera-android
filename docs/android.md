@@ -43,20 +43,21 @@ is described in [MERALAB.md](../MERALAB.md).
   mood, coins, the daily petting task, shop, Items and today's drink, on both
   the native renderer and the offline fallback. Petting her head on the stage
   for the first time each local calendar day automatically adds 10 coins and
-  completes the petting task, with no claim step. The *Shop* has only a
-  *Drinks* list: freshly squeezed orange juice for 6 coins, bubble tea for 8,
+  completes the petting task, with no claim step. The *Shop* has two tabs:
+  *Drinks* sells freshly squeezed orange juice for 6 coins, bubble tea for 8,
   strawberry milk for 8 and matcha latte for 10, with one purchase allowed per
-  local calendar day. Buying moves one cup into *Items* without choosing
-  today's drink or changing her mood. The *Items* panel has five tabs: *Drinks*
-  shows the stock, *Clothes* is reserved and shows that no clothes are
-  available, and *Food*, *Items* and *Decor* are empty tabs in this version;
-  none of those four tabs has a purchase action. Serving one cup, from *Items*
-  or through the *Today’s drink* shortcut, takes it from stock, sets today's
-  drink and makes her happy until local midnight. Only one cup can be served
-  per local calendar day. At a new local date, the petting reward, shop limit
-  and petting task refresh, today's drink clears and her mood returns to
-  normal, while coins and remaining stock stay. The care state, including
-  coins and stock, is kept on this phone.
+  local calendar day; *Clothes* is reserved and shows that no clothes are
+  available. Buying moves one cup into *Items* > *Food* without choosing
+  today's drink or changing her mood. The *Items* panel has three tabs: *Food*
+  shows all stored drinks and their serve actions, while *Items* and *Decor*
+  are empty in this version. The *Today’s drink* shortcut also serves from
+  that Food stock, and there is no separate drinks stock tab. Serving one cup
+  from *Food* or through the *Today’s drink* shortcut takes it from stock,
+  sets today's drink and makes her happy until local midnight. Only one cup
+  can be served per local calendar day. At a new local date, the petting
+  reward, shop limit and petting task refresh, today's drink clears and her
+  mood returns to normal, while coins and remaining stock stay. The care
+  state, including coins and stock, is kept on this phone.
 - **Header drink.** After a drink is served, the main-screen header shows today's
   drink outside Mera's avatar circle. While she works, the avatar occasionally
   raises a matching cup with the short bubble *A little break~*; the animation
