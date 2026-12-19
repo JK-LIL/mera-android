@@ -72,6 +72,13 @@ is described in [MERALAB.md](../MERALAB.md).
   the phone, that files and photos come only from what the person chooses to share,
   that important steps are confirmed first, that conversations go to the configured
   model, and that nanoMuse Cloud sync can be switched off in Data controls.
+- **First conversation.** The scripted opening still asks how to address the
+  person. Once they confirm a name or nickname, or explicitly decline one, the
+  conversation continues directly: Mera no longer asks what the person would
+  like to call her, and no name card is shown. First-conversation progress that
+  an older version saved at the naming step is treated as finished, so that
+  step is skipped; an existing name in `SOUL.md` and the chat history stay
+  unchanged. A name can still be changed later.
 - **Checks.** The host JVM checks cover the chat-motion gate, the shared window
   refresh lease, the capsule timer, the bottom-layout slot cache and the native
   frame scheduler. `node --test scripts/mera/avatar-frame-gate.test.mjs` covers

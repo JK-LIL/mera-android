@@ -14,6 +14,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Changed Android's first conversation to ask only how to address the user. After the user confirms a form of address or explicitly declines one, chat continues directly without asking the user to name the assistant or showing the name chooser. Older saved progress at the naming step is skipped, while existing assistant names and chat history remain unchanged.
 - Switched Mera distribution to an optimized, non-debuggable Android release build signed with the same certificate as existing installations.
 
 - Paused the idle header avatar during chat scrolling and keyboard transitions, and stopped all of its frame work while the chat stays composed under another tab; working, happy and shy playback keeps its cadence, and a running completion timer no longer restarts on recomposition.
