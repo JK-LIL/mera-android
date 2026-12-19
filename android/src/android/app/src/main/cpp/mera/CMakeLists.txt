@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-add_library(mera_engine SHARED jni.cpp renderer.cpp simulation.cpp)
+add_library(mera_engine SHARED jni.cpp camera.cpp renderer.cpp simulation.cpp)
 # The distributed APK is a debug build. Optimize the simulation there too, while
 # keeping symbols and preserving IEEE floating-point behavior for the solver.
 set_target_properties(mera_engine PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
