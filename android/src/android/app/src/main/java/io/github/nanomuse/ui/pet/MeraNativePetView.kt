@@ -40,6 +40,11 @@ internal class MeraNativePetView(
 
     val performance: StateFlow<MeraPetPerformance> get() = renderer.performance
 
+    private val cadence = MeraTextureCadence()
+    private var showDiagnostics = false
+    var updatesPerSecond: Double? = null
+        private set
+
     var onReady: (() -> Unit)? = null
     var onFailed: ((String) -> Unit)? = null
 
@@ -83,6 +88,9 @@ internal class MeraNativePetView(
     /** The performance panel subscribes only while it is visible. */
     fun setDiagnosticsVisible(visible: Boolean) {
         if (disposed) return
+        if (showDiagnostics == visible) return
+        showDiagnostics = visible
+        resetCadence()
         renderer.setDiagnosticsVisible(visible)
     }
 
@@ -118,6 +126,7 @@ internal class MeraNativePetView(
             }
             Lifecycle.Event.ON_PAUSE -> {
                 hostResumed = false
+                resetCadence()
                 renderer.setExpected(sessionGeneration, false)
                 cancelReadyTimeout()
                 resetGestureState()
@@ -126,6 +135,7 @@ internal class MeraNativePetView(
             }
             Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> {
                 hostResumed = false
+                resetCadence()
                 timeoutArmed = false
                 mainHandler.removeCallbacks(readyTimeout)
                 resetGestureState()
@@ -147,6 +157,7 @@ internal class MeraNativePetView(
         renderer.setExpected(oldGeneration, false)
         sessionGeneration = oldGeneration + 1
         ownedSurface = surface
+        resetCadence()
         surfaceWidth = width
         surfaceHeight = height
         ready = false
@@ -184,7 +195,15 @@ internal class MeraNativePetView(
         return false
     }
 
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
+    private fun resetCadence() {
+        cadence.reset()
+        updatesPerSecond = null
+    }
+
+    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+        if (!showDiagnostics || !hostResumed || surface !== ownedSurface) return
+        cadence.update(System.nanoTime())?.let { updatesPerSecond = it }
+    }
 
     /**
      * Single-finger forwarding only. A second finger cancels the current gesture once and the

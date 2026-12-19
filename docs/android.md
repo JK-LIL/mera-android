@@ -21,8 +21,9 @@ is described in [MERALAB.md](../MERALAB.md).
   the actual rate. *Back to main screen* keeps the existing home screen when
   available, or opens home above a chat. System Back pops one screen.
 - **Performance details.** Tap *Character settings* for the character profile.
-  Hold the same button to show or hide the native timing panel. Its frame rate
-  describes the renderer. CPU submission time excludes GPU completion and display
+  Hold the same button to show or hide the native timing panel. Compare the display
+  rate reported by Android with the TextureView update rate and the renderer
+  callback rate. None of these counters checks individual scanouts. CPU submission time excludes GPU completion and display
   composition. If the native renderer cannot start, the bundled offline WebGL2
   page takes over and can fall back to SVG.
 - **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) keeps its

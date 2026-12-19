@@ -1543,6 +1543,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Nativer Renderer</string>
+    <string name="nm_mera_perf_surface">Texturupdates %1$s fps · Anzeigemodus %2$s Hz</string>
     <string name="nm_mera_perf_fps">Choreographer-Rückrufe %1$s fps, P95-Bildabstand %2$s ms. Das ist keine Messung der Darstellung auf dem Bildschirm.</string>
     <string name="nm_mera_perf_sim">Simulation %1$s ms, GL-Übergabe %2$s ms, Schritte %3$d, Zeichenaufrufe %4$d</string>
     <string name="nm_mera_perf_touch">Berührungsereignisse %1$d, letzte Weiterleitungsverzögerung %2$s ms</string>

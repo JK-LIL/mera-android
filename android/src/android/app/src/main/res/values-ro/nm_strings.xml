@@ -1547,6 +1547,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Renderer nativ</string>
+    <string name="nm_mera_perf_surface">Actualizări de textură %1$s fps · Mod de afișare %2$s Hz</string>
     <string name="nm_mera_perf_fps">Apeluri Choreographer: %1$s fps, P95 al intervalului dintre cadre: %2$s ms. Aceasta nu este o măsurare a afișării pe ecran.</string>
     <string name="nm_mera_perf_sim">Simulare %1$s ms, trimitere GL %2$s ms, pași %3$d, apeluri de desenare %4$d</string>
     <string name="nm_mera_perf_touch">Evenimente de atingere %1$d, ultima întârziere de trimitere %2$s ms</string>

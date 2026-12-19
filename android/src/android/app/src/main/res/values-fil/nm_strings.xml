@@ -1543,6 +1543,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Native na renderer</string>
+    <string name="nm_mera_perf_surface">Mga update sa texture %1$s fps · Mode ng display %2$s Hz</string>
     <string name="nm_mera_perf_fps">Mga callback ng Choreographer %1$s fps, P95 ng agwat ng frame %2$s ms. Hindi ito pagsukat ng ipinapakita sa screen.</string>
     <string name="nm_mera_perf_sim">Simulasyon %1$s ms, pagsumite sa GL %2$s ms, mga hakbang %3$d, mga tawag sa pagguhit %4$d</string>
     <string name="nm_mera_perf_touch">Mga event ng pagpindot %1$d, huling pagkaantala ng pagpapasa %2$s ms</string>

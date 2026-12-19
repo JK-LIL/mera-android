@@ -1543,6 +1543,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Yerel işleyici</string>
+    <string name="nm_mera_perf_surface">Doku güncellemeleri %1$s fps · Ekran modu %2$s Hz</string>
     <string name="nm_mera_perf_fps">Choreographer geri çağrıları %1$s fps, kare aralığı P95 %2$s ms. Bu, ekranda görünenin ölçümü değildir.</string>
     <string name="nm_mera_perf_sim">Benzetim %1$s ms, GL gönderimi %2$s ms, adım %3$d, çizim çağrısı %4$d</string>
     <string name="nm_mera_perf_touch">Dokunma olayları %1$d, son iletim gecikmesi %2$s ms</string>

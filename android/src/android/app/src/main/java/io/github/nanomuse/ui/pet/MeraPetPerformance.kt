@@ -17,7 +17,7 @@ internal data class MeraPetPerformance(
  * Frame, engine and touch statistics for the native host. Used only on the GL thread, except
  * for [snapshot] values handed out through the view's StateFlow.
  *
- * FPS is measured over the latest [capacity] presented frame intervals. P95 is the
+ * FPS is measured over the latest [capacity] callback intervals after successful swaps. P95 is the
  * nearest-rank 95th percentile of those intervals in milliseconds.
  */
 internal class MeraPetPerformanceTracker(private val capacity: Int = 120) {
@@ -127,4 +127,31 @@ internal fun meraTextureAssetPathAllowed(path: String): Boolean {
     if (path.isBlank() || path.startsWith('/') || path.startsWith('\\')) return false
     val parts = path.split('/')
     return parts.none { it.isEmpty() || it == "." || it == ".." }
+}
+
+/** Main-thread update cadence, measured separately from GL producer callbacks. */
+internal class MeraTextureCadence {
+    private var start = -1L
+    private var count = 0
+
+    fun reset() {
+        start = -1L
+        count = 0
+    }
+
+    /** Returns a sample only after at least half a second of texture updates. */
+    fun update(now: Long): Double? {
+        if (start < 0L || now < start) {
+            start = now
+            count = 0
+            return null
+        }
+        count++
+        val elapsed = now - start
+        if (elapsed < 500_000_000L) return null
+        val rate = count * 1_000_000_000.0 / elapsed
+        start = now
+        count = 0
+        return rate
+    }
 }

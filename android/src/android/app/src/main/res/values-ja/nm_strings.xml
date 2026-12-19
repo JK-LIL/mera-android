@@ -1539,6 +1539,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">ネイティブレンダラー</string>
+    <string name="nm_mera_perf_surface">テクスチャ更新 %1$s fps · 画面モード %2$s Hz</string>
     <string name="nm_mera_perf_fps">Choreographer のコールバック %1$s fps、フレーム間隔の P95 %2$s ms。画面に表示された結果の計測ではありません。</string>
     <string name="nm_mera_perf_sim">シミュレーション %1$s ms、GL 送信 %2$s ms、ステップ数 %3$d、描画呼び出し %4$d</string>
     <string name="nm_mera_perf_touch">タッチイベント %1$d、最後の転送遅延 %2$s ms</string>

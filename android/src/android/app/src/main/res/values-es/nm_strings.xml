@@ -1543,6 +1543,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Renderizador nativo</string>
+    <string name="nm_mera_perf_surface">Actualizaciones de textura %1$s fps · Modo de pantalla %2$s Hz</string>
     <string name="nm_mera_perf_fps">Llamadas de Choreographer %1$s fps, P95 del intervalo entre fotogramas %2$s ms. No mide lo que se muestra en pantalla.</string>
     <string name="nm_mera_perf_sim">Simulación %1$s ms, envío a GL %2$s ms, pasos %3$d, llamadas de dibujo %4$d</string>
     <string name="nm_mera_perf_touch">Eventos táctiles %1$d, última demora de reenvío %2$s ms</string>

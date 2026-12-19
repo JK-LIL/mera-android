@@ -1539,6 +1539,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">Renderer native</string>
+    <string name="nm_mera_perf_surface">Pembaruan tekstur %1$s fps · Mode layar %2$s Hz</string>
     <string name="nm_mera_perf_fps">Callback Choreographer %1$s fps, P95 jarak bingkai %2$s ms. Ini bukan pengukuran di layar.</string>
     <string name="nm_mera_perf_sim">Simulasi %1$s ms, kiriman GL %2$s ms, langkah %3$d, panggilan gambar %4$d</string>
     <string name="nm_mera_perf_touch">Peristiwa sentuh %1$d, penundaan penerusan terakhir %2$s ms</string>

@@ -94,4 +94,14 @@ class MeraPetPerformanceTrackerTest {
         assertEquals(0L, tracker.snapshot("").touchEvents)
         assertEquals(0.0, tracker.snapshot("").touchDelayMs, 0.0)
     }
+
+    @Test fun `surface update estimates exclude paused time and the initial sample`() {
+        val cadence = MeraTextureCadence()
+        assertEquals(null, cadence.update(0L))
+        for (n in 1L..59L) assertEquals(null, cadence.update(n * 500_000_000L / 60L))
+        assertEquals(120.0, cadence.update(500_000_000L)!!, 0.001)
+        cadence.reset()
+        assertEquals(null, cadence.update(40_000_000_000L))
+        assertEquals(2.0, cadence.update(40_500_000_000L)!!, 0.001)
+    }
 }

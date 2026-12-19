@@ -309,6 +309,8 @@ private fun MeraPetStage(
                 val performance by view.performance.collectAsState()
                 MeraPerformancePanel(
                     performance = performance,
+                    updateRate = view.updatesPerSecond,
+                    displayHz = view.display?.refreshRate,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(10.dp)
@@ -389,7 +391,12 @@ private fun MeraPetWebViewStage(dark: Boolean, modifier: Modifier = Modifier) {
  * has long-pressed Character settings.
  */
 @Composable
-private fun MeraPerformancePanel(performance: MeraPetPerformance, modifier: Modifier = Modifier) {
+private fun MeraPerformancePanel(
+    performance: MeraPetPerformance,
+    updateRate: Double?,
+    displayHz: Float?,
+    modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(10.dp)
     val locale = Locale.getDefault()
     val fps = String.format(locale, "%.1f", performance.fps)
@@ -410,6 +417,17 @@ private fun MeraPerformancePanel(performance: MeraPetPerformance, modifier: Modi
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(
+                R.string.nm_mera_perf_surface,
+                updateRate?.let { String.format(locale, "%.1f", it) } ?: "…",
+                displayHz?.let { String.format(locale, "%.1f", it) } ?: "…",
+            ),
+            color = ComposeColor(0xFFF4ECFF),
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
         )
         Text(
             text = stringResource(R.string.nm_mera_perf_fps, fps, p95),

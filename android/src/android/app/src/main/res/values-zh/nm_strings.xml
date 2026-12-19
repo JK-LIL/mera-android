@@ -1515,6 +1515,7 @@
 
     <!-- Native pet renderer details, shown by long-pressing Character settings -->
     <string name="nm_mera_perf_title">原生渲染器</string>
+    <string name="nm_mera_perf_surface">纹理更新 %1$s fps · 系统刷新率 %2$s Hz</string>
     <string name="nm_mera_perf_fps">Choreographer 回调 %1$s fps，帧间隔 P95 %2$s ms。这不是屏幕实际显示的测量值。</string>
     <string name="nm_mera_perf_sim">模拟 %1$s ms，GL 提交 %2$s ms，步数 %3$d，绘制调用 %4$d</string>
     <string name="nm_mera_perf_touch">触控事件 %1$d，最近转发延迟 %2$s ms</string>
