@@ -20,6 +20,7 @@ constexpr double kStep = 1.0 / 120.0;       // fixed physics step
 constexpr int kMaxSteps = 6;                // 50 ms catch-up, as the JS frame cap
 constexpr int kIterations = 4;
 constexpr int64_t kMaxCatchUpNs = 50000000; // 50 ms, the JS frame cap
+constexpr int64_t kInputTimeEpsilonNs = 100; // covers ns/accumulated-time rounding
 constexpr double kIdleSleepDelay = 1.5;
 
 struct Defaults {
@@ -1426,6 +1427,16 @@ struct Sim {
     int stepsLastAdvance_ = 0;
     int stepsTotal_ = 0;
 
+    struct InputEvent {
+        int action = 0;
+        double x = 0.0, y = 0.0;
+        int64_t timeNs = 0;
+    };
+    static constexpr int kInputQueueCapacity = 32;
+    std::array<InputEvent, kInputQueueCapacity> inputQueue_{};
+    int inputHead_ = 0;
+    int inputCount_ = 0;
+
     Sim();
     void buildMeshes();
     void initPawFrames();
@@ -1439,6 +1450,10 @@ struct Sim {
     void touchMove(double x, double y, int64_t timeNs);
     void touchUp();
     void touchCancel();
+    int64_t clockNowNs() const;
+    void enqueueInput(const InputEvent& event);
+    void drainInputs(int64_t tickNs);
+    void dispatchInput(const InputEvent& event);
 
     Pose pose() const;
     Pose computePose() const;
@@ -1461,14 +1476,16 @@ struct Sim {
 
     void updatePointerMotion(double dt, int64_t nowNs);
     void updatePointerZone();
-    void updateMood(double dt, int64_t nowNs);
+    void updateMood(double dt);
     void updatePout(double dt, double tailScale);
     void updateHeadPose(double dt);
     void updateBreath();
     void driveAll();
     void driveBody();
     void driveFollowers();
+    void driveFollower(int part);
     void driveEars();
+    void stepIdleSway();
     void stepMeshes();
     View tailView() const;
     double cssScale() const;
@@ -1880,9 +1897,6 @@ double TailDodge::track(Sim& sim, const PointerState& pointer, double dt, const 
 /* --------------------------------- runtime -------------------------------- */
 
 Sim::Sim() {
-    (void)pawBase();
-    (void)pawCuff();
-    (void)pawToes();
     buildMeshes();
     initPawFrames();
     tailDodge_.buildSamples(meshes[model::Tail]);
@@ -1963,6 +1977,8 @@ void Sim::resetState() {
     poutHold_ = 0.0;
     captureSide_ = 0;
     pawContact_ = false;
+    inputHead_ = 0;
+    inputCount_ = 0;
     clearPawDrawFrames();
     nextPawFrame_ = 0;
     clock_ = 0.0;
@@ -2264,8 +2280,7 @@ void Sim::updatePout(double dt, double tailScale) {
     mood.poutFace += clampd(faceTarget - mood.poutFace, -faceStep, faceStep);
 }
 
-void Sim::updateMood(double dt, int64_t nowNs) {
-    (void)nowNs;
+void Sim::updateMood(double dt) {
     const bool onHead = pointer.active && pointer.onHead();
     const double sp = pointer.speed;
     const double fastSp = pointer.cssSpeed;
@@ -2361,11 +2376,8 @@ void Sim::updateHeadPose(double dt) {
 
 void Sim::driveAll() {
     driveBody();
-    for (int part : followers) {
-        if (!meshes[part].present) continue;
-        if (part == model::Ears) driveEars();
-        else driveFollowers();
-    }
+    driveEars();
+    driveFollowers();
 }
 
 void Sim::driveBody() {
@@ -2395,21 +2407,22 @@ void Sim::driveBody() {
 }
 
 void Sim::driveFollowers() {
-    const int nParts = static_cast<int>(followers.size());
-    for (int k = 0; k < nParts; ++k) {
-        const int part = followers[k];
-        if (part == model::Ears) continue;
-        SoftMesh& mesh = meshes[part];
-        if (!mesh.present) continue;
-        const int n = mesh.count();
-        for (int i = 0; i < n; ++i) {
-            double dx = 0.0, dy = 0.0;
-            mesh.sampleBodyDisp(*body_, i, dx, dy);
-            const double t = mesh.rootT[i];
-            mesh.target[2 * i] = mesh.rest[2 * i] + dx;
-            mesh.target[2 * i + 1] = mesh.rest[2 * i + 1] + dy;
-            mesh.tweight[i] = mesh.followBase * (1.0 - t * mesh.tipLag);
-        }
+    for (int part : followers) {
+        if (part != model::Ears) driveFollower(part);
+    }
+}
+
+void Sim::driveFollower(int part) {
+    SoftMesh& mesh = meshes[part];
+    if (!mesh.present) return;
+    const int n = mesh.count();
+    for (int i = 0; i < n; ++i) {
+        double dx = 0.0, dy = 0.0;
+        mesh.sampleBodyDisp(*body_, i, dx, dy);
+        const double t = mesh.rootT[i];
+        mesh.target[2 * i] = mesh.rest[2 * i] + dx;
+        mesh.target[2 * i + 1] = mesh.rest[2 * i + 1] + dy;
+        mesh.tweight[i] = mesh.followBase * (1.0 - t * mesh.tipLag);
     }
 }
 
@@ -2459,6 +2472,27 @@ void Sim::stepMeshes() {
     }
 }
 
+void Sim::stepIdleSway() {
+    // Idle sleep parks the body, paw, tail-dodge planner and expression
+    // physics, but the always-on reaction sway on tail/ears/ahoge (and the
+    // energy-driven hair sway) must keep running. Otherwise those parts would
+    // freeze at whatever offset the last tick left them, and resuming would
+    // start from a stale impulse. Only these reaction-driven follower grids
+    // step; their body sampling is static because the body is asleep.
+    static constexpr int idleParts[] = {model::Tail, model::Ears, model::Ahoge,
+                                        model::HairWings, model::HairLocks};
+    if (tail_) tailDodge_.clear(*tail_);
+    for (int part : idleParts) {
+        if (part == model::Ears) driveEars();
+        else driveFollower(part);
+    }
+    for (int part : idleParts) {
+        SoftMesh& mesh = meshes[part];
+        if (mesh.present) mesh.step(kStep, pointer, false);
+    }
+    reactions_.update(meshes, pointer, kStep, mood);
+}
+
 bool Sim::canSleep() const {
     if (pointer.active) return false;
     if (paw_.active || paw_.phase != PawReaction::Idle) return false;
@@ -2488,7 +2522,7 @@ void Sim::tick(bool physics) {
         pawContact_ = false;
     }
     paw_.update(kStep, pawContact_);
-    updateMood(kStep, nowNs);
+    updateMood(kStep);
     updateHeadPose(kStep);
 
     pointer.radius = fingerRadius();
@@ -2513,6 +2547,8 @@ void Sim::tick(bool physics) {
         tailDodge_.update(*tail_, kStep);
         paw_.apply(*limbs_);
         cachePawHitBounds();
+    } else if (sleeping_) {
+        stepIdleSway();
     }
 
     pointer.lastTickX = pointer.x;
@@ -2557,6 +2593,16 @@ int Sim::advance(int64_t frameTimeNs) {
     int ticks = 0;
     int physical = 0;
     while (ticks < kMaxSteps && simTime_ + 1e-8 < renderTime_) {
+        // Exact-boundary inputs take effect on the NEXT tick: an event joins
+        // the first not-yet-run tick whose timestamp is strictly greater than
+        // event.timeNs. This keeps 60/120/150 Hz on the same tick sequence and
+        // prevents a 150 Hz frame (which may have already run the tick at the
+        // event's timestamp) from applying it later than lower frame rates.
+        // Events stamped at or before the simulated clock are applied right
+        // away by touch() when nothing older is still waiting.
+        const int64_t tickNs =
+            baseNs_ + static_cast<int64_t>(std::llround((simTime_ + kStep) * 1e9));
+        drainInputs(tickNs);
         const bool runPhysics = !sleeping_;
         tick(runPhysics);
         if (runPhysics) ++physical;
@@ -2573,15 +2619,59 @@ int Sim::advance(int64_t frameTimeNs) {
     return physical;
 }
 
-void Sim::touch(int action, double x, double y, int64_t timeNs) {
-    if (!std::isfinite(x) || !std::isfinite(y)) return;
-    switch (action) {
-        case 0: touchDown(x, y, timeNs); break;
+int64_t Sim::clockNowNs() const {
+    return baseNs_ + static_cast<int64_t>(std::llround(simTime_ * 1e9));
+}
+
+void Sim::enqueueInput(const InputEvent& event) {
+    // Only dispatch immediately when no older event is still pending. A late
+    // move/up/cancel must never overtake a queued down/move and then be
+    // "resurrected" when that older event is consumed on the next tick.
+    if (inputCount_ == 0 && event.timeNs <= clockNowNs() + kInputTimeEpsilonNs) {
+        dispatchInput(event);
+        return;
+    }
+    if (inputCount_ >= kInputQueueCapacity) {
+        // Pathological burst: keep FIFO order and bounded latency by applying
+        // the oldest pending event now rather than allocating or dropping it.
+        const InputEvent oldest = inputQueue_[inputHead_];
+        inputHead_ = (inputHead_ + 1) % kInputQueueCapacity;
+        --inputCount_;
+        dispatchInput(oldest);
+    }
+    const int slot = (inputHead_ + inputCount_) % kInputQueueCapacity;
+    inputQueue_[slot] = event;
+    ++inputCount_;
+}
+
+void Sim::drainInputs(int64_t tickNs) {
+    // Apply queued events in order before the first tick strictly after their
+    // timestamp. Comparing against tickNs (not frame time) keeps the consumed
+    // tick identical at 60/120/150 Hz and after a capped catch-up.
+    while (inputCount_ > 0) {
+        const InputEvent& event = inputQueue_[inputHead_];
+        if (event.timeNs + kInputTimeEpsilonNs >= tickNs) break;
+        const InputEvent due = event;
+        inputHead_ = (inputHead_ + 1) % kInputQueueCapacity;
+        --inputCount_;
+        dispatchInput(due);
+    }
+}
+
+void Sim::dispatchInput(const InputEvent& event) {
+    switch (event.action) {
+        case 0: touchDown(event.x, event.y, event.timeNs); break;
         case 1: touchUp(); break;
-        case 2: touchMove(x, y, timeNs); break;
+        case 2: touchMove(event.x, event.y, event.timeNs); break;
         case 3: touchCancel(); break;
         default: break;
     }
+}
+
+void Sim::touch(int action, double x, double y, int64_t timeNs) {
+    if (!std::isfinite(x) || !std::isfinite(y)) return;
+    if (action < 0 || action > 3) return;
+    enqueueInput(InputEvent{action, x, y, timeNs});
 }
 
 void Sim::touchDown(double x, double y, int64_t timeNs) {
