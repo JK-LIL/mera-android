@@ -150,6 +150,8 @@ fun AgentAvatar(
     contentDescription: String? = null,
     avatarState: MeraAvatarVisualState = MeraAvatarVisualState.IDLE,
     onClick: (() -> Unit)? = null,
+    avatarVisible: Boolean = true,
+    deferAvatarIdleMotion: Boolean = false,
 ) {
     MeraAvatar(
         modifier = modifier
@@ -159,6 +161,8 @@ fun AgentAvatar(
         contentDescription = contentDescription,
         avatarState = avatarState,
         onClick = onClick,
+        avatarVisible = avatarVisible,
+        deferAvatarIdleMotion = deferAvatarIdleMotion,
     )
 }
 
@@ -174,6 +178,8 @@ fun AgentAvatarDisc(
     contentDescription: String? = null,
     avatarState: MeraAvatarVisualState = MeraAvatarVisualState.IDLE,
     onClick: (() -> Unit)? = null,
+    avatarVisible: Boolean = true,
+    deferAvatarIdleMotion: Boolean = false,
 ) {
     androidx.compose.foundation.layout.Box(
         modifier = modifier
@@ -188,6 +194,8 @@ fun AgentAvatarDisc(
             contentDescription = contentDescription,
             avatarState = avatarState,
             onClick = onClick,
+            avatarVisible = avatarVisible,
+            deferAvatarIdleMotion = deferAvatarIdleMotion,
         )
     }
 }

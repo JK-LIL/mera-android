@@ -273,6 +273,29 @@ class MeraCapsuleStateTest {
         capsule.close()
     }
 
+    @Test fun `recomposition does not start another expiry coroutine for the same finish`() = runTest(dispatcher) {
+        var clockReads = 0
+        val capsule = capsule {
+            clockReads++
+            testScheduler.currentTime
+        }
+        capsule.observeWorking(true)
+        capsule.observeWorking(false)
+        runCurrent()
+
+        val beforeReports = clockReads
+        repeat(5) {
+            capsule.observeWorking(false)
+            runCurrent()
+        }
+        // Each report checks the deadline once. Restarting the coroutine reads the clock again.
+        assertEquals(5, clockReads - beforeReports)
+        advanceTimeBy(MERA_HAPPY_WINDOW_MS)
+        runCurrent()
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+        capsule.close()
+    }
+
     @Test fun `a second tap right after work end does not replay or steal the first tap`() = runTest(dispatcher) {
         val capsule = capsule()
         var opened = 0

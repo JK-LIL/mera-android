@@ -89,6 +89,62 @@ private const val MERA_READY_WATCH_SCRIPT = """
 })()
 """
 
+// Installed only in the dedicated, non-interactive avatar WebView, after its first frame.
+// Keep the Lab bundle unchanged. Hold the next callback without scheduling a VSYNC; a callback
+// already queued before a pause may finish normally. The page retains its rendered SVG and
+// clock, and its existing frame loop caps dt when the callback runs again.
+private const val MERA_FRAME_GATE_SCRIPT = """
+(function () {
+  if (window.__meraSetFramePaused) return;
+  var request = window.requestAnimationFrame.bind(window);
+  var cancel = window.cancelAnimationFrame.bind(window);
+  var paused = false;
+  var nextId = -1;
+  var parked = new Map();
+  window.requestAnimationFrame = function (callback) {
+    if (!paused) return request(callback);
+    var id = nextId--;
+    parked.set(id, callback);
+    return id;
+  };
+  window.cancelAnimationFrame = function (id) {
+    if (id >= 0) cancel(id);
+    else parked.delete(id);
+  };
+  var settleFrame = 0;
+  var wakeFrame = 0;
+  function resume(now) {
+    wakeFrame = 0;
+    if (paused) return;
+    var callbacks = Array.from(parked.entries());
+    callbacks.forEach(function (entry) {
+      if (parked.delete(entry[0])) entry[1](now);
+    });
+  }
+  window.__meraSetFramePaused = function (value, settle) {
+    if (settleFrame) cancel(settleFrame);
+    settleFrame = 0;
+    paused = value && !settle;
+    if (!paused && !wakeFrame && parked.size) wakeFrame = request(resume);
+    if (value && settle) {
+      // The avatar throttles at 30 Hz. Allow a full render interval after its first callback
+      // so the newly requested idle face is drawn before parking, even after a slow frame.
+      settleFrame = request(function (first) {
+        function finish(now) {
+          if (now - first < 1000 / 30) {
+            settleFrame = request(finish);
+          } else {
+            settleFrame = 0;
+            paused = true;
+          }
+        }
+        settleFrame = request(finish);
+      });
+    }
+  };
+})()
+"""
+
 // The single-file page carries its modules as data: URLs; blob: is local as well.
 private fun isLocalAssetUrl(url: String): Boolean =
     url.startsWith(MERA_ASSET_PREFIX) || url.startsWith("data:") || url.startsWith("blob:")
@@ -103,12 +159,38 @@ private class MeraWebViewHolder {
     var ready by mutableStateOf(false)
     var requested = MeraAvatarVisualState.IDLE
     var applied: MeraAvatarVisualState? = null
+    var visible = true
+    var deferIdleMotion = false
+    var appliedVisibility = false
+    var appliedFramePause: Boolean? = null
 
     fun syncState() {
         val webView = view ?: return
-        if (!pageFinished || paused || !ready || requested == applied) return
-        webView.evaluateJavascript("typeof window.meraAvatarSetState === 'function' && window.meraAvatarSetState('${requested.jsName}')", null)
-        applied = requested
+        if (!pageFinished || !ready) return
+        val showing = visible && !paused
+        val stateChanged = showing && requested != applied
+        val framePause = !showing || (deferIdleMotion && requested == MeraAvatarVisualState.IDLE)
+        val settle = framePause && showing && (stateChanged || !appliedVisibility)
+        if (!stateChanged && framePause == appliedFramePause && showing == appliedVisibility) return
+        val script = buildString {
+            if (appliedFramePause == null) appendLine("$MERA_FRAME_GATE_SCRIPT;")
+            if (stateChanged) {
+                appendLine("typeof window.meraAvatarSetState === 'function' && window.meraAvatarSetState('${requested.jsName}');")
+            }
+            append("window.__meraSetFramePaused($framePause, $settle);")
+        }
+        webView.evaluateJavascript(script, null)
+        if (stateChanged) applied = requested
+        appliedVisibility = showing
+        appliedFramePause = framePause
+    }
+
+    fun resetPageState() {
+        pageFinished = false
+        ready = false
+        applied = null
+        appliedVisibility = false
+        appliedFramePause = null
     }
 }
 
@@ -171,6 +253,8 @@ fun MeraAvatar(
     contentDescription: String? = null,
     avatarState: MeraAvatarVisualState = MeraAvatarVisualState.IDLE,
     onClick: (() -> Unit)? = null,
+    avatarVisible: Boolean = true,
+    deferAvatarIdleMotion: Boolean = false,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     // A new owner means a new Activity/lifecycle: recreate the view and its observer together.
@@ -235,6 +319,8 @@ fun MeraAvatar(
                     },
                     update = {
                         holder.requested = avatarState
+                        holder.visible = avatarVisible
+                        holder.deferIdleMotion = deferAvatarIdleMotion
                         holder.syncState()
                     },
                 )
@@ -325,9 +411,7 @@ private fun createMeraAvatarWebView(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
-                    holder.pageFinished = false
-                    holder.ready = false
-                    holder.applied = null
+                    holder.resetPageState()
                     holder.readinessCheck?.let { view.removeCallbacks(it) }
                     holder.readinessCheck = null
                     view.alpha = 0f
@@ -344,9 +428,7 @@ private fun createMeraAvatarWebView(
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 // Keep the host app alive if the renderer is killed; restore the static face.
                 if (view != null) {
-                    holder.pageFinished = false
-                    holder.ready = false
-                    holder.applied = null
+                    holder.resetPageState()
                     holder.readinessCheck?.let { view.removeCallbacks(it) }
                     holder.readinessCheck = null
                     view.alpha = 0f
@@ -368,6 +450,7 @@ private fun createMeraAvatarWebView(
                         holder.paused = true
                         holder.readinessCheck?.let { removeCallbacks(it) }
                         holder.readinessCheck = null
+                        if (event == Lifecycle.Event.ON_PAUSE) holder.syncState()
                         onPause()
                     }
                     Lifecycle.Event.ON_RESUME -> {

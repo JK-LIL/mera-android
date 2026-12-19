@@ -102,7 +102,7 @@ internal class CapsuleState(
                     state = MeraAvatarVisualState.IDLE
                 }
             }
-            MeraAvatarVisualState.HAPPY, MeraAvatarVisualState.SHY -> refreshExpiry()
+            MeraAvatarVisualState.HAPPY, MeraAvatarVisualState.SHY -> refreshExpiry(reschedule = false)
             MeraAvatarVisualState.IDLE -> Unit
         }
     }
@@ -113,7 +113,7 @@ internal class CapsuleState(
      */
     fun tap(open: () -> Unit) {
         if (closed) return
-        refreshExpiry()
+        refreshExpiry(reschedule = false)
         when (state) {
             MeraAvatarVisualState.IDLE -> open()
             MeraAvatarVisualState.HAPPY -> {
@@ -125,19 +125,18 @@ internal class CapsuleState(
     }
 
     /**
-     * Re-check the real-time deadline and re-arm a still-live happy/shy window for the real
-     * time left. A coroutine delay counts uptime, which stops in deep sleep; without re-arming
-     * on resume, a window that slept through part of its minute would outlive its deadline.
-     * The deadline itself never moves.
+     * Re-check the real-time deadline. On resume, re-arm a live window for the time left:
+     * coroutine delays count uptime, which stops during deep sleep. A recomposition or tap
+     * only checks the deadline. The deadline itself never moves.
      */
-    fun refreshExpiry() {
+    fun refreshExpiry(reschedule: Boolean = true) {
         if (closed) return
         val current = state
         if (current != MeraAvatarVisualState.HAPPY && current != MeraAvatarVisualState.SHY) return
         if (now() >= deadline) {
             invalidateExpiry()
             state = MeraAvatarVisualState.IDLE
-        } else {
+        } else if (reschedule) {
             scheduleExpiry()
         }
     }
@@ -202,6 +201,8 @@ fun meraCapsuleOverlap(scale: Float): Dp = PILL_OVERLAP *
  * happy face and bubble for at most [MERA_HAPPY_WINDOW_MS]; its first tap plays the shy reaction
  * in place, and only a later tap (or a tap after the window) opens the pet page through
  * [onAvatarClick]. A failed, timed-out or cancelled [runEnd] returns straight to idle.
+ * [avatarVisible] stops frame work when the chat is kept alive under another tab.
+ * [deferAvatarIdleMotion] holds the idle face during a scroll or IME transition.
  */
 @Composable
 fun MeraCapsule(
@@ -217,6 +218,8 @@ fun MeraCapsule(
     mainChat: Boolean = true,
     scale: Float = meraCapsuleScale(working),
     runEnd: AgentRunEnd = AgentRunEnd.Completed,
+    avatarVisible: Boolean = true,
+    deferAvatarIdleMotion: Boolean = false,
 ) {
     val capsule = if (mainChat) mainCapsule else remember { CapsuleState() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -268,6 +271,8 @@ fun MeraCapsule(
                     avatarState = visualState,
                     contentDescription = if (onAvatarClick != null) stringResource(R.string.nm_avatar_content_description) else null,
                     onClick = guarded(onAvatarClick),
+                    avatarVisible = avatarVisible,
+                    deferAvatarIdleMotion = deferAvatarIdleMotion,
                 )
                 MeraCelebration(state = visualState, discSize = discSize * scale)
             }
