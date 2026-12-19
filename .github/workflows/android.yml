@@ -141,12 +141,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK="android/src/android/app/build/outputs/apk/release/app-release.apk"
-          TAG="v1.0.11-mera.2"
+          TAG="v1.0.11-mera.3"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "Mera v1.0.11-mera.2" \
+              --target "$GITHUB_SHA" --title "Mera v1.0.11-mera.3" \
               --notes "Mera Android release APK (arm64-v8a). Built from the main branch by GitHub Actions." \
               --prerelease
           fi

@@ -72,8 +72,8 @@ android {
         applicationId = "io.github.jklil.mpet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "1.0.11-mera.2"
+        versionCode = 61
+        versionName = "1.0.11-mera.3"
 
         testInstrumentationRunner = "io.github.nanomuse.testing.AccessibilityPreservingRunner"
 
