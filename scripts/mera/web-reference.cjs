@@ -380,11 +380,13 @@ async function main() {
       const {context, page, errors, url} = await openScenario(browser, native, pageDir);
       try {
         await page.clock.install({time: clockEpoch});
-        // pauseAt only moves forward. Pause one second ahead of the freshly
-        // installed fake date, then use that paused instant as the base for
-        // every source-frame time. Real setup time cannot enter the page clock.
+        // pauseAt only moves forward. Pause well ahead of the freshly installed
+        // fake date: page commands can be delayed by real render load, and the
+        // running fake clock may already be past a small margin. The paused
+        // base is read back afterwards; only relative source-frame offsets
+        // matter, so the size of this jump does not affect the test timeline.
         const installedNow = await page.evaluate(() => Date.now());
-        await page.clock.pauseAt(new Date(installedNow + 1000));
+        await page.clock.pauseAt(new Date(installedNow + 60_000));
         const clockBase = await page.evaluate(() => ({dateMs: Date.now(), perfMs: performance.now()}));
         const initial = await page.evaluate(() => {
           const m = window.__mera;
