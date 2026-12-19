@@ -48,9 +48,9 @@
     <string name="nm_notif_working">%1$s is working</string>
 
     <!-- First conversation: the scripted opening (see io.github.nanomuse.onboarding) -->
-    <string name="nm_intro_hello">Hi, I\'m Mera, the assistant that lives on your phone. Let me take a few things off your plate.</string>
-    <string name="nm_intro_how_i_work">A bit about how I work:\n\n- I have my own computer (a Linux sandbox and a browser), so I can run commands, open websites and fill in forms.\n- I can read and organise the files and photos you mount for me, and take care of reminders and scheduled tasks.\n- Before any step that matters, I ask you first.\n- Everything runs on this phone. Your messages go to the model you configured; signed in to nanoMuse Cloud, this conversation also follows you to your other devices; Data controls switches that off.</string>
-    <string name="nm_intro_ask_name">Before we start, what should I call you?</string>
+    <string name="nm_intro_hello">W-wait, wait... let me smooth down the fur on my ears first. The left one is done. Now the right... huh, why is it sticking up again?\n\nH-hi, I\'m Mera, the little white fox who lives on your phone. It\'s nice to meet you.\n\nI practiced that line in the mirror so many times. I wanted to seem composed, but as soon as you arrived, my tail just wouldn\'t stop wagging... You didn\'t see that, did you?</string>
+    <string name="nm_intro_how_i_work">Let me tell you a secret: my two ears have different jobs. My left ear listens to the serious things you tell me, and my right ear is just for your everyday chatter. If you say “I\'m a little tired today”... then both ears turn toward you.\n\nYou can leave the serious things to me: looking up information, filling in forms, setting reminders, or doing something for you on a schedule. I can also tidy up the files and photos you choose to share with me. Before any step that matters, I\'ll ask you first.\n\nMy little workshop is right here on this phone, with a Linux sandbox and a browser inside, so I can run commands and open web pages. Conversations go to the model you configured. Once you sign in to nanoMuse Cloud, your conversations also sync to your other devices, and you can turn syncing off in Data controls.</string>
+    <string name="nm_intro_ask_name">Ah, I almost forgot what I most wanted to ask you.\n\nWhat can I call you from now on? A nickname is fine too. Look, both of my ears are perked up.</string>
 
     <!-- First conversation: the name chooser -->
     <string name="nm_naming_title">Give me a name</string>

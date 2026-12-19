@@ -26,7 +26,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Fixed the working avatar's left wrist crossing the laptop screen. Both wrists now stay clear of the screen through the typing cycle, the resting paws stay hidden while the agent works and return when work ends, and the bundled Mera Lab page is updated.
 - Improved entry to and return from the Android pet page and the bundled stage's cold-start and touch frame rate: a shorter shared-axis transition, a direct ready signal from the page instead of timer polling, and a lighter frame path for the offline stage.
 - Added a WebGL2 stage to the Android pet page. The page stays interactive with its SVG first frame while GPU textures build in the background, then switches to WebGL2; if WebGL2 is unavailable or its context is lost, it keeps or returns to SVG. The four expression atlases ship as prebuilt lossless WebP in a local script so WebGL2 does not regenerate those frames. The typing avatar keeps its independent SVG renderer.
-- Changed the first-conversation greeting in all 17 languages to introduce Mera instead of nanoMuse, with feminine wording where the language marks it.
+- Changed the first-conversation greeting in all 17 languages so Mera introduces herself in a longer, warmer three-part opening, with feminine wording where the language marks it; it keeps the notes on local tools, chosen files and photos, confirmations, the configured model and optional nanoMuse Cloud sync.
 
 ### iOS
 

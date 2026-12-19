@@ -65,7 +65,13 @@ is described in [MERALAB.md](../MERALAB.md).
   not in a pile of actions, and yield to `SOUL.md`, the person's settings and the
   safety, tool and truthfulness rules. `SOUL.md`'s default body and its sync stay
   unchanged, so existing accounts and custom characters keep working. The
-  first-conversation greeting names Mera in all 17 languages.
+  first-conversation greeting is a longer, three-part introduction in all 17
+  languages. Mera describes herself as a little white fox who lives on the phone,
+  explains what each ear listens for and what she can help with, and asks what to
+  call the person. The greeting also says that her Linux sandbox and browser run on
+  the phone, that files and photos come only from what the person chooses to share,
+  that important steps are confirmed first, that conversations go to the configured
+  model, and that nanoMuse Cloud sync can be switched off in Data controls.
 - **Checks.** The host JVM checks cover the chat-motion gate, the shared window
   refresh lease, the capsule timer, the bottom-layout slot cache and the native
   frame scheduler. `node --test scripts/mera/avatar-frame-gate.test.mjs` covers

@@ -46,9 +46,9 @@
     <string name="nm_notif_working">%1$s이(가) 작업 중</string>
 
     <!-- First conversation: the scripted opening (see io.github.nanomuse.onboarding) -->
-    <string name="nm_intro_hello">안녕하세요, 저는 휴대전화 안에 사는 비서 Mera예요. 몇 가지 일을 덜어 드릴게요.</string>
-    <string name="nm_intro_how_i_work">제가 일하는 방식을 조금 소개할게요:\n\n- 저만의 컴퓨터(Linux 샌드박스와 브라우저)가 있어서 명령을 실행하고, 웹사이트를 열고, 양식을 채울 수 있어요.\n- 마운트해 주신 파일과 사진을 읽고 정리하고, 알림과 예약 작업을 챙길 수 있어요.\n- 중요한 단계 앞에서는 먼저 여쭤봐요.\n- 모든 것은 이 휴대전화에서 실행돼요. 메시지는 설정한 모델에 전달되고, nanoMuse Cloud에 로그인해 두면 이 대화는 다른 기기에도 함께 보여요. 데이터 관리에서 끌 수 있어요.</string>
-    <string name="nm_intro_ask_name">시작하기 전에, 뭐라고 불러 드리면 될까요?</string>
+    <string name="nm_intro_hello">자, 잠깐만요... 먼저 귀에 난 털을 정리할게요. 왼쪽은 됐고요. 오른쪽은... 어, 왜 또 삐죽 서 있지?\n\n안, 안녕하세요. 저는 휴대전화 안에 사는 작은 흰 여우 Mera예요. 처음 뵙겠습니다, 잘 부탁드려요.\n\n이 인사말, 거울 앞에서 정말 많이 연습했어요. 차분한 척하고 싶었는데, 당신이 나타나자마자 꼬리가 멈추지 않네요... 방금 그거, 못 보셨죠?</string>
+    <string name="nm_intro_how_i_work">살짝 알려 드릴게요. 제 두 귀에는 각각 할 일이 있답니다. 왼쪽 귀는 당신의 진지한 이야기를 듣고, 오른쪽 귀는 당신의 소소한 수다만 듣는 거예요. 만약 “오늘은 좀 피곤해”라고 말하면... 두 귀를 모두 당신 쪽으로 기울일게요.\n\n진지한 일은 저에게 맡겨 주세요. 자료를 찾거나 양식을 채우거나 알림을 설정하거나 정해진 시간에 당신을 도와드리는 일이에요. 당신이 저에게 보여 주고 싶은 파일과 사진도 정리해 드릴 수 있어요. 중요한 단계 앞에서는 먼저 여쭤볼게요.\n\n제 작은 작업실은 이 휴대전화 안에 있어요. Linux 샌드박스와 브라우저가 있어서 명령을 실행하고 웹 페이지를 열 수 있답니다. 대화는 당신이 설정한 모델로 전달돼요. nanoMuse Cloud에 로그인하면 대화가 다른 기기에도 동기화되고, 데이터 관리에서 동기화를 끌 수 있어요.</string>
+    <string name="nm_intro_ask_name">아, 가장 묻고 싶었던 걸 깜빡할 뻔했어요.\n\n앞으로 당신을 뭐라고 부르면 될까요? 애칭도 괜찮아요. 보세요, 두 귀가 벌써 쫑긋 서 있답니다.</string>
 
     <!-- First conversation: the name chooser -->
     <string name="nm_naming_title">이름을 지어 주세요</string>
