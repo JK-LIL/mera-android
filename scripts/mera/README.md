@@ -202,3 +202,9 @@ web page; cite `compare.json` for the original fixed difference and
 
 The host EGL backend, renderer string, camera, clock metadata, driver mode,
 bundle hashes, and normalized patch record are always kept in the JSON reports.
+
+## Following nanoMuse
+
+Run `bash scripts/mera/check-upstream.sh` from a clean, current Mera checkout with Git 2.43 or later. The script compares the official `nano-muse/nanoMuse` main branch with `nanomuse-revision`, the last integrated upstream commit. A new revision prints the incoming changes and a three-way merge preview. The original Mera import is a separate root, so the preview uses the recorded revision as its explicit base. It leaves the checkout and index alone. A missing ancestor or a conflict needs review.
+
+Review the complete upstream delta, including build scripts, submodules and workflows. Integrate in an isolated worktree. For a single upstream commit use `git cherry-pick -x -s`. For a range, compare the result with the preview tree and preserve upstream authorship and commit references. Keep Mera's package, URI scheme, icons, character assets, native engine, signing and release workflow. Do not run the upstream rebrand script. Check that the tree contains all intended updates and run the affected tests before advancing `scripts/mera/nanomuse-revision` in the integration. If a change is deferred, keep the marker at the last fully integrated revision.
