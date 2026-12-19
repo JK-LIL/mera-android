@@ -1,7 +1,7 @@
 name: Mera Android
 
-# Build an arm64-v8a debug APK for Mera on every push to main and on demand.
-# The debug APK keeps the existing signing identity for in-place upgrades.
+# Build an arm64-v8a release APK for Mera on every push to main and on demand.
+# The release APK keeps the existing signing identity for in-place upgrades.
 
 on:
   push:
@@ -19,8 +19,8 @@ env:
   NDK_VERSION: 27.2.12479018
 
 jobs:
-  debug-apk:
-    name: Mera debug APK · arm64-v8a
+  release-apk:
+    name: Mera release APK · arm64-v8a
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -69,21 +69,26 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mera-signing"
           printf '%s' "$MERA_DEBUG_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mera-signing/debug.keystore"
 
-      - name: assembleDebug
+      - name: assembleRelease
         working-directory: android/src/android
         env:
           MERA_DEBUG_KEYSTORE: ${{ runner.temp }}/mera-signing/debug.keystore
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew :app:assembleDebug --console=plain --no-daemon
+          ./gradlew :app:assembleRelease --console=plain --no-daemon -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8" --max-workers=2
 
       - name: Verify Mera native library, JNI exports and offline assets
-        run: python3 scripts/mera/check-apk.py android/src/android/app/build/outputs/apk/debug/app-debug.apk
+        run: python3 scripts/mera/check-apk.py android/src/android/app/build/outputs/apk/release/app-release.apk
 
-      - name: Show APK signer
+      - name: Verify existing Mera signer and non-debuggable APK
         run: |
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/apksigner" verify --print-certs android/src/android/app/build/outputs/apk/debug/app-debug.apk | grep -E 'Signer #1 certificate SHA-256 digest|Signer #1 certificate DN' || true
+          apk=android/src/android/app/build/outputs/apk/release/app-release.apk
+          "$bt/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/mera-cert.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 3d4a3428f2d8153905a02ce2191c296a12094b9d1a19c19d2cb1da22c0846de2' "$RUNNER_TEMP/mera-cert.txt"
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/mera-badging.txt"
+          grep -F "package: name='io.github.jklil.mpet'" "$RUNNER_TEMP/mera-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/mera-badging.txt"; then exit 1; fi
 
       # Our unit tests (io.github.nanomuse.*: the guards, the hub client, the sandbox paths, the
       # strings' parity), plus the upstream provider and sandbox tests, the two OpenMinis packages
@@ -108,27 +113,27 @@ jobs:
       - name: Badging
         run: |
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$bt/aapt" dump badging android/src/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package:|application-label:|native-code"
+          "$bt/aapt" dump badging android/src/android/app/build/outputs/apk/release/app-release.apk | grep -E "^package:|application-label:|native-code"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mera-debug-apk
-          path: android/src/android/app/build/outputs/apk/debug/app-debug.apk
+          name: mera-release-apk
+          path: android/src/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
           if-no-files-found: error
 
-      - name: Publish debug APK release
+      - name: Publish signed Mera APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK="android/src/android/app/build/outputs/apk/debug/app-debug.apk"
-          TAG="v1.0.11-mera.1"
+          APK="android/src/android/app/build/outputs/apk/release/app-release.apk"
+          TAG="v1.0.11-mera.2"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
-              --title "Mera v1.0.11-mera.1" \
-              --notes "Mera Android debug APK (arm64-v8a). Built from the main branch by GitHub Actions." \
+              --target "$GITHUB_SHA" --title "Mera v1.0.11-mera.2" \
+              --notes "Mera Android release APK (arm64-v8a). Built from the main branch by GitHub Actions." \
               --prerelease
           fi

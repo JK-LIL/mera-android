@@ -2,7 +2,7 @@
 
 This repository builds Mera as a standalone Android app from the nanoMuse Android tree. The app ID is `io.github.jklil.mpet`, the launcher label is `Mera`, and external links use `mera://` while the in-app `minis://` scheme is kept. Full-screen pet interaction uses C++ and OpenGL ES 3 with offline textures. The bundled Mera Lab page supplies the header avatar and a fallback for the full-screen renderer. See [MERALAB.md](MERALAB.md) for the [JK-LIL/mpet](https://github.com/JK-LIL/mpet) source and build details.
 
-Mera is based on [nanoMuse](https://github.com/nano-muse/nanoMuse), licensed GPL-3.0-or-later. nanoMuse's Android app is based on [OpenMinis](https://github.com/OpenMinis/OpenMinis) 1.13 under GPL-3.0. This repository keeps those licences and notices; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The GitHub Actions workflow builds an arm64 debug APK and uploads it as `mera-debug-apk`.
+Mera is based on [nanoMuse](https://github.com/nano-muse/nanoMuse), licensed GPL-3.0-or-later. nanoMuse's Android app is based on [OpenMinis](https://github.com/OpenMinis/OpenMinis) 1.13 under GPL-3.0. This repository keeps those licences and notices; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The GitHub Actions workflow builds an signed arm64 release APK and uploads it as `mera-release-apk`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/nano-muse/nanoMuse/main/assets/brand/nanomuse-cover.png" alt="nanoMuse: an open-source personal agent for every device you own">

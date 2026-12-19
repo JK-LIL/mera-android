@@ -72,8 +72,8 @@ android {
         applicationId = "io.github.jklil.mpet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 59
-        versionName = "1.0.11-mera"
+        versionCode = 60
+        versionName = "1.0.11-mera.2"
 
         testInstrumentationRunner = "io.github.nanomuse.testing.AccessibilityPreservingRunner"
 
@@ -129,8 +129,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // nanoMuse: project key if present, debug key otherwise (see signingConfigs).
-            signingConfig = signingConfigs.findByName("nanomuse") ?: signingConfigs.getByName("debug")
+            // nanoMuse: keep Mera’s existing install identity when building its release APK in CI.
+            signingConfig = signingConfigs.findByName("meraDebug")
+                ?: signingConfigs.findByName("nanomuse") ?: signingConfigs.getByName("debug")
         }
     }
 

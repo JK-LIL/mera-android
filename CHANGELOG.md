@@ -14,6 +14,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Switched Mera distribution to an optimized, non-debuggable Android release build signed with the same certificate as existing installations.
+
 - Moved full-screen pet interaction to a native C++ and OpenGL ES renderer with a high refresh rate request, an optional timing panel and the offline WebGL2 page as a fallback. The header avatar kept its existing SVG animations.
 - Added the Mera branch's full pet page on Android. Tapping the header capsule at rest opens the offline stage, where head and ear petting, tail chasing, paw rubbing and claw pulling work; *Back to main screen* returns to the same home screen, or opens home above a chat when the stack started elsewhere, and the system back key still pops one screen. *Character settings* opens the existing character profile. While the agent works, the capsule keeps its working size, ignores taps and occasionally shows a short random line beside the face. When a run finishes successfully, the completion line stays until the first tap, which plays one short particle burst together with the shy mood; the next tap opens the page. After 60 seconds without a tap the capsule returns to the resting entry and opens the page directly.
 - Added Mera's baseline character to Android chat system prompts after `SOUL.md`'s name, style and personality: a pearl-white, violet-eyed, fox-eared female virtual pet companion who types on a small computer, is earnest and diligent, gets shy when praised, can get annoyed by rough handling, and is close to her 主人 while still able to disagree. `SOUL.md`'s default body, custom characters and settings, and the safety, tool and truthfulness rules stay in force.
