@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.Random
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -36,7 +37,8 @@ class MeraCareEngineTest {
         private val readCount = AtomicInteger()
         private val writeCount = AtomicInteger()
         private val preserveCount = AtomicInteger()
-        val threads: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+        val threads: MutableSet<Thread> =
+            Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<Thread, Boolean>()))
 
         @Volatile var failReads = false
         @Volatile var failWrites = false
@@ -49,7 +51,7 @@ class MeraCareEngineTest {
 
         override fun read(): String? {
             readCount.incrementAndGet()
-            threads.add(Thread.currentThread().name)
+            threads.add(Thread.currentThread())
             pause(readDelayMs)
             if (failReads) throw IllegalStateException("read failed")
             return text.get()
@@ -57,7 +59,7 @@ class MeraCareEngineTest {
 
         override fun write(text: String): Boolean {
             writeCount.incrementAndGet()
-            threads.add(Thread.currentThread().name)
+            threads.add(Thread.currentThread())
             beforeWrite?.invoke()
             pause(writeDelayMs)
             if (failWrites) {
@@ -70,7 +72,7 @@ class MeraCareEngineTest {
 
         override fun preserveUnreadable(text: String): Boolean {
             preserveCount.incrementAndGet()
-            threads.add(Thread.currentThread().name)
+            threads.add(Thread.currentThread())
             if (failPreserve) return false
             damaged = text
             return true
@@ -642,17 +644,24 @@ class MeraCareEngineTest {
     }
 
     @Test fun `storage runs on the injected dispatcher and never on the calling thread`() {
-        val executor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "care-storage-io") }
+        val workers: MutableSet<Thread> =
+            Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<Thread, Boolean>()))
+        val executor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "care-storage-io").also { workers.add(it) }
+        }
         val dispatcher = executor.asCoroutineDispatcher()
         try {
             val storage = MemoryStorage()
             val engine = CareEngine(storage, { day1 }, dispatcher)
+            val caller = Thread.currentThread()
             runBlocking {
-                assertNotEquals("care-storage-io", Thread.currentThread().name)
                 assertEquals(CareResult.PETTED, engine.pet())
                 assertEquals(CareState(day = day1, coins = PET_REWARD, petted = true), engine.state.value)
             }
-            assertEquals(setOf("care-storage-io"), storage.threads.toSet())
+            val worker = workers.single()
+            assertNotEquals(caller, worker)
+            assertEquals(setOf(worker), storage.threads)
+            assertFalse(storage.threads.contains(caller))
         } finally {
             dispatcher.close()
             executor.shutdownNow()
