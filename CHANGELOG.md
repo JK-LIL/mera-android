@@ -14,6 +14,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added a daily care loop to the Android pet page. Each local calendar day, the first head pet gives 10 coins and completes the petting task without a claim step. The shop sells freshly squeezed orange juice, bubble tea, strawberry milk and matcha latte, allows one purchase in total per day, and adds the cup to *Items* without choosing today's drink. Serving one cup from *Items* or the *Today’s drink* shortcut takes it from stock and makes Mera happy until local midnight; only one cup can be served per day. At a new local date the reward, shop limit and petting task refresh, today's drink clears and the mood returns to normal, while coins and stock remain. Care state is kept on this phone.
+- Added today's drink to Mera's main-screen header outside her avatar circle. While she works, the avatar occasionally raises a matching cup with the short bubble *A little break~*; the animation is decorative and does not use stock.
 - Changed Android's first conversation to ask only how to address the user. After the user confirms a form of address or explicitly declines one, chat continues directly without asking the user to name the assistant or showing the name chooser. Older saved progress at the naming step is skipped, while existing assistant names and chat history remain unchanged.
 - Switched Mera distribution to an optimized, non-debuggable Android release build signed with the same certificate as existing installations.
 

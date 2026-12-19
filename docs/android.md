@@ -39,6 +39,30 @@ is described in [MERALAB.md](../MERALAB.md).
   stage requests a high refresh rate while visible. The system and device decide
   the actual rate. *Back to main screen* keeps the existing home screen when
   available, or opens home above a chat. System Back pops one screen.
+- **Care.** The pet page adds a local care layer above the character with her
+  mood, coins, the daily petting task, shop, Items and today's drink, on both
+  the native renderer and the offline fallback. Petting her head on the stage
+  for the first time each local calendar day automatically adds 10 coins and
+  completes the petting task, with no claim step. The *Shop* has only a
+  *Drinks* list: freshly squeezed orange juice for 6 coins, bubble tea for 8,
+  strawberry milk for 8 and matcha latte for 10, with one purchase allowed per
+  local calendar day. Buying moves one cup into *Items* without choosing
+  today's drink or changing her mood. The *Items* panel has five tabs: *Drinks*
+  shows the stock, *Clothes* is reserved and shows that no clothes are
+  available, and *Food*, *Items* and *Decor* are empty tabs in this version;
+  none of those four tabs has a purchase action. Serving one cup, from *Items*
+  or through the *Today’s drink* shortcut, takes it from stock, sets today's
+  drink and makes her happy until local midnight. Only one cup can be served
+  per local calendar day. At a new local date, the petting reward, shop limit
+  and petting task refresh, today's drink clears and her mood returns to
+  normal, while coins and remaining stock stay. The care state, including
+  coins and stock, is kept on this phone.
+- **Header drink.** After a drink is served, the main-screen header shows today's
+  drink outside Mera's avatar circle. While she works, the avatar occasionally
+  raises a matching cup with the short bubble *A little break~*; the animation
+  follows her working state and stops when the work ends or the avatar is no
+  longer visible. The cup is decorative and does not use stock or change
+  coins, today's drink or mood.
 - **Performance details.** Tap *Character settings* for the character profile.
   Hold the same button to show or hide the native timing panel. Compare the display
   rate reported by Android with the TextureView update rate and the renderer
