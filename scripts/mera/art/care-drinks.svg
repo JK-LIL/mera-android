@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="0 0 1024 256">
+  <title>Mera's drinks: orange, boba, strawberry milk and matcha</title>
+  <desc>Four 256 by 256 artboards. Every straw has the same sip point.</desc>
+  <defs>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#f7faff" stop-opacity=".30"/><stop offset=".65" stop-color="#fff8ff" stop-opacity=".12"/><stop offset="1" stop-color="#d3bbda" stop-opacity=".46"/>
+    </linearGradient>
+    <linearGradient id="glass-edge" x2=".24" y2="1">
+      <stop stop-color="#94718e" stop-opacity=".86"/><stop offset=".34" stop-color="#ae8faa" stop-opacity=".72"/><stop offset="1" stop-color="#97758e"/>
+    </linearGradient>
+    <linearGradient id="airtint" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#fff8fb" stop-opacity=".46"/><stop offset=".30" stop-color="#fff" stop-opacity="0"/><stop offset=".67" stop-color="#ffeefa" stop-opacity="0"/><stop offset="1" stop-color="#fbf0ff" stop-opacity=".44"/>
+    </linearGradient>
+    <linearGradient id="specular" x2=".3" y2="1">
+      <stop stop-color="#fff" stop-opacity=".94"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="ice-fill" x2=".22" y2="1">
+      <stop stop-color="#fffaff" stop-opacity=".79"/><stop offset=".56" stop-color="#fff7ed" stop-opacity=".24"/><stop offset="1" stop-color="#fff8ed" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="juice" x2=".26" y2="1">
+      <stop stop-color="#ffe084" stop-opacity=".73"/><stop offset=".43" stop-color="#ffc062" stop-opacity=".90"/><stop offset="1" stop-color="#ee852f" stop-opacity=".97"/>
+    </linearGradient>
+    <radialGradient id="citrus" cx=".43" cy=".47" r=".66">
+      <stop stop-color="#fff2af"/><stop offset=".28" stop-color="#ffdd80"/><stop offset=".80" stop-color="#ffa847"/><stop offset="1" stop-color="#f38a36"/>
+    </radialGradient>
+    <linearGradient id="tea" x2=".22" y2="1">
+      <stop stop-color="#ffe6c7" stop-opacity=".91"/><stop offset=".48" stop-color="#eaba95" stop-opacity=".94"/><stop offset="1" stop-color="#b57970" stop-opacity=".98"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".34" cy=".29" r=".73">
+      <stop stop-color="#a8787f"/><stop offset=".40" stop-color="#825360"/><stop offset="1" stop-color="#4e304f"/>
+    </radialGradient>
+    <linearGradient id="milk" x2=".30" y2="1">
+      <stop stop-color="#fff3e5" stop-opacity=".95"/><stop offset=".43" stop-color="#ffdedf" stop-opacity=".95"/><stop offset="1" stop-color="#f5a1b2" stop-opacity=".98"/>
+    </linearGradient>
+    <linearGradient id="syrup" x2=".27" y2="1">
+      <stop stop-color="#e97795" stop-opacity=".68"/><stop offset="1" stop-color="#ba4775"/>
+    </linearGradient>
+    <radialGradient id="berry-skin" cx=".32" cy=".26" r=".78">
+      <stop stop-color="#ffab9e"/><stop offset=".51" stop-color="#ed6e82"/><stop offset="1" stop-color="#b6416a"/>
+    </radialGradient>
+    <linearGradient id="berry-leaf" x2=".19" y2="1">
+      <stop stop-color="#c4d98a"/><stop offset="1" stop-color="#649362"/>
+    </linearGradient>
+    <linearGradient id="matcha-milk" x2=".31" y2="1">
+      <stop stop-color="#ffedcf" stop-opacity=".95"/><stop offset=".46" stop-color="#f6e8bd" stop-opacity=".97"/><stop offset="1" stop-color="#dbcb9b"/>
+    </linearGradient>
+    <linearGradient id="matcha-tea" x2=".26" y2="1">
+      <stop stop-color="#b4c977"/><stop offset=".35" stop-color="#a6bc71" stop-opacity=".96"/><stop offset=".80" stop-color="#78975f" stop-opacity=".90"/><stop offset="1" stop-color="#abc37e" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="matcha-leaf" x2=".34" y2="1">
+      <stop stop-color="#d0dd99"/><stop offset=".43" stop-color="#92ae68"/><stop offset="1" stop-color="#526e52"/>
+    </linearGradient>
+    <path id="tumbler" d="M53 95 C54 85 84 78 125 78 C168 77 201 83 203 95 C201 117 193 156 182 201 Q180 215 168 220 C150 226 102 226 85 220 Q74 216 72 203 C63 170 56 132 53 95Z"/>
+    <path id="drink" d="M60 114 C62 103 94 98 126 98 C162 98 193 102 195 113 C193 142 184 180 178 202 Q176 214 162 216 C144 220 106 220 87 215 Q79 212 77 202 C69 171 62 139 60 114Z"/>
+    <path id="meniscus" d="M60 114 C61 103 94 98 126 98 C162 98 193 102 195 113 C194 120 164 129 126 128 C97 128 61 122 60 114Z"/>
+    <clipPath id="drink-clip"><use href="#drink"/></clipPath>
+    <clipPath id="straw-clip"><path d="M122 24 Q127 20 134 24 L131 103 Q128 109 119 105Z"/></clipPath>
+    <g id="glass-back">
+      <use href="#tumbler" fill="url(#glass)" stroke="url(#glass-edge)" stroke-width="2.45"/>
+      <path d="M56 96 C55 86 89 80 125 80 C161 80 197 85 200 94" fill="none" stroke="#fff7fa" stroke-opacity=".87" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M68 91 C85 86 106 84 120 84 M151 84 Q174 85 188 90" fill="none" stroke="#c1aabf" stroke-opacity=".70" stroke-width="1" stroke-linecap="round"/>
+    </g>
+    <g id="glass-front">
+      <use href="#tumbler" fill="url(#airtint)"/>
+      <g fill="#fffaf5">
+        <path d="M61 114 Q63 125 67 137 L77 175 Q75 156 72 142 Q68 125 68 116Z" fill="url(#specular)"/>
+        <path d="M193 117 C193 131 188 153 184 165 Q182 169 183 161 L189 125 Q191 119 193 117Z" opacity=".56"/>
+        <path d="M80 195 Q82 207 94 211 C107 215 126 214 132 212 Q105 213 92 207 Q86 204 83 196Z" opacity=".68"/>
+        <path d="M143 218 Q170 216 173 208 L176 205 Q175 216 161 219Z" opacity=".61"/>
+      </g>
+      <g fill="none" stroke-linecap="round">
+        <path d="M53.5 96 C57 108 94 115 125 115 C162 116 194 107 202.5 96.5" stroke="#89677f" stroke-opacity=".54" stroke-width="3.35"/>
+        <path d="M54 95.5 C57 105 92 112 125 112 C162 113 193 105 202 96" stroke="#fff8fa" stroke-opacity=".95" stroke-width="2.14"/>
+        <path d="M70 102 Q86 108 108 109 M150 109 Q165 109 180 104" stroke="#fff" stroke-opacity=".87" stroke-width="1.2"/>
+        <path d="M83 216 Q113 225 150 220 M194 132 Q192 148 189 152" stroke="#fff8f3" stroke-opacity=".63" stroke-width="1.2"/>
+      </g>
+    </g>
+    <path id="straw" d="M122 24 Q127 20 134 24 L131 103 Q128 109 119 105Z"/>
+    <path id="straw-glimmer" d="M125 29 Q125 48 124 59 L123 83" fill="none" stroke="#fff" stroke-opacity=".83" stroke-width="2" stroke-linecap="round"/>
+    <g id="ice">
+      <path d="M-17 -13 Q-19 -16 -14 -18 L12 -20 Q16 -20 19 -16 L22 10 Q21 15 16 17 L-10 19 Q-14 19 -16 14Z" fill="url(#ice-fill)" stroke="#fff7e9" stroke-opacity=".67" stroke-width="1.2"/>
+      <path d="M-16 -13 L11 -15 L19 -16 M11 -15 Q10 -11 12 -7 L16 17 M-11 -8 L-8 11" fill="none" stroke="#fffdf1" stroke-opacity=".46" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M-13 -16 L8 -17 M12 13 L15 11" fill="none" stroke="#fffde9" stroke-opacity=".89" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g id="condensation">
+      <path d="M75 142 C78 139 81 143 80 146 Q79 150 76 148 Q73 147 75 142Z M179 151 Q181 149 183 151 Q185 156 182 157 Q177 157 179 151Z M167 183 Q171 180 172 184 Q173 188 170 189 Q167 188 167 183Z" fill="#fff" fill-opacity=".25" stroke="#fff9f4" stroke-opacity=".52" stroke-width="1.1"/>
+      <path d="M77 143 L76.4 145 M181 152 L180.4 153.5 M169.5 184 L169 185.5" stroke="#fffdf8" stroke-opacity=".91" stroke-width="1.15" stroke-linecap="round"/>
+      <circle cx="84" cy="154" r="1.5" fill="#fff8ee" opacity=".73"/>
+      <circle cx="175" cy="168" r="1.35" fill="#fff" opacity=".72"/>
+      <circle cx="81" cy="163" r=".85" fill="#fff" opacity=".79"/>
+    </g>
+    <g id="boba-pearl">
+      <path d="M.3 -7.3 C4.8 -7.4 7.9 -4.1 7.6 .6 C7.4 5.1 4.5 7.9 -.5 7.8 C-5.1 7.6 -8 4.3 -7.8 .3 C-7.8 -4.2 -4.8 -7.3 .3 -7.3Z" fill="url(#pearl)" stroke="#734459" stroke-width=".7"/>
+      <path d="M-4 -2.7 Q-3.7 -4.8 -.9 -5.1" fill="none" stroke="#e1a699" stroke-opacity=".79" stroke-width="1.1" stroke-linecap="round"/>
+    </g>
+    <g id="berry-mark">
+      <path d="M0 -9 C-11 -15 -22 -6 -18 5 C-15 13 -7 22 -2 23 C4 24 16 13 18 4 C21 -8 9 -14 0 -9Z" fill="url(#berry-skin)" stroke="#b44f70" stroke-width="1.3"/>
+      <path d="M-2 -8 Q-7 -13 -14 -13 Q-12 -7 -5 -4 Q-4 -3 -3 -3 L0 -6 Q4 -2 10 -3 Q9 -8 7 -9 Q11 -9 13 -13 Q7 -14 1 -10 Q1 -14 3 -17 L.3 -18 Q-3 -13 -2 -8Z" fill="url(#berry-leaf)" stroke="#668b63" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M-14 -.5 Q-11 -4 -9 -4 M-12 4 l1 1 M-5 3 l-.2 1.5 M4 3 l-.6 1.4 M11 .5 l-.8 1.3 M-8 10 l1 1.4 M0 10 l-.3 1.3 M8 9 l-.7 1.1 M-3 16 l.6 1.3 M3 16 l-.5 1" fill="none" stroke="#ffe5ad" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M-10 -1 Q-12 1 -10 3" fill="none" stroke="#ffe0cb" stroke-opacity=".80" stroke-width="1.3" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- ORANGE, x=0. Dappled pulp, irregular ice, rind and cross-cut pith. -->
+  <g id="orange">
+    <use href="#glass-back"/>
+    <use href="#drink" fill="url(#juice)"/>
+    <g clip-path="url(#drink-clip)">
+      <path d="M60 154 C85 154 104 163 128 161 C150 158 170 146 194 149 L182 209 C150 229 89 225 72 206Z" fill="#f78b33" fill-opacity=".16"/>
+      <path d="M74 181 C95 184 103 195 137 186 C151 183 171 179 183 180 M80 194 C105 202 126 204 162 191" fill="none" stroke="#ffd17a" stroke-width="2.1" stroke-opacity=".31" stroke-linecap="round"/>
+      <use href="#ice" transform="translate(84 121) rotate(-20) scale(.70)"/>
+      <use href="#ice" transform="translate(153 123) rotate(18) scale(.84)"/>
+      <use href="#ice" transform="translate(109 142) rotate(9) scale(.83)"/>
+      <g fill="#dc7737" opacity=".36">
+        <path d="M89 166 l3 -1 l2 2 l-3 1Z M103 183 l3 -1 l.5 2 l-2.5 1Z M175 147 l2.5 1.2 l-2.8 1.5Z M145 207 l4 -1 l1 1.5 l-3 1Z M95 205 l2 -.4 l1 2 l-2 1Z M145 159 l2 -1.6 l2 1.8 l-2 1.9Z M158 192 l3 -.9 l1 1.5 l-2.4 1.3Z M114 193 l2 -1.6 l2 1 l-1 1.5Z"/>
+      </g>
+      <path d="M83 170 l2.5 .5 M112 170 l5 1.4 M102 199 l2.5 1 M126 205 l4 -1 M164 197 l4 -2 M147 174 l3 -1 M173 163 l2 -1.5" stroke="#fff1a2" stroke-width="1.5" stroke-linecap="round" opacity=".73"/>
+    </g>
+    <use href="#meniscus" fill="#fff0a2" fill-opacity=".34" stroke="#fff0a6" stroke-opacity=".75" stroke-width="1.2"/>
+    <path d="M91 116 Q106 119 119 119 M150 117 Q172 116 184 112" fill="none" stroke="#fff6c2" stroke-width="1.5" stroke-linecap="round" opacity=".83"/>
+    <use href="#straw" fill="#ffb06c" stroke="#b66d66" stroke-width="1.65"/>
+    <path d="M120 32 l16 6 v8 l-16 -6z M120 50 l16 6 v8 l-16 -6z M119 68 l15 6 v8 l-15 -6z M118 86 l16 6 v8 l-16 -6z" clip-path="url(#straw-clip)" fill="#fff1c8" opacity=".91"/>
+    <use href="#straw-glimmer"/>
+    <ellipse cx="128" cy="24" rx="6.1" ry="2.45" fill="#bd776a" stroke="#fff4d3" stroke-width="1.1"/>
+    <g transform="translate(185 87) rotate(16)">
+      <path d="M-37 -1 C-36 -16 -22 -30 -5 -30 C12 -31 30 -23 35 -8 C36 -4 37 -2 36 .7 L-36 3 Q-38 2 -37 -1Z" fill="#f38e3d" stroke="#a95b4f" stroke-width="1.55"/>
+      <path d="M-33 -.3 C-32 -14 -20 -25 -5 -26 C11 -27 26 -20 31 -6 Q32 -3 32 -1Z" fill="#fff0a9"/>
+      <path d="M-29 -1 C-28 -11 -19 -21 -5 -23 C8 -24 22 -19 28 -5 L28 -2Z" fill="url(#citrus)"/>
+      <path d="M-1 -1 L-26 -9 M-1 -1 L-16 -20 M-1 -1 L-4 -24 M-1 -1 L10 -22 M-1 -1 L22 -15 M-1 -1 L28 -7" fill="none" stroke="#fff0b5" stroke-opacity=".94" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M-23 -16 Q-15 -23 -9 -23 M-32 -11 L-31 -12 M16 -22 L17 -21 M27 -15 L28 -14" fill="none" stroke="#fff3c5" stroke-width="1.45" stroke-linecap="round"/>
+      <path d="M-35 .9 Q-17 3 .1 1.3 Q18 .3 34 -1.7" fill="none" stroke="#ffd18b" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <use href="#glass-front"/>
+    <use href="#condensation"/>
+  </g>
+
+  <!-- BOBA, x=256. Two pearl layers for depth, brown-sugar ribbons and a wide straw. -->
+  <g id="boba" transform="translate(256 0)">
+    <use href="#glass-back"/>
+    <use href="#drink" fill="url(#tea)"/>
+    <g clip-path="url(#drink-clip)">
+      <path d="M65 132 Q68 150 80 156 Q87 160 86 167 Q83 177 97 182 Q101 182 104 192 Q96 189 93 188 Q86 189 84 177 Q78 171 72 168Z M193 123 Q183 135 179 143 Q176 148 174 160 Q174 172 167 176 Q160 182 157 195 Q160 177 166 171 Q170 162 168 156 Q171 148 172 143 Q177 132 180 126Z" fill="#a75c59" opacity=".43"/>
+      <path d="M72 173 C93 192 119 193 154 184 Q176 182 184 177 L179 214 L78 219Z" fill="#a96c68" opacity=".23"/>
+      <use href="#ice" transform="translate(92 124) rotate(-11) scale(.70)" opacity=".65"/>
+      <use href="#ice" transform="translate(164 119) rotate(22) scale(.75)" opacity=".78"/>
+      <g opacity=".57">
+        <use href="#boba-pearl" transform="translate(92 180) scale(.94)"/><use href="#boba-pearl" transform="translate(111 185) scale(1.02)"/>
+        <use href="#boba-pearl" transform="translate(130 182) scale(.87)"/><use href="#boba-pearl" transform="translate(151 176) scale(.78)"/>
+        <use href="#boba-pearl" transform="translate(172 181) scale(.94)"/><use href="#boba-pearl" transform="translate(140 165) scale(.69)"/>
+      </g>
+      <use href="#boba-pearl" transform="translate(81 194) rotate(17) scale(.88)"/><use href="#boba-pearl" transform="translate(98 195) rotate(-15) scale(1.06)"/>
+      <use href="#boba-pearl" transform="translate(119 197) scale(1.04)"/><use href="#boba-pearl" transform="translate(139 190) rotate(22) scale(.97)"/>
+      <use href="#boba-pearl" transform="translate(158 194) rotate(17) scale(1.13)"/><use href="#boba-pearl" transform="translate(176 199) rotate(-12) scale(.91)"/>
+      <use href="#boba-pearl" transform="translate(86 209) scale(1.09)"/><use href="#boba-pearl" transform="translate(105 212) rotate(-17) scale(1.14)"/>
+      <use href="#boba-pearl" transform="translate(127 210) scale(1.15)"/><use href="#boba-pearl" transform="translate(147 210) rotate(18) scale(1.10)"/>
+      <use href="#boba-pearl" transform="translate(166 209) rotate(-26) scale(1.04)"/>
+      <path d="M77 207 Q100 196 119 209 T177 203 L176 219 L77 220Z" opacity=".22" fill="#e0a88e"/>
+    </g>
+    <use href="#meniscus" fill="#fff3d7" fill-opacity=".36" stroke="#ffe7d2" stroke-opacity=".77" stroke-width="1.2"/>
+    <g fill="#fff5dd" opacity=".85">
+      <ellipse cx="95" cy="116" rx="3.4" ry="1.15"/><ellipse cx="101" cy="118" rx="1.5" ry=".9"/>
+      <ellipse cx="147" cy="118" rx="3.7" ry="1.35"/><ellipse cx="157" cy="116" rx="2.1" ry="1.1"/><ellipse cx="166" cy="115" rx="1.5" ry=".8"/>
+    </g>
+    <path d="M119 24 Q127 19 137 24 L133 103 Q128 108 116 105Z" fill="#ab819f" stroke="#805e7d" stroke-width="1.75"/>
+    <path d="M122.5 31 Q124 32 128 32 L125 99 Q122 101 120 100Z" fill="#d9b8cf" opacity=".75"/>
+    <path d="M123 33 L122 55 M122 60 L121 68" fill="none" stroke="#f9e3eb" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="128" cy="24" rx="9.15" ry="3.1" fill="#78556d" stroke="#ead0df" stroke-width="1.4"/>
+    <use href="#glass-front"/>
+    <use href="#condensation"/>
+  </g>
+
+  <!-- BERRY, x=512. Milk wash, a loose wash of crushed berries, fresh berry on the rim. -->
+  <g id="berry" transform="translate(512 0)">
+    <use href="#glass-back"/>
+    <use href="#drink" fill="url(#milk)"/>
+    <g clip-path="url(#drink-clip)">
+      <path d="M65 170 C74 164 81 176 92 170 C106 163 111 172 116 183 C123 197 134 184 142 182 C157 178 169 187 189 173 L182 215 C158 227 91 225 76 216Z" fill="url(#syrup)"/>
+      <path d="M73 175 Q85 172 89 179 C94 188 97 193 106 194 Q119 196 123 200 C113 197 103 201 94 194 Q86 185 78 185Z M144 187 Q155 184 158 190 Q163 199 184 188 L182 193 Q165 202 156 195 Q152 187 144 187Z" fill="#ffe2dc" fill-opacity=".53"/>
+      <path d="M82 142 C92 154 99 147 105 151 C112 157 102 161 109 174 Q103 171 102 163 C99 157 90 164 82 156Z" fill="#f391a6" fill-opacity=".54"/>
+      <path d="M116 205 q4 -3 8 -.7 l2 3 q-4 1.3 -6 0Z M140 195 q3 -2 6 -1 l1.5 2.2 q-2 2.1 -5 1.3Z M93 209 q3 -1.4 5 -.4 l1.2 2.4 q-3 1.6 -5 -.1Z M154 207 q3 -4 7 -3 l3 1.6 q-5 2.4 -9 2.8Z M118 182 l3 -2 l3 1.5 l-1.2 2 l-3 -.5Z" fill="#a73d64" opacity=".57"/>
+      <path d="M94 188 l3 1.5 M124 208 l3 .8 M150 200 l4 -.8 M118 179 l2.7 -.5 M166 192 l3.8 -1" stroke="#ffd6c7" stroke-width="1.45" stroke-linecap="round" opacity=".77"/>
+      <use href="#ice" transform="translate(88 125) rotate(-21) scale(.75)" opacity=".75"/>
+      <use href="#ice" transform="translate(156 124) rotate(19) scale(.82)" opacity=".59"/>
+    </g>
+    <use href="#meniscus" fill="#fff1dc" fill-opacity=".57" stroke="#fff4e3" stroke-opacity=".82" stroke-width="1.2"/>
+    <path d="M82 116 Q91 121 104 120 M147 121 Q168 120 179 115" fill="none" stroke="#fff4ed" stroke-width="2.1" stroke-linecap="round"/>
+    <use href="#straw" fill="#e987a6" stroke="#a86083" stroke-width="1.65"/>
+    <path d="M120 34 l16 -5 v7 l-16 6z M120 51 l16 -5 v7 l-16 6z M119 68 l16 -5 v7 l-16 6z M118 85 l16 -5 v7 l-16 6z" clip-path="url(#straw-clip)" fill="#fff1e6" opacity=".94"/>
+    <use href="#straw-glimmer"/>
+    <ellipse cx="128" cy="24" rx="6.1" ry="2.45" fill="#a95f83" stroke="#fff0e8" stroke-width="1.1"/>
+    <use href="#berry-mark" transform="translate(176 78) rotate(22) scale(1.03)"/>
+    <use href="#glass-front"/>
+    <use href="#condensation"/>
+  </g>
+
+  <!-- MATCHA, x=768. Tea and milk billow into one another; soft foam and fresh leaves. -->
+  <g id="matcha" transform="translate(768 0)">
+    <use href="#glass-back"/>
+    <use href="#drink" fill="url(#matcha-milk)"/>
+    <g clip-path="url(#drink-clip)">
+      <path d="M55 103 L203 103 L196 151 C186 154 180 156 174 165 C168 177 167 185 155 181 C147 179 150 170 143 168 C138 166 131 172 124 183 C119 192 101 194 102 183 C103 175 117 174 113 164 C109 158 100 159 92 168 C80 181 67 170 63 161Z" fill="url(#matcha-tea)"/>
+      <path d="M59 147 C78 174 89 148 103 151 Q118 153 118 167 C119 176 125 170 131 164 Q141 153 152 160 Q159 164 159 171 Q161 176 168 170 Q162 184 156 179 C149 173 153 166 144 166 C134 165 130 182 116 179 C109 178 112 169 110 164 Q104 152 92 164 C80 175 71 167 62 160Z" fill="#d6dba4" fill-opacity=".79"/>
+      <path d="M72 170 Q85 181 96 171 M110 186 Q126 180 130 174 M135 181 Q136 176 140 174 M161 184 Q167 183 171 178 M92 201 Q107 206 124 201 M137 203 Q159 200 171 193" fill="none" stroke="#e9ecbb" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <path d="M79 142 Q97 144 107 139 M122 146 Q136 141 145 149 M153 139 Q164 143 176 138" fill="none" stroke="#e6efac" stroke-opacity=".52" stroke-width="1.55" stroke-linecap="round"/>
+      <use href="#ice" transform="translate(84 126) rotate(-13) scale(.69)" opacity=".55"/>
+      <use href="#ice" transform="translate(159 122) rotate(14) scale(.65)" opacity=".50"/>
+    </g>
+    <use href="#meniscus" fill="#e1e9b0" fill-opacity=".81" stroke="#fbefd0" stroke-opacity=".77" stroke-width="1.2"/>
+    <path d="M70 115 C75 109 98 108 122 109 Q133 109 141 111 C160 107 177 110 185 115 Q169 122 143 123 C136 120 127 120 124 124 Q93 124 70 115Z" fill="#faf0cd" fill-opacity=".91"/>
+    <path d="M96 116 Q108 112 116 115 T135 116 Q150 112 158 112 M140 120 Q152 119 161 117" fill="none" stroke="#b5c680" stroke-width="1.45" stroke-linecap="round" opacity=".83"/>
+    <path d="M111 114 l1 .2 M118 117 l1 .2 M154 116 l1 .1 M165 114 l1 .1 M107 117 l1 .15 M141 114 l1 .15" fill="none" stroke="#7f9a5c" stroke-width="1.6" stroke-linecap="round" opacity=".73"/>
+    <use href="#straw" fill="#90b282" stroke="#668767" stroke-width="1.65"/>
+    <path d="M120 32 l16 7 v7 l-16 -6z M120 50 l16 7 v7 l-16 -6z M119 68 l16 7 v7 l-16 -6z M118 86 l16 7 v7 l-16 -6z" clip-path="url(#straw-clip)" fill="#f6f1cb" opacity=".94"/>
+    <use href="#straw-glimmer"/>
+    <ellipse cx="128" cy="24" rx="6.1" ry="2.45" fill="#617e5b" stroke="#f9f2d0" stroke-width="1.1"/>
+    <g stroke="#63805d" stroke-width="1.45" stroke-linejoin="round">
+      <path d="M174 95 C156 91 151 76 151 63 C163 67 180 76 174 95Z" fill="url(#matcha-leaf)"/>
+      <path d="M173 96 C179 77 195 67 211 67 C207 81 195 98 173 96Z" fill="url(#matcha-leaf)"/>
+    </g>
+    <g fill="none" stroke="#e6e9b3" stroke-linecap="round">
+      <path d="M171 98 Q164 79 154 69 M172 97 Q189 82 205 71" stroke-width="1.55"/>
+      <path d="M163 80 L161 72 M170 91 L160 85 M186 85 L186 79 M188 84 L197 83 M196 78 L198 74" stroke-width="1.05"/>
+    </g>
+    <use href="#glass-front"/>
+    <use href="#condensation"/>
+  </g>
+</svg>
