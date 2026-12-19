@@ -3,6 +3,7 @@ package io.github.nanomuse.ui.pet
 import android.os.Build
 import android.view.View
 import android.view.Window
+import java.util.WeakHashMap
 
 internal data class MeraRefreshMode(val refreshRate: Float)
 
@@ -16,10 +17,91 @@ internal fun meraHighRefreshRate(modes: List<MeraRefreshMode>): Float? {
 }
 
 /**
+ * Shares one window preference between the native pet and any other owner on the same window,
+ * such as the chat's temporary scroll request on Android 14 and older. The first owner saves
+ * the previous preference and applies the target; later owners only take a reference. The
+ * saved value returns when the last owner releases, so overlapping lifecycles cannot restore
+ * each other's value or leave a high rate behind after both have gone.
+ *
+ * Entries hold no reference to the window key, and the key is weak, so a window that is gone
+ * without a release cannot keep itself alive through this table.
+ */
+internal class MeraWindowRefreshTable<K : Any>(
+    private val read: (K) -> Float,
+    private val write: (K, Float) -> Unit,
+) {
+    private class Entry(var owners: Int, val saved: Float, val target: Float)
+
+    private val entries = WeakHashMap<K, Entry>()
+
+    /**
+     * Adds one owner for [key]. The first owner writes [target] and remembers the preference it
+     * replaced. Returns false when the window could not be read or written, leaving no owner
+     * behind to release later.
+     */
+    @Synchronized
+    fun acquire(key: K, target: Float): Boolean {
+        val existing = entries[key]
+        if (existing != null) {
+            existing.owners += 1
+            return true
+        }
+        val saved = try {
+            read(key)
+        } catch (_: RuntimeException) {
+            return false
+        }
+        if (saved != target) {
+            try {
+                write(key, target)
+            } catch (_: RuntimeException) {
+                return false
+            }
+        }
+        entries[key] = Entry(owners = 1, saved = saved, target = target)
+        return true
+    }
+
+    /**
+     * Drops one owner. Only the last release writes, and only when the window still carries the
+     * target this table applied: if another component changed the preference meanwhile, its
+     * value is not ours to overwrite.
+     */
+    @Synchronized
+    fun release(key: K) {
+        val entry = entries[key] ?: return
+        entry.owners -= 1
+        if (entry.owners > 0) return
+        entries.remove(key)
+        if (entry.saved == entry.target) return
+        try {
+            if (read(key) == entry.target) write(key, entry.saved)
+        } catch (_: RuntimeException) {
+            // The window is already going away; there is nothing left to restore.
+        }
+    }
+
+    @Synchronized
+    fun ownerCount(key: K): Int = entries[key]?.owners ?: 0
+}
+
+private val meraWindowRefreshes = MeraWindowRefreshTable<Window>(
+    read = { window -> window.attributes.preferredRefreshRate },
+    write = { window, value ->
+        val attrs = window.attributes
+        attrs.preferredRefreshRate = value
+        window.attributes = attrs
+    },
+)
+
+/**
  * Temporarily asks the window for the panel's highest refresh rate and puts the previous
  * preference back when the native host pauses, stops or is replaced by the WebView fallback.
  * Android 15 and newer also vote through the view's own requested frame rate, which is the
  * adaptive-refresh path there; older versions keep the window preference.
+ *
+ * The window preference is leased through [meraWindowRefreshes], so a chat scroll request and
+ * the full-screen pet can overlap on one window without either restoring the other's value.
  */
 internal class MeraDisplayRefresh(
     private val window: Window?,
@@ -27,11 +109,10 @@ internal class MeraDisplayRefresh(
 ) {
     private var windowApplied = false
     private var viewVoteApplied = false
-    private var savedPreferredRefreshRate = 0f
 
     fun acquire() {
         // LifecycleRegistry.addObserver can deliver ON_RESUME immediately; the init block also
-        // calls acquire. Re-entering here must not overwrite the saved original preference.
+        // calls acquire. Re-entering here must not take a second lease.
         if (windowApplied || viewVoteApplied) return
         val window = window ?: return
         val display = window.windowManager.defaultDisplay
@@ -39,15 +120,7 @@ internal class MeraDisplayRefresh(
             display.supportedModes.map { MeraRefreshMode(it.refreshRate) }
         ) ?: return
 
-        try {
-            val attrs = window.attributes
-            savedPreferredRefreshRate = attrs.preferredRefreshRate
-            attrs.preferredRefreshRate = target
-            window.attributes = attrs
-            windowApplied = true
-        } catch (_: RuntimeException) {
-            windowApplied = false
-        }
+        windowApplied = meraWindowRefreshes.acquire(window, target)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             val targetView = view ?: return
@@ -63,17 +136,7 @@ internal class MeraDisplayRefresh(
     fun restore() {
         if (windowApplied) {
             windowApplied = false
-            window?.let { window ->
-                try {
-                    val attrs = window.attributes
-                    if (attrs.preferredRefreshRate != savedPreferredRefreshRate) {
-                        attrs.preferredRefreshRate = savedPreferredRefreshRate
-                        window.attributes = attrs
-                    }
-                } catch (_: RuntimeException) {
-                    // The window is already going away; there is nothing left to restore.
-                }
-            }
+            window?.let(meraWindowRefreshes::release)
         }
         if (viewVoteApplied) {
             viewVoteApplied = false
