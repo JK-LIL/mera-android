@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 @Composable
 internal fun NmComposerVignette(
     color: Color,
-    opacity: Float,
+    opacity: () -> Float,
     spread: Dp,
     cornerRadius: Dp,
     horizontalInset: Dp,
@@ -35,7 +35,9 @@ internal fun NmComposerVignette(
     Box(
         modifier = modifier
             .graphicsLayer {
-                alpha = opacity
+                // Read the animated fade here so a scroll fade redraws this layer
+                // instead of recomposing the chat screen on every animation frame.
+                alpha = opacity()
                 // Isolate the lower fade mask from the conversation behind it.
                 compositingStrategy = CompositingStrategy.Offscreen
             }

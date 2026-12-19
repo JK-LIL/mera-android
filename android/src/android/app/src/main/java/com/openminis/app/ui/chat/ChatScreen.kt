@@ -798,6 +798,9 @@ fun ChatScreen(
     // across forward navigation (file preview, env vars, etc.); see
     // ChatViewModel.listState for the why.
     val listState = viewModel.listState
+    // nanoMuse: one signal covers transcript motion and the IME transition, for the
+    // capsule's idle animation and the screen's frame-rate vote.
+    val nmMotion = io.github.nanomuse.ui.chat.rememberMeraChatMotion(listState, nmConversationVisible)
     // T325: draft persists on the VM so navigation (e.g. push EnvVars and
     // pop back) doesn't wipe what the user has typed. Mirrors iOS
     // `AIChatView` which binds the composer against `vm.inputText`.
@@ -1286,6 +1289,10 @@ fun ChatScreen(
     }
 
     val tagScroll = "ChatScrollFollow"
+    // nanoMuse: keep verbose scroll telemetry behind a constant so session and
+    // scroll-frame work never builds AppLogger strings or writes log files.
+    // Flip locally when debugging scroll behavior.
+    val verboseScrollLogs = false
     // Scroll wrappers used by every code path that mutates the LazyColumn
     // position. Kept as named lambdas so re-enabling per-call telemetry
     // (during a scroll-positioning regression) is a one-line edit here
@@ -1293,28 +1300,27 @@ fun ChatScreen(
     val tracedScrollToItem: suspend (source: String, idx: Int, off: Int) -> Unit = { source, idx, off ->
         // [T-android-top-drag-jump] TEMP: log every programmatic scroll's source
         // so we can see which one fights the user near the top. Remove after fix.
-        AppLogger.debug(
-            "ScrollSrc",
-            "scrollToItem src=$source idx=$idx off=$off canBwd=${listState.canScrollBackward} firstIdx=${listState.firstVisibleItemIndex} firstOff=${listState.firstVisibleItemScrollOffset} inProgress=${listState.isScrollInProgress}",
-        )
+        if (verboseScrollLogs) { // nanoMuse: silent on the scroll path unless debugging
+            AppLogger.debug(
+                "ScrollSrc",
+                "scrollToItem src=$source idx=$idx off=$off canBwd=${listState.canScrollBackward} firstIdx=${listState.firstVisibleItemIndex} firstOff=${listState.firstVisibleItemScrollOffset} inProgress=${listState.isScrollInProgress}",
+            )
+        }
         // nanoMuse: contentPadding clears the measured footer. Offset zero
         // pins the latest row above it; another overlay offset would count it twice.
         runCatching { listState.scrollToItem(idx, off) }
         Unit
     }
     val tracedScrollBy: suspend (source: String, delta: Float) -> Unit = { source, delta ->
-        AppLogger.debug(
-            "ScrollSrc",
-            "scrollBy src=$source delta=$delta canBwd=${listState.canScrollBackward} firstIdx=${listState.firstVisibleItemIndex} firstOff=${listState.firstVisibleItemScrollOffset}",
-        )
+        if (verboseScrollLogs) { // nanoMuse: silent on the scroll path unless debugging
+            AppLogger.debug(
+                "ScrollSrc",
+                "scrollBy src=$source delta=$delta canBwd=${listState.canScrollBackward} firstIdx=${listState.firstVisibleItemIndex} firstOff=${listState.firstVisibleItemScrollOffset}",
+            )
+        }
         runCatching { listState.scrollBy(delta) }
         Unit
     }
-    // T-android-jank-profile: gate verbose scroll telemetry behind a constant
-    // so every snapshotFlow / derivedStateOf body in this file can cheaply
-    // skip the AppLogger.debug call (which builds a long format string and
-    // writes a daily log file). Flip locally when debugging scroll behavior.
-    val verboseScrollLogs = false
 
     // ─── T120: scroll-follow rewrite (supersedes T66 / T92 / T99 / T100 / T101 / T112) ───
     //
@@ -1360,68 +1366,21 @@ fun ChatScreen(
     // appearing too often. 32 dp is roughly half the floating tool-bar height, so the
     // visual definition of "at bottom" lines up with what the user sees.
     val nearBottomThresholdPx = with(LocalDensity.current) { 32.dp.toPx() }
-    // T138 phase 2 v3: ground-truth bottom test via layoutInfo. If
-    // LazyList currently renders the visual-bottom item (data-index 0
-    // under reverseLayout) and its bottom edge sits within `threshold`
-    // px of the viewport bottom, the user is visually at the bottom.
-    // `firstVisibleItemIndex` is unreliable here: when a single message
-    // emission expands into N tool / text flat items, firstVisible
-    // drifts by N in one frame (logcat showed jumps of 5+ on a
-    // multi-tool turn). Anchor on the rendered set instead.
+    // nanoMuse: T138 phase 2 v3 / T173: under reverseLayout, "at bottom" means the first
+    // visible row is index 0 and its scroll offset is within the threshold. A
+    // taller-than-viewport bottom item makes a geometric gap test stay true
+    // while the user has scrolled up, so it is deliberately not used here.
+    // Anchor on firstVisibleItem(Index|ScrollOffset) alone: during a fresh
+    // measure visibleItemsInfo can transiently be empty, while these fields
+    // still hold the user's position ([T-android-scroll-isnearbottom-bug]).
     val isNearBottom = remember(listState, nearBottomThresholdPx) {
         derivedStateOf {
-            val info = listState.layoutInfo
-            val bottomItem = info.visibleItemsInfo.firstOrNull { it.index == 0 }
-            val viewportEnd = info.viewportEndOffset
-            val itemBottom = bottomItem?.let { it.offset + it.size } ?: Int.MIN_VALUE
-            val gap = viewportEnd - itemBottom
-            // T173: when the bottom row is taller than the viewport (e.g. one
-            // big assistant message with code blocks), `gap` is permanently
-            // hugely negative even when the user is anchored at the bottom —
-            // because reverseLayout pins index 0's *bottom* to the viewport
-            // bottom, but the item's geometric bottom is below the viewport
-            // (it extends downward off-screen in layoutInfo terms). The
-            // earlier `gap < threshold` test happened to be true in that
-            // case, but it ALSO stayed true as the user scrolled up by
-            // thousands of px — settle-after-interaction then snapped them
-            // right back. Use the LazyListState anchor instead: under
-            // reverseLayout, "at bottom" ⇔ index 0 is the first item AND
-            // its scroll offset is within `threshold` px. Any drag upward
-            // grows firstVisibleItemScrollOffset past threshold instantly,
-            // so the user's intent flips into userScrolledAway.
             val firstIdx = listState.firstVisibleItemIndex
             val firstOff = listState.firstVisibleItemScrollOffset
-            // [T-android-scroll-isnearbottom-bug] Anchor authority lives on
-            // listState.firstVisibleItem(Index|ScrollOffset). Previous form
-            // required `bottomItem != null` too, but during a fresh measure
-            // pass visibleItemsInfo can transiently be empty even when the
-            // user IS at the bottom (firstIdx=0 / firstOff=0). The empty
-            // window read as "not at bottom" and propagated to:
-            //   - reserve-change SKIP at the bottom (recovery yank lost)
-            //   - scroll-to-bottom FAB shown on a session that's actually
-            //     bottom-anchored
-            //   - trailing-row pin gated on isNearBottom failing
-            // See /tmp/fix_scroll_diagnosis.md. Anchor on firstIdx/firstOff
-            // alone — they survive the measure window.
-            val result = firstIdx == 0 && firstOff <= nearBottomThresholdPx.toInt()
-            // T-android-jank-profile: was logging on every scroll frame (this
-            // is a derivedStateOf body — it re-runs when any of
-            // listState.layoutInfo / firstVisibleItemIndex /
-            // firstVisibleItemScrollOffset / canScrollForward / etc. change,
-            // i.e. ~60 times/second during a scroll fling). String-building
-            // + file write per frame measurably contributed to scroll jank.
-            // Gate behind a debug toggle so the log path stays available for
-            // future scroll-debugging sessions but doesn't ship by default.
-            if (false) {
-                AppLogger.debug(
-                    tagScroll,
-                    "isNearBottom: bottomVisible=${bottomItem != null} itemBottom=$itemBottom viewportEnd=$viewportEnd gap=$gap threshold=${nearBottomThresholdPx.toInt()} firstVisible=$firstIdx firstOffset=$firstOff canScrollForward=${listState.canScrollForward} canScrollBackward=${listState.canScrollBackward} totalItems=${info.totalItemsCount} visibleItems=${info.visibleItemsInfo.size} isScrollInProgress=${listState.isScrollInProgress} → $result",
-                )
-            }
-            result
+            firstIdx == 0 && firstOff <= nearBottomThresholdPx.toInt()
         }
     }
-    // T170: derived "does content actually overflow the viewport?". Mirrors
+    // nanoMuse: T170: derived "does content actually overflow the viewport?". Mirrors
     // iOS where `maxOffset > 0` naturally hides the FAB on short sessions.
     // Without this, an IME-driven synthetic drag-stop on a short chat could
     // pin the FAB on screen until the keyboard closed.
@@ -1432,16 +1391,7 @@ fun ChatScreen(
             val canScroll = listState.canScrollForward || listState.canScrollBackward
             val moreItemsThanVisible = info.totalItemsCount > info.visibleItemsInfo.size
             val visibleSum = info.visibleItemsInfo.sumOf { it.size }
-            val sumExceedsViewport = visibleSum > viewportSize
-            val result = canScroll || moreItemsThanVisible || sumExceedsViewport
-            // T-android-jank-profile: gate per-frame derivedStateOf logs.
-            if (false) {
-                AppLogger.debug(
-                    tagScroll,
-                    "contentOverflows: canScroll=$canScroll moreItems=$moreItemsThanVisible sumExceeds=$sumExceedsViewport visibleSum=$visibleSum viewport=$viewportSize total=${info.totalItemsCount} visible=${info.visibleItemsInfo.size} → $result",
-                )
-            }
-            result
+            canScroll || moreItemsThanVisible || visibleSum > viewportSize
         }
     }
 
@@ -1471,7 +1421,11 @@ fun ChatScreen(
     // contribute zero — that's a strict lower bound, so we can only
     // under-show the button, never flash it near an end.
     val itemSizeByIndex = remember(listState) { mutableStateMapOf<Int, Int>() }
-    LaunchedEffect(listState) {
+    // nanoMuse: observe the viewport for this cache only while a turn streams.
+    LaunchedEffect(listState, isStreaming) {
+        // nanoMuse: only the streaming glide reads this cache, so keep the
+        // per-frame layoutInfo observer off the idle reading path.
+        if (!isStreaming) return@LaunchedEffect
         snapshotFlow { listState.layoutInfo.visibleItemsInfo }
             .collect { vis ->
                 for (it in vis) {
@@ -1776,16 +1730,9 @@ fun ChatScreen(
         tracedScrollToItem("FAB-UP/turn-walk-top", landIndex, topOffset)
     }
 
-    // [T-android-scroll-fab-reversed] TEMP diagnostic — capture BOTH FABs'
-    // gates so we can verify the matrix (bottom=none, middle=both, top=down
-    // only) and why the down-FAB is missing at the top. Remove after fix.
-    LaunchedEffect(listState) {
-        snapshotFlow {
-            val up = !isNearBottom.value && messages.isNotEmpty()
-            val down = userScrolledAway && contentOverflows.value && messages.isNotEmpty()
-            "FABs up=$up down=$down | nearBottom=${isNearBottom.value} lastJumped=${lastJumpedUserId?.take(8)} scrolledAway=$userScrolledAway overflow=${contentOverflows.value} canFwd=${listState.canScrollForward} canBwd=${listState.canScrollBackward}"
-        }.collect { AppLogger.debug("ScrollFAB2", it) }
-    }
+    // nanoMuse: FAB visibility is read directly by the gates below. The old
+    // T-android-scroll-fab-reversed debug collector is gone: it logged every
+    // scroll frame through AppLogger on both phones.
 
     // T-drag-send-queue: shared send-or-enqueue handler used by BOTH the
     // send-button tap and the swipe-up-to-send drag. Routes through
@@ -2618,6 +2565,10 @@ fun ChatScreen(
                                 scale = nmScale,
                                 onAvatarClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
                                 runEnd = nmMoodState.runEnd,
+                                // nanoMuse: hidden retained tabs stop every SVG tick; scrolling and
+                                // IME transitions stop only the idle redraw.
+                                avatarVisible = nmConversationVisible,
+                                deferAvatarIdleMotion = nmMotion.value || !nmConversationVisible,
                             )
                             // nanoMuse: no model rows under the name unless the Setting asks for them.
                             if (!nmHideModelRows && (nmHome != null || nmStatusLine == null))
@@ -3277,6 +3228,9 @@ fun ChatScreen(
                 // header itself is a scrim over the scrolling list.
                 .padding(bottom = padding.calculateBottomPadding())
                 .imePadding()
+                // nanoMuse: vote for the display's high refresh rate while transcript
+                // motion or the IME transition is active.
+                .then(io.github.nanomuse.ui.chat.meraChatFrameRate(nmMotion))
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
         // nanoMuse: merge live steps once so the footer and its reserve agree
@@ -3845,6 +3799,10 @@ fun ChatScreen(
                 // tells us whether the bottleneck is row-list build,
                 // initial list measure, or per-row composition.
                 val perfFirstLayoutFired = remember(sessionId) { java.util.concurrent.atomic.AtomicBoolean(false) }
+                // nanoMuse: keep the reversed view across recompositions; only a
+                // new flattened list needs a new wrapper.
+                val reversedFlatItems = remember(flatItems) { flatItems.asReversed() }
+                val newestFlatItem = flatItems.lastOrNull()
                 Box {
                 AlwaysStretchOverscrollBox { sharedEffect ->
                 LazyColumn(
@@ -4026,7 +3984,7 @@ fun ChatScreen(
                         }
                     }
                     items(
-                        items = flatItems.asReversed(),
+                        items = reversedFlatItems, // nanoMuse: reuse the remembered reverse view
                         key = { it.key },
                         contentType = { it.contentType },
                     ) { item ->
@@ -4036,7 +3994,7 @@ fun ChatScreen(
                         // onPlaced is the moment the user actually sees
                         // content. SideEffect fires on first composition
                         // (before measure); onPlaced fires after layout.
-                        if (item == flatItems.lastOrNull()) {
+                        if (item === newestFlatItem) { // nanoMuse: identity, not a list scan
                             androidx.compose.runtime.SideEffect {
                                 com.openminis.app.diagnostics.PerfLongCtx.step(
                                     sessionId,
@@ -4088,7 +4046,7 @@ fun ChatScreen(
                                 }
                             }
                         }
-                        val isNewestItem = item == flatItems.lastOrNull()
+                        val isNewestItem = item === newestFlatItem // nanoMuse: identity, not a list scan
                         Box(
                             modifier = Modifier
                                 .alpha(rowAlpha)
@@ -4663,9 +4621,15 @@ fun ChatScreen(
                 // older messages. Live browser controls hide it immediately, even
                 // if a scroll animation or the alpha tween is still in progress.
                 val nmEdgeFade = nmChatBackground
-                val nmScrolledUp = listState.firstVisibleItemIndex > 0 ||
-                    listState.firstVisibleItemScrollOffset > 0
-                val nmBottomFadeAlpha by animateFloatAsState(
+                // nanoMuse: only crossing the top edge should invalidate composition,
+                // not every scroll offset changed by a fling.
+                val nmScrolledUp by remember(listState) {
+                    derivedStateOf {
+                        listState.firstVisibleItemIndex > 0 ||
+                            listState.firstVisibleItemScrollOffset > 0
+                    }
+                }
+                val nmBottomFadeAlpha = animateFloatAsState(
                     targetValue = if (nmScrolledUp && !nmComposerFadeSuppressed) 1f else 0f,
                     animationSpec = tween(250),
                     label = "nmBottomFade",
@@ -4677,7 +4641,7 @@ fun ChatScreen(
                     // away before the navigation glass, without square edges.
                     io.github.nanomuse.ui.chat.NmComposerVignette(
                         color = nmEdgeFade,
-                        opacity = nmBottomFadeAlpha,
+                        opacity = { nmBottomFadeAlpha.value },
                         spread = nmFadeHeight,
                         cornerRadius = nmComposerCorner,
                         horizontalInset = nmComposerHorizontalInset,

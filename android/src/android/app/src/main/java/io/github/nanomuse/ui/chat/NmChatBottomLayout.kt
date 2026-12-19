@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
@@ -17,6 +19,26 @@ import androidx.compose.ui.unit.dp
 internal val NM_CHAT_COMPOSER_BOTTOM_GAP = 8.dp
 
 private enum class BottomSlot { Footer, Content }
+
+/**
+ * Keeps a subcomposed slot's content lambda identical while [key] stays the same.
+ * SubcomposeLayout treats a new lambda instance as changed content and recomposes that
+ * slot on the next measure. During an IME animation every frame remeasures this layout,
+ * but only a changed footer height needs a new content lambda.
+ */
+internal class NmBottomSlotCache<K : Any, T : Any> {
+    private var cachedKey: K? = null
+    private var cachedSlot: T? = null
+
+    fun getOrPut(key: K, create: () -> T): T {
+        val current = cachedSlot
+        if (current != null && cachedKey == key) return current
+        val created = create()
+        cachedKey = key
+        cachedSlot = created
+        return created
+    }
+}
 
 /**
  * Overlays a footer above [bottomInset] without shortening the scrolling blur source.
@@ -31,13 +53,25 @@ fun NmChatBottomLayout(
     content: @Composable BoxScope.(bottomChromeHeight: Dp) -> Unit,
     bottomContent: @Composable ColumnScope.() -> Unit,
 ) {
+    // IME insets animate by remeasuring the pane every frame. Keep the slot lambdas
+    // stable across those remeasures; new content is still read through the state.
+    val currentContent = rememberUpdatedState(content)
+    val currentBottomContent = rememberUpdatedState(bottomContent)
+    val footerSlot: @Composable () -> Unit = remember {
+        val slot: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth()) {
+                currentBottomContent.value()
+            }
+        }
+        slot
+    }
+    val bodySlotCache = remember { NmBottomSlotCache<Dp, @Composable () -> Unit>() }
+
     SubcomposeLayout(modifier) { constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val inset = bottomInset.roundToPx().coerceIn(0, height)
-        val footer = subcompose(BottomSlot.Footer) {
-            Column(Modifier.fillMaxWidth(), content = bottomContent)
-        }.single().measure(
+        val footer = subcompose(BottomSlot.Footer, footerSlot).single().measure(
             Constraints(
                 minWidth = width,
                 maxWidth = width,
@@ -46,9 +80,15 @@ fun NmChatBottomLayout(
         )
         val bottomChromeHeight = footer.height + inset
         val bottomChromeHeightDp = bottomChromeHeight.toDp()
-        val body = subcompose(BottomSlot.Content) {
-            Box(Modifier.fillMaxSize()) { content(bottomChromeHeightDp) }
-        }.single().measure(Constraints.fixed(width, height))
+        val bodySlot = bodySlotCache.getOrPut(bottomChromeHeightDp) {
+            val slot: @Composable () -> Unit = {
+                Box(Modifier.fillMaxSize()) {
+                    currentContent.value(bottomChromeHeightDp)
+                }
+            }
+            slot
+        }
+        val body = subcompose(BottomSlot.Content, bodySlot).single().measure(Constraints.fixed(width, height))
 
         layout(width, height) {
             body.placeRelative(0, 0)
