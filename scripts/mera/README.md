@@ -211,12 +211,12 @@ Review the complete upstream delta, including build scripts, submodules and work
 
 ## Android care acceptance
 
-This is the manual acceptance checklist for the `.5` Android care loop. It is
-not a record of a completed run. A checked item needs an observation on a real
-phone with the build recorded below; a host, emulator or compiled test result
-does not check an item off by itself. Emulator results also cannot cover the
-phone's EGL and WebView rendering, touch delivery, system Toasts, navigation
-gestures, clock broadcasts or storage durability.
+This is the manual acceptance checklist for the `.6` Android care loop and
+working-drink sip. It is not a record of a completed run. A checked item needs
+an observation on a real phone with the build recorded below; a host, emulator
+or compiled test result does not check an item off by itself. Emulator results
+also cannot cover the phone's EGL and WebView rendering, touch delivery, system
+Toasts, navigation gestures, clock broadcasts or storage durability.
 
 Use a spare phone or a separate Android user that has no earlier care state.
 There is no care-only reset; start each clean walkthrough on a test device or
@@ -233,10 +233,11 @@ Record for each run:
 
 Set up in this order:
 
-1. Install the `.5` build over `.4` on a test device that already has a chat,
-   a custom assistant name and settings. Check that all of them and the
-   sign-in survive. The new care state starts at 0 coins, Normal mood, no
-   today's drink and empty stock.
+1. Install the `.6` build over `.5` on a test device that already has a chat,
+   a custom assistant name, settings, sign-in and saved care state. Check that
+   they all survive, including coins, stock, today's drink, mood, the petting
+   task and today's shop limit, and that Settings > Version shows
+   1.0.11-mera.6 (64). The today's drink stays outside the avatar circle.
 2. For the controlled walkthrough, use a separate test device or Android user
    with no earlier care state. Complete onboarding there and use an account
    allowed to make model requests. Record that this setup differs from the
@@ -245,10 +246,10 @@ Set up in this order:
    day. For each later day, force-stop the app, move the clock to noon on the
    next date and launch again unless an item says to keep the page open.
    Changing the clock affects other apps. Restore automatic time afterward.
-4. Care actions need no network. The working-cup checks need an agent run, so
-   restore network for those and turn it off again afterward.
+4. Care actions need no network. The working-drink sip checks need an agent
+   run, so restore network for those and turn it off again afterward.
 5. Use English first so the quoted lines below match. Repeat A1, A2, B1, B2,
-   C2, C3, C5 and E3 in Simplified Chinese and in one long-label locale.
+   C2, C3, C5, E3 and F1 in Simplified Chinese and in one long-label locale.
 
 ### A. Entry, return and header
 
@@ -275,14 +276,18 @@ Set up in this order:
 - [ ] **A6 Header tap behavior.** While the agent works, tapping the header
   capsule still does not open the pet page. After the run finishes, the
   existing completion tap still behaves as described in
-  [docs/android.md](../../docs/android.md). The new cup and care controls must
-  not add another click target over the avatar.
+  [docs/android.md](../../docs/android.md). The room the header now leaves for
+  the resting cup and the sip adds no click target: tapping the cup, the moving
+  laptop or the transparent space beside the circle neither opens the pet page
+  nor blocks the title buttons. The cup and care controls do not add another
+  click target over the avatar.
 - [ ] **A7 Today's drink in both headers.** A served drink appears outside the
   avatar circle in the Chat header and in the shared header on Ideas and
   Goals. They are separate header implementations; one showing the drink does
   not prove the other. With no drink served for the current local day, neither
   header shows one, including after a purchase that only added a cup to
-  *Items* > *Food*.
+  *Items* > *Food*. During work, the sequence in F1 must appear in both
+  headers, not only the Chat header.
 
 ### B. Layering, touch and panels
 
@@ -401,15 +406,17 @@ mismatch and stop the sequence.
   today's drink is empty and the petting task is 0/1. Pet (coins 14), then serve one
   matcha latte from Food. One matcha latte remains, Today’s drink shows the
   matcha latte, mood is Happy and coins are 14. The
-  header shows the matcha latte. Start a working run and keep it running for
-  at least one full cup animation cycle. While working, the avatar
-  occasionally raises a cup matching the matcha latte and shows the short line
-  *A little break~*; this can take more than one run if the run ends first. Observe the
-  header while the run is active, then let it finish. Food still has one
+  header shows the matcha latte. Start a working run and watch at normal speed
+  for one complete sip as detailed in F1: the original paws push the laptop
+  aside, take the matching cup to her mouth, drink with the short line
+  *A little break~*, set it down and pull the laptop back before typing again.
+  The first sip can take more than one run to appear. Observe the header while
+  the run is active, then let it finish. Food still has one
   matcha latte, Today’s drink is still the matcha latte and coins are still
-  14. The care mood is still Happy until midnight. At rest the working cup
-  and bubble do not remain; the today's drink label still does. Neither the
-  cup nor the bubble may consume the remaining stock or add coins.
+  14. The care mood is still Happy until midnight. At rest the sip animation
+  and bubble do not remain; the cup sits outside the circle and the today's
+  drink label still does. Neither the cup nor the bubble may consume the
+  remaining stock or add coins.
 - [ ] **C10 Enough for a second drink type.** Force-stop, set the next local
   date at noon and launch. Coins are 14, one matcha latte remains, Today’s
   drink is empty, mood is Normal and the petting task is 0/1. Pet (coins 24) and buy
@@ -446,7 +453,7 @@ mismatch and stop the sequence.
   when today's drink has not been picked and at least one cup is available,
   buy a drink and serve it. Both complete, coins and stock change exactly as
   in C3 and C5, the header updates, and no action waits for a network error.
-  Restore network for the working-cup checks.
+  Restore network for the working-drink sip checks.
 - [ ] **D2 Live midnight.** From a day with a completed pet task, a used shop
   purchase, a served drink, Happy mood and at least one leftover cup, leave
   the pet page open and set the phone clock to 23:58 on that same date. Do not
@@ -524,6 +531,51 @@ mismatch and stop the sequence.
   The overlay does not cover the page's own buttons or change the native
   timing panel's rotation, pause or resume behavior.
 
+### F. Working-drink sip
+
+These checks need a served today's drink, a visible header and an active agent
+run. The cup is decorative: none of these steps may change coins, stock,
+today's drink, mood or the petting task.
+
+- [ ] **F1 Original paws, full sequence.** With today's drink served and no
+  sip running, start a working run in the Chat header and watch at normal
+  speed. Within about 5 to 12 seconds (or on a later run if this one ends
+  first) she stops typing and the same two front paws push the laptop visibly
+  aside, leaving it on screen. She reaches for the matching cup at rest outside
+  the avatar circle, brings it closer, raises it to her mouth, drinks while the
+  short line *A little break~* is shown, lowers and sets the cup back outside
+  the circle, returns both paws to the laptop, pulls the laptop back and
+  resumes typing. Check the whole sequence frame by frame or in a recording,
+  not from a still or the idle page: only the original two front paws ever
+  appear. A second pair, an extra hand, the old grip-paw overlay or resting
+  front paws while she works all fail. Repeat on a later working run in the
+  shared header used by Ideas and Goals (A7).
+- [ ] **F2 Interruptions stop the sip cleanly.** On separate runs with a served
+  drink, interrupt at different points: while she pushes the laptop, reaches
+  for or holds the cup, drinks, and pulls the laptop back. End the run normally,
+  stop or cancel it, send the app to the background and resume it, and hide the
+  header by switching to another tab or page and then return. In every case the
+  sequence stops, the avatar shows the normal pose for the state it is in, and
+  no partial push, detached paw, held cup or stray laptop stays on screen. The
+  cup remains outside the circle while the drink is still today's. Returning to
+  work shows normal typing and a later run can sip again. If a particular
+  moment cannot be hit, record that instead of marking it passed.
+- [ ] **F3 No drink, no lift, and the intervals.** With no today's drink,
+  including when cups are only in stock in Food or Items, start several working
+  runs and watch them: only ordinary typing appears, with no laptop push, cup
+  raise, extra paw or *A little break~* bubble. If the local date changes while
+  the app is open and work continues, today's drink clears, the cup disappears
+  and any running sip stops. In a working run long enough for more than one
+  sip, later sips come about 40 to 90 seconds after the previous one; if the
+  run cannot stay active that long, record the interval as not observed.
+- [ ] **F4 Narrow headers and neighbouring controls.** On a compact phone and,
+  if available, the wide two-pane chat of A3, serve a drink and check both the
+  resting cup and a complete sip. The face, name, work or completion line,
+  *Character settings* and the title or tab buttons stay clear and keep their
+  normal taps. The cup stays outside the circle, and the laptop, paws and cup
+  are not clipped at the header edges. Tapping the cup, the laptop or the space
+  beside the circle behaves as in A6. Repeat E4 with a long custom name.
+
 ### Host and instrumented coverage
 
 Run the care state tests from the repository root:
@@ -541,6 +593,17 @@ storage, and never read or write the real care file. CI compiles the
 instrumented tests, but compilation is not a test pass. Run them on an
 emulator or device separately; each test rebuilds its own in-memory state.
 
+The avatar checks run without a phone:
+
+```sh
+node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs
+```
+
+They cover the avatar frame gate and the sip scene with a fake frame clock.
+The host JVM tests cover the sip's working and cancel conditions. These checks
+do not show the scene on Android WebView or prove that taps and frames reach
+the phone's screen, so F1 to F4 still need the device run.
+
 Neither the JVM nor Compose tests replace the items above. In particular, they
 cannot prove native/WebView compositing, real tap delivery through the scrim,
 system navigation and insets, Toast delivery, the phone's actual midnight and
@@ -549,8 +612,8 @@ the final screen rendering.
 
 ### Independent review notes
 
-These are static review notes from the `.4` pet page and the `.5` care
-interfaces, not device findings.
+These are static review notes from the `.4` pet page, the `.5` care
+interfaces and the `.6` working sip, not device findings.
 
 - Pet entry has three production call sites: the Chat tab in
   `NanoMuseHome.kt`, the shared tab header in the same file, and the wide
@@ -562,10 +625,17 @@ interfaces, not device findings.
   it; a new chat surface that forgets it would silently turn the face into a
   profile entry. A1 to A3 cover the current call sites only.
 - The main screen has two different header implementations for the Chat tab
-  and the other tabs. A change that shows today's drink or the working cup in
-  one is not evidence for the other. A7 and C5/C9/C11 check both, and the
-  working cup needs a separate lifecycle check because it is driven by agent
+  and the other tabs. A change that shows today's drink or the working sip in
+  one is not evidence for the other. A7, C9, C11 and F1 check both, and the
+  working sip needs a separate lifecycle check because it is driven by agent
   state, not by the care purchase.
+- The `.6` sip reuses Mera's original SVG typing paws in the working scene; it
+  must not draw a grip-paw or second paw layer. A still with the cup at her
+  mouth can look right while a duplicate hand appears for one frame, so F1
+  asks for the whole sequence. The space the header leaves for the cup is
+  transparent outside the round avatar; only the circle is a tap target and
+  the cup, laptop and extra width must not block neighbouring title buttons.
+  That is A6 and F4.
 - The care root is expected to draw over the stage without taking pointer
   input outside its controls. A full-size clickable or pointer modifier on an
   ancestor would pass visual checks and fail B1/B2. The scrim is the deliberate

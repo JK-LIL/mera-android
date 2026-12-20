@@ -59,11 +59,19 @@ is described in [MERALAB.md](../MERALAB.md).
   mood returns to normal, while coins and remaining stock stay. The care
   state, including coins and stock, is kept on this phone.
 - **Header drink.** After a drink is served, the main-screen header shows today's
-  drink outside Mera's avatar circle. While she works, the avatar occasionally
-  raises a matching cup with the short bubble *A little break~*; the animation
-  follows her working state and stops when the work ends or the avatar is no
-  longer visible. The cup is decorative and does not use stock or change
-  coins, today's drink or mood.
+  drink outside Mera's avatar circle. The header leaves room outside the circle
+  for the resting cup and the sip, while the circle and its tap target stay the
+  same size. While she works, she occasionally takes a sip with the matching
+  cup using only her original two typing paws: she stops typing, pushes the
+  laptop visibly aside, reaches for the cup, brings it to her mouth, drinks,
+  sets it down, pulls the laptop back and resumes typing. No second pair of
+  paws or extra hands appear at any point, and the laptop stays visible while
+  it is pushed aside. The short bubble *A little break~* accompanies the sip.
+  The animation follows her working state: when the run ends, pauses or stops,
+  or the avatar or served drink is no longer available, it stops and the avatar
+  returns to its normal pose for that state instead of holding a partial
+  gesture. The cup is decorative and does not use stock or change coins,
+  today's drink or mood.
 - **Performance details.** Tap *Character settings* for the character profile.
   Hold the same button to show or hide the native timing panel. Compare the display
   rate reported by Android with the TextureView update rate and the renderer
@@ -105,14 +113,16 @@ is described in [MERALAB.md](../MERALAB.md).
   step is skipped; an existing name in `SOUL.md` and the chat history stay
   unchanged. A name can still be changed later.
 - **Checks.** The host JVM checks cover the chat-motion gate, the shared window
-  refresh lease, the capsule timer, the bottom-layout slot cache and the native
-  frame scheduler. `node --test scripts/mera/avatar-frame-gate.test.mjs` covers
-  the avatar frame gate; desktop Chromium sampling of the packaged page confirms
-  that parked idle frames stop their SVG callbacks and mutations with identical
-  frozen pixels. Those checks do not measure Android WebView, keyboard-open
-  time, dropped frames or presented frames. The native C++ and offscreen EGL
-  suites are in [MERALAB.md](../MERALAB.md); use the device frame timeline for
-  scroll and keyboard separately.
+  refresh lease, the capsule timer, the bottom-layout slot cache, the native
+  frame scheduler and the header drink's working and cancel conditions.
+  `node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs`
+  covers the avatar frame gate and the header sip animation; desktop Chromium
+  sampling of the packaged page confirms that parked idle frames stop their
+  SVG callbacks and mutations with identical frozen pixels. Those checks do
+  not measure Android WebView, keyboard-open time, dropped frames or presented
+  frames. The native C++ and offscreen EGL suites are in
+  [MERALAB.md](../MERALAB.md); use the device frame timeline for scroll and
+  keyboard separately.
 
 The rest of this page is the Android documentation shared with nanoMuse; where it
 names the nanoMuse application id, the `nanomuse://` scheme or the rebranding
