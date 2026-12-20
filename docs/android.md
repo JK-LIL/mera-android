@@ -63,12 +63,12 @@ is described in [MERALAB.md](../MERALAB.md).
   the face and title controls; the circle does not clip the cup. The header
   leaves room around the avatar for the resting cup and the sip, while the
   circle and its tap target stay the same size. While she works, she
-  occasionally takes a sip with the matching cup using only her original two
-  typing paws: she stops typing, pushes the laptop visibly aside, reaches for
-  the cup, brings it inside the circle, raises it to her mouth, drinks, sets it
-  back across the lower-right rim, pulls the laptop back and resumes typing. No
-  second pair of paws or extra hands appear at any point, and the laptop stays
-  visible while it is pushed aside. The short bubble *A little break~*
+  occasionally takes a sip with the matching cup using only the same two paws
+  she types with: she stops typing, pushes the laptop visibly aside, reaches
+  for the cup, brings it inside the circle, raises it to her mouth, drinks,
+  sets it back across the lower-right rim, pulls the laptop back and resumes
+  typing. No second pair of paws or extra hands appear at any point, and the
+  laptop stays visible while it is pushed aside. The short bubble *A little break~*
   accompanies the sip. The animation follows her working state: when the run
   ends, pauses or stops, or the avatar or served drink is no longer available,
   it stops and the avatar returns to its normal pose for that state instead of
@@ -89,9 +89,12 @@ is described in [MERALAB.md](../MERALAB.md).
   can fall back to SVG.
 - **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) keeps its
   own SVG renderer and shows the typing paws and the lit laptop screen while the
-  agent streams. The resting paws are hidden in that pose and return when work
-  ends or the state becomes happy, shy or idle. Both wrists stay clear of the
-  screen through the typing cycle.
+  agent streams. The two typing paws have rounded toes and soft, pearl-white
+  fur at the wrists, and the same paws reach for the cup during the sip. Her
+  hind paws stay hidden while she works. The resting paws keep their original
+  art; they are hidden in that pose and return when work ends or the state
+  becomes happy, shy or idle. The full-screen pet is unchanged. Both wrists stay
+  clear of the screen through the typing cycle.
 - **Chat character.** The chat system prompt adds Mera's baseline after the name,
   style and personality from `SOUL.md`: a pearl-white, violet-eyed, fox-eared
   female virtual pet companion who types on a small computer, is earnest and
@@ -118,11 +121,12 @@ is described in [MERALAB.md](../MERALAB.md).
   refresh lease, the capsule timer, the bottom-layout slot cache, the native
   frame scheduler and the header drink's working and cancel conditions.
   `node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs`
-  covers the avatar frame gate and the header sip animation; desktop Chromium
-  sampling of the packaged page confirms that parked idle frames stop their
-  SVG callbacks and mutations with identical frozen pixels. Those checks do
-  not measure Android WebView, keyboard-open time, dropped frames or presented
-  frames. The native C++ and offscreen EGL suites are in
+  covers the avatar frame gate, the header sip animation and the working
+  avatar's typing-paw art, including the sip's reuse of the same two paws;
+  desktop Chromium sampling of the packaged page confirms that parked idle
+  frames stop their SVG callbacks and mutations with identical frozen pixels.
+  Those checks do not measure Android WebView, keyboard-open time, dropped
+  frames or presented frames. The native C++ and offscreen EGL suites are in
   [MERALAB.md](../MERALAB.md); use the device frame timeline for scroll and
   keyboard separately.
 
