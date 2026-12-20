@@ -59,19 +59,21 @@ is described in [MERALAB.md](../MERALAB.md).
   mood returns to normal, while coins and remaining stock stay. The care
   state, including coins and stock, is kept on this phone.
 - **Header drink.** After a drink is served, the main-screen header shows today's
-  drink outside Mera's avatar circle. The header leaves room outside the circle
-  for the resting cup and the sip, while the circle and its tap target stay the
-  same size. While she works, she occasionally takes a sip with the matching
-  cup using only her original two typing paws: she stops typing, pushes the
-  laptop visibly aside, reaches for the cup, brings it to her mouth, drinks,
-  sets it down, pulls the laptop back and resumes typing. No second pair of
-  paws or extra hands appear at any point, and the laptop stays visible while
-  it is pushed aside. The short bubble *A little break~* accompanies the sip.
-  The animation follows her working state: when the run ends, pauses or stops,
-  or the avatar or served drink is no longer available, it stops and the avatar
-  returns to its normal pose for that state instead of holding a partial
-  gesture. The cup is decorative and does not use stock or change coins,
-  today's drink or mood.
+  drink at rest across the lower-right rim of Mera's avatar circle, clear of
+  the face and title controls; the circle does not clip the cup. The header
+  leaves room around the avatar for the resting cup and the sip, while the
+  circle and its tap target stay the same size. While she works, she
+  occasionally takes a sip with the matching cup using only her original two
+  typing paws: she stops typing, pushes the laptop visibly aside, reaches for
+  the cup, brings it inside the circle, raises it to her mouth, drinks, sets it
+  back across the lower-right rim, pulls the laptop back and resumes typing. No
+  second pair of paws or extra hands appear at any point, and the laptop stays
+  visible while it is pushed aside. The short bubble *A little break~*
+  accompanies the sip. The animation follows her working state: when the run
+  ends, pauses or stops, or the avatar or served drink is no longer available,
+  it stops and the avatar returns to its normal pose for that state instead of
+  holding a partial gesture. The cup is decorative and does not use stock or
+  change coins, today's drink or mood.
 - **Performance details.** Tap *Character settings* for the character profile.
   Hold the same button to show or hide the native timing panel. Compare the display
   rate reported by Android with the TextureView update rate and the renderer

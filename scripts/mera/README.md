@@ -237,7 +237,8 @@ Set up in this order:
    a custom assistant name, settings, sign-in and saved care state. Check that
    they all survive, including coins, stock, today's drink, mood, the petting
    task and today's shop limit, and that Settings > Version shows
-   1.0.11-mera.6 (64). The today's drink stays outside the avatar circle.
+   1.0.11-mera.6 (64). A served drink still rests across the lower-right rim
+   of the avatar circle, clear of the face and title controls.
 2. For the controlled walkthrough, use a separate test device or Android user
    with no earlier care state. Complete onboarding there and use an account
    allowed to make model requests. Record that this setup differs from the
@@ -278,14 +279,15 @@ Set up in this order:
   existing completion tap still behaves as described in
   [docs/android.md](../../docs/android.md). The room the header now leaves for
   the resting cup and the sip adds no click target: tapping the cup, the moving
-  laptop or the transparent space beside the circle neither opens the pet page
+  laptop or the transparent space around the circle neither opens the pet page
   nor blocks the title buttons. The cup and care controls do not add another
   click target over the avatar.
-- [ ] **A7 Today's drink in both headers.** A served drink appears outside the
-  avatar circle in the Chat header and in the shared header on Ideas and
-  Goals. They are separate header implementations; one showing the drink does
-  not prove the other. With no drink served for the current local day, neither
-  header shows one, including after a purchase that only added a cup to
+- [ ] **A7 Today's drink in both headers.** A served drink rests across the
+  lower-right rim of the avatar circle in the Chat header and in the shared
+  header on Ideas and Goals. They are separate header implementations; one
+  showing the drink does not prove the other. With no drink served for the
+  current local day, neither header shows one, including after a purchase that
+  only added a cup to
   *Items* > *Food*. During work, the sequence in F1 must appear in both
   headers, not only the Chat header.
 
@@ -377,7 +379,8 @@ mismatch and stop the sequence.
   look in the shop.* The Today’s drink shortcut shows the orange juice as
   served, with *She loves it. Today’s mood is Happy.* and *A little break~*,
   and offers no serve button. Return to the main screen: both the Chat header
-  and a tab header show the orange juice outside the avatar circle.
+  and a tab header show the orange juice at rest across the lower-right rim of
+  the avatar circle.
 - [ ] **C6 Restart after serving.** Force-stop and relaunch on the same local
   day. The page shows 4 coins, the orange juice as today's drink, Happy, the
   petting task done and no stock. The header still shows the orange juice. The
@@ -414,9 +417,9 @@ mismatch and stop the sequence.
   the run is active, then let it finish. Food still has one
   matcha latte, Today’s drink is still the matcha latte and coins are still
   14. The care mood is still Happy until midnight. At rest the sip animation
-  and bubble do not remain; the cup sits outside the circle and the today's
-  drink label still does. Neither the cup nor the bubble may consume the
-  remaining stock or add coins.
+  and bubble do not remain; the cup returns to rest across the lower-right rim
+  and today's drink is still served. Neither the cup nor the bubble may consume
+  the remaining stock or add coins.
 - [ ] **C10 Enough for a second drink type.** Force-stop, set the next local
   date at noon and launch. Coins are 14, one matcha latte remains, Today’s
   drink is empty, mood is Normal and the petting task is 0/1. Pet (coins 24) and buy
@@ -514,10 +517,10 @@ mismatch and stop the sequence.
   shipped locales for clipped labels; the full 17-locale resource check still
   belongs to the host validation.
 - [ ] **E4 Long name in the header.** Give the assistant a long custom name.
-  The today's drink still appears outside the avatar circle without covering
-  the face, the name, the work/completion line or the capsule's tap area.
-  Truncating the name is fine if the drink is still legible and the header
-  behaves as in A6.
+  Today's drink still rests across the lower-right rim of the avatar circle
+  without covering the face, the name, the work/completion line or the
+  capsule's tap area. Truncating the name is fine if the drink is still legible
+  and the header behaves as in A6.
 - [ ] **E5 Screen reader and focus.** With TalkBack on, the care controls have
   readable labels, roles and disabled/selected states; focus reaches the dock,
   panel controls and *Close*; closing a panel returns focus to its opening
@@ -533,22 +536,23 @@ mismatch and stop the sequence.
 
 ### F. Working-drink sip
 
-These checks need a served today's drink, a visible header and an active agent
-run. The cup is decorative: none of these steps may change coins, stock,
-today's drink, mood or the petting task.
+These checks need a served drink, a visible header and an active agent run.
+The cup is decorative: none of these steps may change coins, stock, today's
+drink, mood or the petting task.
 
 - [ ] **F1 Original paws, full sequence.** With today's drink served and no
   sip running, start a working run in the Chat header and watch at normal
   speed. Within about 5 to 12 seconds (or on a later run if this one ends
   first) she stops typing and the same two front paws push the laptop visibly
-  aside, leaving it on screen. She reaches for the matching cup at rest outside
-  the avatar circle, brings it closer, raises it to her mouth, drinks while the
-  short line *A little break~* is shown, lowers and sets the cup back outside
-  the circle, returns both paws to the laptop, pulls the laptop back and
-  resumes typing. Check the whole sequence frame by frame or in a recording,
-  not from a still or the idle page: only the original two front paws ever
-  appear. A second pair, an extra hand, the old grip-paw overlay or resting
-  front paws while she works all fail. Repeat on a later working run in the
+  aside, leaving it on screen. She reaches for the matching cup resting across
+  the lower-right rim of the avatar circle, brings it inside the circle, raises
+  it to her mouth, drinks while the short line *A little break~* is shown,
+  lowers and sets the cup back across the lower-right rim, returns both paws to
+  the laptop, pulls the laptop back and resumes typing. Check the whole
+  sequence frame by frame or in a recording, not from a still or the idle page:
+  only the original two front paws ever appear. A second pair, an extra hand,
+  the old grip-paw overlay or resting front paws while she works all fail.
+  Repeat on a later working run in the
   shared header used by Ideas and Goals (A7).
 - [ ] **F2 Interruptions stop the sip cleanly.** On separate runs with a served
   drink, interrupt at different points: while she pushes the laptop, reaches
@@ -557,9 +561,10 @@ today's drink, mood or the petting task.
   header by switching to another tab or page and then return. In every case the
   sequence stops, the avatar shows the normal pose for the state it is in, and
   no partial push, detached paw, held cup or stray laptop stays on screen. The
-  cup remains outside the circle while the drink is still today's. Returning to
-  work shows normal typing and a later run can sip again. If a particular
-  moment cannot be hit, record that instead of marking it passed.
+  cup returns to rest across the lower-right rim while today's drink is still
+  served. Returning to work shows normal typing and a later run can sip again.
+  If a particular moment cannot be hit, record that instead of marking it
+  passed.
 - [ ] **F3 No drink, no lift, and the intervals.** With no today's drink,
   including when cups are only in stock in Food or Items, start several working
   runs and watch them: only ordinary typing appears, with no laptop push, cup
@@ -572,9 +577,10 @@ today's drink, mood or the petting task.
   if available, the wide two-pane chat of A3, serve a drink and check both the
   resting cup and a complete sip. The face, name, work or completion line,
   *Character settings* and the title or tab buttons stay clear and keep their
-  normal taps. The cup stays outside the circle, and the laptop, paws and cup
-  are not clipped at the header edges. Tapping the cup, the laptop or the space
-  beside the circle behaves as in A6. Repeat E4 with a long custom name.
+  normal taps. The cup rests across the lower-right rim and is not clipped by
+  the circle; the laptop, paws and cup stay inside the header edges. Tapping
+  the cup, the laptop or the transparent space around the circle behaves as in
+  A6. Repeat E4 with a long custom name.
 
 ### Host and instrumented coverage
 
@@ -632,10 +638,10 @@ interfaces and the `.6` working sip, not device findings.
 - The `.6` sip reuses Mera's original SVG typing paws in the working scene; it
   must not draw a grip-paw or second paw layer. A still with the cup at her
   mouth can look right while a duplicate hand appears for one frame, so F1
-  asks for the whole sequence. The space the header leaves for the cup is
-  transparent outside the round avatar; only the circle is a tap target and
-  the cup, laptop and extra width must not block neighbouring title buttons.
-  That is A6 and F4.
+  asks for the whole sequence. The header leaves transparent space around the
+  round avatar for the cup and sip; only the circle is a tap target, and the
+  cup, laptop and extra width must not block neighbouring title buttons. That
+  is A6 and F4.
 - The care root is expected to draw over the stage without taking pointer
   input outside its controls. A full-size clickable or pointer modifier on an
   ancestor would pass visual checks and fail B1/B2. The scrim is the deliberate
