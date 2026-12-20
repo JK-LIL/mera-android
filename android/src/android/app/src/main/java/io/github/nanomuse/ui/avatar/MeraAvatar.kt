@@ -47,16 +47,16 @@ import com.openminis.app.R
 import java.io.ByteArrayInputStream
 
 internal const val MERA_AVATAR_URL = "file:///android_asset/mera/mera.html?embed=avatar&renderer=svg"
-private const val MERA_ASSET_PREFIX = "file:///android_asset/mera/"
-private const val MERA_READY_POLL_MS = 60L
-private const val MERA_READY_SLOW_POLL_MS = 400L
-private const val MERA_READY_TIMEOUT_MS = 12_000L
-private const val MERA_READY_QUERY = "window.__meraAndroidFramesReady === true"
+internal const val MERA_ASSET_PREFIX = "file:///android_asset/mera/"
+internal const val MERA_READY_POLL_MS = 60L
+internal const val MERA_READY_SLOW_POLL_MS = 400L
+internal const val MERA_READY_TIMEOUT_MS = 12_000L
+internal const val MERA_READY_QUERY = "window.__meraAndroidFramesReady === true"
 
 // The page's boot() awaits its embedded parts, then renders once. onPageFinished can fire
 // before that promise resolves, so wait for three animation frames after the first full render
 // (and re-run fitCamera if the WebView's viewport changed) before revealing the WebView.
-private const val MERA_READY_WATCH_SCRIPT = """
+internal const val MERA_READY_WATCH_SCRIPT = """
 (function () {
   if (window.__meraAvatarReadyWatch) return;
   window.__meraAvatarReadyWatch = true;
@@ -93,7 +93,7 @@ private const val MERA_READY_WATCH_SCRIPT = """
 // Keep the Lab bundle unchanged. Hold the next callback without scheduling a VSYNC; a callback
 // already queued before a pause may finish normally. The page retains its rendered SVG and
 // clock, and its existing frame loop caps dt when the callback runs again.
-private const val MERA_FRAME_GATE_SCRIPT = """
+internal const val MERA_FRAME_GATE_SCRIPT = """
 (function () {
   if (window.__meraSetFramePaused) return;
   var request = window.requestAnimationFrame.bind(window);
@@ -146,7 +146,7 @@ private const val MERA_FRAME_GATE_SCRIPT = """
 """
 
 // The single-file page carries its modules as data: URLs; blob: is local as well.
-private fun isLocalAssetUrl(url: String): Boolean =
+internal fun isLocalAssetUrl(url: String): Boolean =
     url.startsWith(MERA_ASSET_PREFIX) || url.startsWith("data:") || url.startsWith("blob:")
 
 /** Mera's offline page is a single embedded document; only its own asset tree may load. */
@@ -194,7 +194,7 @@ private class MeraWebViewHolder {
     }
 }
 
-private fun blockedResponse() = WebResourceResponse(
+internal fun blockedResponse() = WebResourceResponse(
     "text/plain",
     "utf-8",
     403,
@@ -202,6 +202,89 @@ private fun blockedResponse() = WebResourceResponse(
     emptyMap(),
     ByteArrayInputStream(ByteArray(0)),
 )
+
+/** Shared WebView policy for the round avatar and the rectangular care scene. */
+@SuppressLint("SetJavaScriptEnabled")
+internal fun applyMeraAvatarWebViewSettings(view: WebView) {
+    view.apply {
+        setBackgroundColor(Color.TRANSPARENT)
+        alpha = 0f
+        overScrollMode = View.OVER_SCROLL_NEVER
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
+        isNestedScrollingEnabled = false
+        isLongClickable = false
+        isFocusable = false
+        isFocusableInTouchMode = false
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        setOnLongClickListener { true }
+        setOnTouchListener { _, _ -> true }
+
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = false
+            databaseEnabled = false
+            allowFileAccess = true
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
+            setBlockNetworkLoads(true)
+            setBlockNetworkImage(true)
+            cacheMode = WebSettings.LOAD_NO_CACHE
+            builtInZoomControls = false
+            displayZoomControls = false
+            setSupportZoom(false)
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+            mediaPlaybackRequiresUserGesture = true
+            setGeolocationEnabled(false)
+            textZoom = 100
+            loadsImagesAutomatically = true
+        }
+    }
+}
+
+/** Navigation stays blocked; only Mera's own asset tree and local data/blob URLs may load. */
+internal fun meraAvatarWebViewClient(
+    onAvatarPageStarted: (WebView, String) -> Unit,
+    onAvatarPageFinished: (WebView, String) -> Unit,
+    onAvatarRendererGone: (WebView) -> Unit,
+): WebViewClient = object : WebViewClient() {
+    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+
+    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+        val url = request?.url?.toString()
+        return if (url != null && isLocalAssetUrl(url)) null else blockedResponse()
+    }
+
+    override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+        if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
+            onAvatarPageStarted(view, url)
+        }
+    }
+
+    override fun onPageFinished(view: WebView?, url: String?) {
+        if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
+            onAvatarPageFinished(view, url)
+        }
+    }
+
+    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+        if (view != null) onAvatarRendererGone(view)
+        return true
+    }
+}
+
+/** The page never gets camera/microphone permission or a download prompt. */
+internal fun applyMeraAvatarWebChromePolicy(view: WebView) {
+    view.webChromeClient = object : WebChromeClient() {
+        override fun onPermissionRequest(request: PermissionRequest?) {
+            request?.deny()
+        }
+    }
+    view.setDownloadListener(DownloadListener { _, _, _, _, _ -> })
+}
 
 private fun waitForMeraReady(view: WebView, holder: MeraWebViewHolder) {
     holder.readinessCheck?.let { view.removeCallbacks(it) }
@@ -356,7 +439,6 @@ fun MeraAvatar(
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
 private fun createMeraAvatarWebView(
     context: Context,
     lifecycleOwner: androidx.lifecycle.LifecycleOwner,
@@ -364,85 +446,28 @@ private fun createMeraAvatarWebView(
 ): WebView {
     val view = WebView(context)
     val lifecycle = lifecycleOwner.lifecycle
+    applyMeraAvatarWebViewSettings(view)
+    view.webViewClient = meraAvatarWebViewClient(
+        onAvatarPageStarted = { webView, _ ->
+            holder.resetPageState()
+            holder.readinessCheck?.let { webView.removeCallbacks(it) }
+            holder.readinessCheck = null
+            webView.alpha = 0f
+        },
+        onAvatarPageFinished = { webView, _ ->
+            holder.pageFinished = true
+            if (!holder.paused) waitForMeraReady(webView, holder)
+        },
+        onAvatarRendererGone = { webView ->
+            // Keep the host app alive if the renderer is killed; restore the static face.
+            holder.resetPageState()
+            holder.readinessCheck?.let { webView.removeCallbacks(it) }
+            holder.readinessCheck = null
+            webView.alpha = 0f
+        },
+    )
+    applyMeraAvatarWebChromePolicy(view)
     view.apply {
-        setBackgroundColor(Color.TRANSPARENT)
-        alpha = 0f
-        overScrollMode = View.OVER_SCROLL_NEVER
-        isVerticalScrollBarEnabled = false
-        isHorizontalScrollBarEnabled = false
-        isNestedScrollingEnabled = false
-        isLongClickable = false
-        isFocusable = false
-        isFocusableInTouchMode = false
-        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        setOnLongClickListener { true }
-        setOnTouchListener { _, _ -> true }
-
-        settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = false
-            databaseEnabled = false
-            allowFileAccess = true
-            allowContentAccess = false
-            allowFileAccessFromFileURLs = false
-            allowUniversalAccessFromFileURLs = false
-            setBlockNetworkLoads(true)
-            setBlockNetworkImage(true)
-            cacheMode = WebSettings.LOAD_NO_CACHE
-            builtInZoomControls = false
-            displayZoomControls = false
-            setSupportZoom(false)
-            setSupportMultipleWindows(false)
-            javaScriptCanOpenWindowsAutomatically = false
-            mediaPlaybackRequiresUserGesture = true
-            setGeolocationEnabled(false)
-            textZoom = 100
-            loadsImagesAutomatically = true
-        }
-
-        webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
-
-            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                val url = request?.url?.toString()
-                return if (url != null && isLocalAssetUrl(url)) null else blockedResponse()
-            }
-
-            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
-                    holder.resetPageState()
-                    holder.readinessCheck?.let { view.removeCallbacks(it) }
-                    holder.readinessCheck = null
-                    view.alpha = 0f
-                }
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                if (view != null && url != null && url.startsWith(MERA_ASSET_PREFIX)) {
-                    holder.pageFinished = true
-                    if (!holder.paused) waitForMeraReady(view, holder)
-                }
-            }
-
-            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-                // Keep the host app alive if the renderer is killed; restore the static face.
-                if (view != null) {
-                    holder.resetPageState()
-                    holder.readinessCheck?.let { view.removeCallbacks(it) }
-                    holder.readinessCheck = null
-                    view.alpha = 0f
-                }
-                return true
-            }
-        }
-        webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(request: PermissionRequest?) {
-                request?.deny()
-            }
-        }
-        setDownloadListener(DownloadListener { _, _, _, _, _ -> })
-
         val observer = LifecycleEventObserver { _, event ->
             runCatching {
                 when (event) {

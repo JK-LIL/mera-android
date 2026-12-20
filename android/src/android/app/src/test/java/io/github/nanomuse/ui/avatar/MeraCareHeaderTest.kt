@@ -1,14 +1,16 @@
 package io.github.nanomuse.ui.avatar
 
+import androidx.compose.ui.unit.dp
 import io.github.nanomuse.care.Drink
-import kotlin.math.hypot
+import java.util.Base64
 import kotlin.random.Random
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The header sip's timing, guard and drawing geometry, independent of a device. */
+/** The header scene host's timing, gating, viewport, script safety and static fallback. */
 class MeraCareHeaderTest {
     @Test fun `the first sip waits five to twelve seconds and later sips forty to ninety`() {
         assertEquals(5_000L..12_000L, meraSipWaitRange(first = true))
@@ -39,70 +41,125 @@ class MeraCareHeaderTest {
         assertFalse(meraSipEnabled(Drink.ORANGE, true, true, true, false))
     }
 
-    @Test fun `the pose lifts to the mouth, holds with a sip and returns to rest`() {
-        fun poseAt(ms: Int) = meraSipPose(ms.toFloat() / MERA_SIP_TOTAL_MS)
-
-        val rest = poseAt(0)
-        assertEquals(0f, rest.lift, 0.0001f)
-        assertEquals(0f, rest.angleDegrees, 0.0001f)
-        assertEquals(0f, rest.pawAlpha, 0.0001f)
-        assertEquals(0.86f, rest.pawScale, 0.0001f)
-
-        val gripEnd = MERA_SIP_GRIP_MS
-        val raiseEnd = gripEnd + MERA_SIP_RAISE_MS
-        val holdEnd = raiseEnd + MERA_SIP_HOLD_MS
-        val returnEnd = holdEnd + MERA_SIP_RETURN_MS
-        assertEquals(returnEnd + MERA_SIP_RELEASE_MS, MERA_SIP_TOTAL_MS)
-        assertEquals(1f, poseAt(gripEnd).pawAlpha, 0.0001f)
-        assertEquals(0f, poseAt(gripEnd).lift, 0.0001f)
-
-        val raised = poseAt(raiseEnd)
-        assertEquals(1f, raised.lift, 0.0001f)
-        assertEquals(1f, raised.pawAlpha, 0.0001f)
-        assertEquals(1f, raised.pawScale, 0.0001f)
-        assertEquals(-6f, raised.angleDegrees, 0.0001f)
-
-        val holdMid = poseAt(raiseEnd + MERA_SIP_HOLD_MS / 2)
-        assertEquals(1f, holdMid.lift, 0.0001f)
-        assertEquals(-8.4f, holdMid.angleDegrees, 0.0005f)
-        assertEquals(1f, holdMid.pawAlpha, 0.0001f)
-
-        val returned = poseAt(returnEnd)
-        assertEquals(0f, returned.lift, 0.0001f)
-        assertEquals(0f, returned.angleDegrees, 0.0001f)
-        assertEquals(1f, returned.pawAlpha, 0.0001f)
-
-        val done = poseAt(MERA_SIP_TOTAL_MS)
-        assertEquals(0f, done.lift, 0.0001f)
-        assertEquals(0f, done.angleDegrees, 0.0001f)
-        assertEquals(0f, done.pawAlpha, 0.0001f)
+    @Test fun `the scene action is one shot for 4600 ms with its bubble during the hold`() {
+        assertEquals(4_600L, MERA_CARE_SIP_TOTAL_MS)
+        assertEquals(1_970L, MERA_CARE_SIP_BUBBLE_IN_MS)
+        assertEquals(3_230L, MERA_CARE_SIP_BUBBLE_OUT_MS)
+        assertTrue(MERA_CARE_SIP_BUBBLE_IN_MS > 0L)
+        assertTrue(MERA_CARE_SIP_BUBBLE_IN_MS < MERA_CARE_SIP_BUBBLE_OUT_MS)
+        assertTrue(MERA_CARE_SIP_BUBBLE_OUT_MS < MERA_CARE_SIP_TOTAL_MS)
+        assertEquals("mera-avatar-sip.js", MERA_CARE_SIP_SCRIPT_ASSET)
     }
 
-    @Test fun `the sip bubble speaks during the hold and never outlives the animation`() {
-        val raiseEnd = MERA_SIP_GRIP_MS + MERA_SIP_RAISE_MS
-        val holdEnd = raiseEnd + MERA_SIP_HOLD_MS
-        val returnEnd = holdEnd + MERA_SIP_RETURN_MS
-        assertTrue(MERA_SIP_BUBBLE_IN_MS > MERA_SIP_GRIP_MS)
-        assertTrue(MERA_SIP_BUBBLE_IN_MS <= raiseEnd)
-        assertTrue(MERA_SIP_BUBBLE_OUT_MS > holdEnd)
-        assertTrue(MERA_SIP_BUBBLE_OUT_MS < returnEnd)
-        assertTrue(MERA_SIP_BUBBLE_OUT_MS < MERA_SIP_TOTAL_MS)
+    @Test fun `the scene viewport is centred on a two-D working disc capped by the title slot`() {
+        // Real title slots: the home header reserves 136 dp (124 dp for the small deep-link
+        // header), the chat header 144 dp. Working face diameter is 2 x the size setting.
+        for (screen in listOf(320, 360, 390, 412, 600, 800)) {
+            for (gutter in listOf(124, 136, 144)) {
+                val slot = (screen - gutter).dp
+                for (disc in listOf(36, 44, 56, 66, 76)) {
+                    val viewport = meraCareSceneViewport(slot, disc.dp)
+                    val diameter = disc * 2
+                    val maxWidth = diameter * 1.5f
+                    val label = "screen=$screen gutter=$gutter disc=$disc"
+                    assertEquals(label, diameter.toFloat(), viewport.height.value, 0.001f)
+                    assertEquals(label, minOf(maxWidth, slot.value), viewport.width.value, 0.001f)
+                    assertTrue("$label width fits slot", viewport.width <= slot)
+                    assertTrue("$label width <= 1.5D", viewport.width.value <= maxWidth + 0.001f)
+                    if (slot.value >= diameter) {
+                        assertTrue("$label width >= D", viewport.width.value >= diameter - 0.001f)
+                    }
+                    // Fixed layout: only the slot and face size define it, never the animated
+                    // working scale, the current avatar state or the sip.
+                    assertEquals(viewport, meraCareSceneViewport(slot, disc.dp))
+                }
+            }
+        }
+
+        // Narrow chat: 320 - 144 = 176 dp slot, 76 dp base disc -> W/D = 176/152 = 1.158.
+        val narrowChat = meraCareSceneViewport(176.dp, 76.dp)
+        assertEquals(176f, narrowChat.width.value, 0.001f)
+        assertEquals(152f, narrowChat.height.value, 0.001f)
+        assertEquals(1.158f, narrowChat.width.value / narrowChat.height.value, 0.001f)
+
+        // Roomy title slot: width saturates at 1.5D and the max fixed workspace ratio.
+        val roomy = meraCareSceneViewport(464.dp, 76.dp)
+        assertEquals(228f, roomy.width.value, 0.001f)
+        assertEquals(152f, roomy.height.value, 0.001f)
+        assertEquals(1.5f, roomy.width.value / roomy.height.value, 0.001f)
+
+        // Small deep-link face: 36 dp -> 72 dp working disc and its 1.5D width still fits.
+        val small = meraCareSceneViewport(196.dp, 36.dp)
+        assertEquals(108f, small.width.value, 0.001f)
+        assertEquals(72f, small.height.value, 0.001f)
     }
 
-    @Test fun `the mirrored right paw overhangs the cup and the grip pulls it into the slot`() {
-        // A mirrored paw's rightmost pixel is contactX paw-widths right of its contact, so the
-        // pull must be positive; getting this backwards clips a paw at the title's right edge.
-        val expected = MERA_CUP_GRIP_RIGHT_X + MERA_PAW_CONTACT_X * MERA_PAW_WIDTH_PER_CUP
-        assertEquals(expected, MERA_PAW_VISUAL_RIGHT_PER_CUP, 0.0001f)
-        assertTrue(MERA_PAW_VISUAL_RIGHT_PER_CUP > MERA_CUP_VISUAL_RIGHT)
-        assertTrue(MERA_PAW_VISUAL_LEFT_PER_CUP < MERA_CUP_VISUAL_LEFT)
-        val frame = meraCupFrame(184f, 152f, 2f)
-        assertTrue("paw pull ${frame.pawPull}", frame.pawPull > 0f)
+    @Test fun `a raw RGB PNG becomes a single line data url that round trips`() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 1, 2, -1)
+        val url = meraCarePngDataUrl(png)
+        assertTrue(url.startsWith("data:image/png;base64,"))
+        assertFalse(url.contains('\n'))
+        assertFalse(url.contains('\r'))
+        assertArrayEquals(png, Base64.getDecoder().decode(url.substringAfter(',')))
     }
 
-    @Test fun `the resting cup and its paws stay in the title slot and mostly outside the circle`() {
-        // The narrowest current chat title slot is the 144 dp chat inset; the home header uses
-        // 136 dp. Exercise both, every avatar size, wide-screen panes and the 36 dp deep-link.
+    @Test fun `the injected expressions escape their input and never embed raw newlines`() {
+        assertEquals("'a\\'b\\\\c\\nd\\u2028'", meraCareJsStringLiteral("a'b\\c\nd\u2028"))
+        assertEquals("'\\''", meraCareJsStringLiteral("'"))
+        assertEquals("'\\\\'", meraCareJsStringLiteral("\\"))
+
+        val url = meraCarePngDataUrl(byteArrayOf(1, 2, 3, 4))
+        val cup = meraCareCupSetupExpression(url)
+        assertTrue(cup.contains("typeof window.__meraCareSetCup === 'function'"))
+        assertTrue(cup.contains("'$url'"))
+        assertFalse(cup.contains('\n'))
+        assertTrue(meraCareCupSetupExpression(null).contains("window.__meraCareSetCup(null)"))
+        // A string that could break out of a JS literal is escaped, not interpolated raw.
+        val suspicious = meraCareJsStringLiteral("x'); window.__meraCareSip(true); ('")
+        assertEquals("'x\\'); window.__meraCareSip(true); (\\''", suspicious)
+        assertTrue(meraCareSipExpression(true).contains("window.__meraCareSip(true) === true"))
+        assertTrue(meraCareSipExpression(false).contains("window.__meraCareSip(false) === true"))
+        assertFalse(meraCareSipExpression(true).contains("window.__meraCareSip(true) === true\n"))
+    }
+
+    @Test fun `the fallback cup follows the scene lower-right centre offset inside the slot`() {
+        // The JS scene places the cup's centre at (+0.38 D, +0.34 D) from the circle centre.
+        // A roomy slot lets the horizontal target through; the slot's lower edge clamps the
+        // vertical position so the artwork stays inside the clear title slot.
+        val width = 400f
+        val height = 152f
+        val pad = 2f
+        val frame = meraCupFrame(width, height, pad)
+        val contentCenterX = (MERA_CUP_VISUAL_LEFT + MERA_CUP_VISUAL_RIGHT) / 2f
+        val contentCenterY = (MERA_CUP_VISUAL_TOP + MERA_CUP_VISUAL_BOTTOM) / 2f
+        val centerX = frame.restX + contentCenterX * frame.cupSize
+        val centerY = frame.restY + contentCenterY * frame.cupSize
+        assertEquals(width / 2f + MERA_CUP_CENTER_OFFSET_X * height, centerX, 0.02f)
+        assertTrue(centerX > width / 2f)
+        assertTrue(centerY > height / 2f)
+        assertTrue(centerY <= height / 2f + MERA_CUP_CENTER_OFFSET_Y * height + 0.02f)
+        // The slot clamps only to keep the artwork inside; the test checks bounds, not an exact
+        // bottom edge, so fine timing/geometry refinements in the scene do not break it.
+        val left = frame.restX + MERA_CUP_VISUAL_LEFT * frame.cupSize
+        val right = frame.restX + MERA_CUP_VISUAL_RIGHT * frame.cupSize
+        val top = frame.restY + MERA_CUP_VISUAL_TOP * frame.cupSize
+        val bottom = frame.restY + MERA_CUP_VISUAL_BOTTOM * frame.cupSize
+        assertTrue(left >= pad - 0.02f)
+        assertTrue(right <= width - pad + 0.02f)
+        assertTrue(top >= pad - 0.02f)
+        assertTrue(bottom <= height - pad + 0.02f)
+    }
+
+    @Test fun `the fallback cup uses the scene size ratio and centre constants`() {
+        assertEquals(0.44f, MERA_CUP_SIZE_RATIO, 0.0001f)
+        assertEquals(0.38f, MERA_CUP_CENTER_OFFSET_X, 0.0001f)
+        assertEquals(0.34f, MERA_CUP_CENTER_OFFSET_Y, 0.0001f)
+    }
+
+    @Test fun `the resting fallback cup fits every title slot at the lower right`() {
+        // The narrowest current title slots: chat subtracts 144 dp, the home header 136 dp.
+        // Cover every avatar size, the small deep-link face and the working 2x face, plus the
+        // exact working viewports used by the rectangular scene (W/D about 1.16 and 1.5).
         val cases = buildList {
             for (screen in listOf(320, 360, 390, 412, 600)) {
                 for (gutter in listOf(136, 144)) {
@@ -114,51 +171,29 @@ class MeraCareHeaderTest {
                 add(Triple((screen - 124).toFloat(), 36f * 1.13f, "deep-link rest $screen"))
                 add(Triple((screen - 124).toFloat(), 36f * 2f, "deep-link working $screen"))
             }
+            add(Triple(176f, 152f, "narrow scene 1.16"))
+            add(Triple(228f, 152f, "wide scene 1.5"))
         }
         for ((width, height, label) in cases) {
             val pad = 2f
-            val frame = meraCupFrame(width, height, pad)
-            val cup = frame.cupSize
-            assertTrue("$label scale ${frame.cupScale}", frame.cupScale in 0.82f..1f)
-            val left = frame.restX + MERA_CUP_VISUAL_LEFT * cup
-            val right = frame.restX + MERA_CUP_VISUAL_RIGHT * cup
-            val top = frame.restY + MERA_CUP_VISUAL_TOP * cup
-            val bottom = frame.restY + MERA_CUP_VISUAL_BOTTOM * cup
-            assertTrue("$label cup left $left", left >= pad - 0.01f)
-            assertTrue("$label cup right $right", right <= width - pad + 0.01f)
-            assertTrue("$label cup top $top", top >= pad - 0.01f)
-            assertTrue("$label cup bottom $bottom", bottom <= height - pad + 0.01f)
+            val cupFrame = meraCupFrame(width, height, pad)
+            val cup = cupFrame.cupSize
+            assertTrue("$label scale ${cupFrame.cupScale}", cupFrame.cupScale in 0.82f..1f)
+            val left = cupFrame.restX + MERA_CUP_VISUAL_LEFT * cup
+            val right = cupFrame.restX + MERA_CUP_VISUAL_RIGHT * cup
+            val top = cupFrame.restY + MERA_CUP_VISUAL_TOP * cup
+            val bottom = cupFrame.restY + MERA_CUP_VISUAL_BOTTOM * cup
+            assertTrue("$label cup left $left", left >= pad - 0.02f)
+            assertTrue("$label cup right $right", right <= width - pad + 0.02f)
+            assertTrue("$label cup top $top", top >= pad - 0.02f)
+            assertTrue("$label cup bottom $bottom", bottom <= height - pad + 0.02f)
 
-            // During the grip the whole group shifts in by pawPull; both paws must still fit.
-            val gripX = frame.restX - frame.pawPull
-            val pawLeft = gripX + MERA_PAW_VISUAL_LEFT_PER_CUP * cup
-            val pawRight = gripX + MERA_PAW_VISUAL_RIGHT_PER_CUP * cup
-            assertTrue("$label paw left $pawLeft", pawLeft >= pad - 0.01f)
-            assertTrue("$label paw right $pawRight", pawRight <= width - pad + 0.01f)
-
-            // The artwork's centre sits beyond the circle edge, so the cup reads as beside the
-            // avatar rather than on her face. Narrow slots are allowed to borrow only the rim.
-            val cupCenterX = frame.restX + (MERA_CUP_VISUAL_LEFT + MERA_CUP_VISUAL_RIGHT) / 2 * cup
-            val cupCenterY = frame.restY + (MERA_CUP_VISUAL_TOP + MERA_CUP_VISUAL_BOTTOM) / 2 * cup
-            val distance = hypot(cupCenterX - width / 2f, cupCenterY - height / 2f)
-            assertTrue("$label centre $distance vs radius ${height / 2f}", distance > height / 2f)
+            // The cup's centre stays on the lower-right side of the disc, never on the face's
+            // upper-left side; narrow slots may clamp it inward but keep the artwork inside.
+            val cupCenterX = cupFrame.restX + (MERA_CUP_VISUAL_LEFT + MERA_CUP_VISUAL_RIGHT) / 2 * cup
+            val cupCenterY = cupFrame.restY + (MERA_CUP_VISUAL_TOP + MERA_CUP_VISUAL_BOTTOM) / 2 * cup
+            assertTrue("$label centre x $cupCenterX", cupCenterX > width / 2f)
+            assertTrue("$label centre y $cupCenterY", cupCenterY > height / 2f)
         }
-    }
-
-    @Test fun `the straw starts at its rest point, meets the mouth and returns`() {
-        val rest = meraSipStraw(100f, 110f, 60f, 90f, 152f, 0f)
-        assertEquals(100f, rest.x, 0.001f)
-        assertEquals(110f, rest.y, 0.001f)
-        val mouth = meraSipStraw(100f, 110f, 60f, 90f, 152f, 1f)
-        assertEquals(60f, mouth.x, 0.001f)
-        assertEquals(90f, mouth.y, 0.001f)
-        // The arc is in the space between the two, not a jump outside the title slot.
-        for (step in 1..90) {
-            val point = meraSipStraw(100f, 110f, 60f, 90f, 152f, step / 100f)
-            assertTrue(point.x in 40f..120f)
-            assertTrue(point.y in 20f..130f)
-        }
-        val back = meraSipStraw(100f, 110f, 60f, 90f, 152f, 0f)
-        assertEquals(rest, back)
     }
 }

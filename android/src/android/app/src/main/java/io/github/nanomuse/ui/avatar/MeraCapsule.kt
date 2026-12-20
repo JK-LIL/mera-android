@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val NORMAL_CAPSULE_SCALE = 1.13f
-private const val WORKING_CAPSULE_SCALE = 2f
+internal const val WORKING_CAPSULE_SCALE = 2f
 
 /** The finished face and its bubble stay for this long, measured on the real-time clock. */
 internal const val MERA_HAPPY_WINDOW_MS = 60_000L
@@ -253,7 +253,6 @@ fun MeraCapsule(
         lifecycleResumed = lifecycleResumed,
         hasDisc = discSize != null,
     )
-    val careSip = rememberMeraSipState(enabled = careSipEnabled, drink = todayDrink)
     fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
         {
             if (!working) {
@@ -262,6 +261,11 @@ fun MeraCapsule(
                 if (discSize == null) callback() else capsule.tap(callback)
             }
         }
+    }
+    val avatarDescription = if (onAvatarClick != null) {
+        stringResource(R.string.nm_avatar_content_description)
+    } else {
+        null
     }
 
     Column(
@@ -278,27 +282,43 @@ fun MeraCapsule(
                     .zIndex(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                AgentAvatarDisc(
-                    mood = mood,
-                    discSize = discSize,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                    avatarState = visualState,
-                    contentDescription = if (onAvatarClick != null) stringResource(R.string.nm_avatar_content_description) else null,
-                    onClick = guarded(onAvatarClick),
-                    avatarVisible = avatarVisible,
-                    deferAvatarIdleMotion = deferAvatarIdleMotion,
-                )
-                if (avatarVisible && todayDrink != null) {
-                    MeraCareCup(drink = todayDrink, sip = careSip)
+                if (todayDrink != null) {
+                    // With a drink the unified scene owns the resting cup, the original drawing
+                    // paws and the sip, in a rectangular WebView around the same round disc.
+                    MeraCareHeader(
+                        mood = mood,
+                        discSize = discSize,
+                        scale = scale,
+                        avatarState = visualState,
+                        drink = todayDrink,
+                        onClick = guarded(onAvatarClick),
+                        contentDescription = avatarDescription,
+                        avatarVisible = avatarVisible,
+                        deferAvatarIdleMotion = deferAvatarIdleMotion,
+                        sipRequested = careSipEnabled,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                } else {
+                    // No drink: keep the original round header path unchanged.
+                    AgentAvatarDisc(
+                        mood = mood,
+                        discSize = discSize,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                        avatarState = visualState,
+                        contentDescription = avatarDescription,
+                        onClick = guarded(onAvatarClick),
+                        avatarVisible = avatarVisible,
+                        deferAvatarIdleMotion = deferAvatarIdleMotion,
+                    )
+                    MeraCelebration(
+                        state = visualState,
+                        discSize = discSize * scale,
+                        sipBubble = false,
+                    )
                 }
-                MeraCelebration(
-                    state = visualState,
-                    discSize = discSize * scale,
-                    sipBubble = careSip.bubbleVisible,
-                )
             }
         } else {
             Spacer(Modifier.height(10.dp))
