@@ -278,10 +278,12 @@ Set up in this order:
   capsule still does not open the pet page. After the run finishes, the
   existing completion tap still behaves as described in
   [docs/android.md](../../docs/android.md). The room the header now leaves for
-  the resting cup and the sip adds no click target: tapping the cup, the moving
-  laptop or the transparent space around the circle neither opens the pet page
-  nor blocks the title buttons. The cup and care controls do not add another
-  click target over the avatar.
+  the resting cup and the sip adds no new click target: tapping the parts of
+  the cup or laptop outside the circle, or the transparent space around it,
+  neither opens the pet page nor blocks the title buttons. Taps within the
+  circle keep the original avatar or completion behavior described above,
+  including where the resting cup overlaps it. The cup and care controls do
+  not add another click target over the avatar.
 - [ ] **A7 Today's drink in both headers.** A served drink rests across the
   lower-right rim of the avatar circle in the Chat header and in the shared
   header on Ideas and Goals. They are separate header implementations; one
@@ -579,8 +581,9 @@ drink, mood or the petting task.
   *Character settings* and the title or tab buttons stay clear and keep their
   normal taps. The cup rests across the lower-right rim and is not clipped by
   the circle; the laptop, paws and cup stay inside the header edges. Tapping
-  the cup, the laptop or the transparent space around the circle behaves as in
-  A6. Repeat E4 with a long custom name.
+  the parts of the cup or laptop outside the circle, or the transparent space
+  around it, behaves as in A6; taps within the circle keep the original avatar
+  or completion behavior. Repeat E4 with a long custom name.
 
 ### Host and instrumented coverage
 
