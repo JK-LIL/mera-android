@@ -3,7 +3,9 @@ package io.github.nanomuse.ui.avatar
 import android.content.Context
 import android.content.res.AssetManager
 import android.content.res.Resources
+import android.os.Build
 import android.os.SystemClock
+import android.view.View
 import android.webkit.WebView
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -476,7 +478,7 @@ private fun BoxScope.MeraCareLegacyHeader(
  * avatar: a sip is cancelled before any state change, and hides/pauses cancel before parking
  * the frame gate.
  */
-private class MeraCareSceneHolder(
+internal class MeraCareSceneHolder(
     private val sipScript: String,
     private val cupUrl: String,
     private val onFailed: () -> Unit,
@@ -765,7 +767,26 @@ private fun checkMeraCareReady(view: WebView, holder: MeraCareSceneHolder, start
     }
 }
 
-private fun createMeraCareSceneWebView(
+/**
+ * Android 16 draws the rectangular care scene through HWUI's WebView GL functor, whose
+ * unclipped-saveLayer path can dereference a null temporary SkSurface. A software layer on
+ * that one WebView avoids the functor; the round no-drink avatar and other Android releases
+ * keep hardware acceleration. This policy is reached only from the dedicated care scene
+ * WebView, which exists only while the header has a drink.
+ */
+internal fun meraCareSceneUsesSoftwareLayer(sdkInt: Int): Boolean = sdkInt == 36
+
+/**
+ * Applies the local compatibility layer to a newly created care WebView before it loads the
+ * page. Callers outside that scene must not invoke this for their round avatar.
+ */
+internal fun applyMeraCareSceneLayer(view: WebView, sdkInt: Int) {
+    if (meraCareSceneUsesSoftwareLayer(sdkInt)) {
+        view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    }
+}
+
+internal fun createMeraCareSceneWebView(
     context: Context,
     lifecycleOwner: LifecycleOwner,
     holder: MeraCareSceneHolder,
@@ -773,6 +794,7 @@ private fun createMeraCareSceneWebView(
     val view = WebView(context)
     val lifecycle = lifecycleOwner.lifecycle
     applyMeraAvatarWebViewSettings(view)
+    applyMeraCareSceneLayer(view, Build.VERSION.SDK_INT)
     view.webViewClient = meraAvatarWebViewClient(
         onAvatarPageStarted = { webView, _ ->
             holder.resetPageState()
