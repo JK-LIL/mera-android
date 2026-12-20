@@ -14,6 +14,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Kept a still image of Mera beside her drink on Android 16 until the header detected the character in the animated view.
 - Switched the header avatar with a served drink to software rendering on Android 16 to avoid a graphics error that could leave Mera invisible or close the app.
 - Changed the chat's top and bottom edge stretch to scale only the message list, leaving the header and composer in place, and kept the high refresh request on through the stretch and its rebound.
 - Added a daily care loop to the Android pet page. Each local calendar day, the first head pet gives 10 coins and completes the petting task without a claim step. The shop has Drinks for purchase and a reserved Clothes tab; Drinks sells freshly squeezed orange juice, bubble tea, strawberry milk and matcha latte, allowing one purchase in total per day. Buying adds the cup to the Food tab of Items without choosing today's drink. The Items panel has Food, Items and Decor tabs, with only Food holding stock and no separate drinks stock tab. Serving one cup from Food or the *Today’s drink* shortcut, which uses that stock, takes it from stock and makes Mera happy until local midnight; only one cup can be served per day. At a new local date the reward, shop limit and petting task refresh, today's drink clears and the mood returns to normal, while coins and stock remain. Care state is kept on this phone.

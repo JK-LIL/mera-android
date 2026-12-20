@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import android.content.res.Resources
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.webkit.WebView
 import androidx.annotation.DrawableRes
@@ -75,6 +76,8 @@ internal const val MERA_CARE_SIP_TOTAL_MS = 4_600L
 internal const val MERA_CARE_SIP_BUBBLE_IN_MS = 1_970L
 internal const val MERA_CARE_SIP_BUBBLE_OUT_MS = 3_230L
 internal const val MERA_CARE_SCENE_MAX_WIDTH_RATIO = 1.5f
+private const val MERA_CARE_FRAME_FIRST_DELAY_MS = 80L
+private const val MERA_CARE_FRAME_RETRY_DELAY_MS = 90L
 
 /**
  * A scene viewport in CSS (dp) pixels. The square workspace is [height] wide, centred in the
@@ -220,7 +223,12 @@ internal fun MeraCareHeader(
         val renderedDiameter = discSize * scale
         val activeScript = sipScript
         val cupData = cupUrl
-        if (!scriptLoaded || !cupLoaded) {
+        val staticFallback = activeScript == null || cupData == null || sceneFailed
+        // Loading keeps the native face and cup everywhere. On Android 16 every scene failure
+        // also stays on that native placeholder instead of creating a legacy WebView.
+        if (!scriptLoaded || !cupLoaded ||
+            (meraCareFrameVerificationRequired(Build.VERSION.SDK_INT) && staticFallback)
+        ) {
             MeraCareRoundBackdrop(
                 viewport = viewport,
                 scale = scale,
@@ -231,7 +239,7 @@ internal fun MeraCareHeader(
             )
             MeraCareDiscInteraction(viewport, scale, onClick, contentDescription)
             MeraCelebration(state = avatarState, discSize = renderedDiameter, sipBubble = false)
-        } else if (activeScript == null || cupData == null || sceneFailed) {
+        } else if (staticFallback) {
             MeraCareLegacyHeader(
                 mood = mood,
                 discSize = discSize,
@@ -264,7 +272,7 @@ internal fun MeraCareHeader(
                     holder.syncState()
                 }
                 val sipBubble = remember { mutableStateOf(false) }
-                LaunchedEffect(holder, holder.ready, sipRequested) {
+                LaunchedEffect(holder, holder.ready, sipRequested, holder.forepawsInjected) {
                     runSipSchedule(holder, sipRequested, sipBubble)
                 }
 
@@ -486,6 +494,10 @@ internal class MeraCareSceneHolder(
     var view: WebView? = null
     var observer: LifecycleEventObserver? = null
     var readinessCheck: Runnable? = null
+    var frameCheck: Runnable? = null
+    var frameCheckAttempts = 0
+    var verifyingFrame = false
+    var forepawsInjected by mutableStateOf(false)
     var pageFinished = false
     var paused = false
     var installed = false
@@ -517,6 +529,10 @@ internal class MeraCareSceneHolder(
         sipActive = false
         sipEpoch += 1
         ready = false
+        cancelFrameCheck()
+        verifyingFrame = false
+        frameCheckAttempts = 0
+        forepawsInjected = false
         view?.alpha = 0f
     }
 
@@ -525,18 +541,26 @@ internal class MeraCareSceneHolder(
         if (disposed || failed || installing || installed) return
         installing = true
         val epoch = pageEpoch
+        val verifyFrame = meraCareFrameVerificationRequired(Build.VERSION.SDK_INT)
+        // Keep Android 16's cup setup independent of forepaw DOM mutations, even on a
+        // cold start into WORKING. The following state sync installs the art before typing.
+        val deferForepaws = verifyFrame
+        if (verifyFrame) Log.d(MERA_CARE_FRAME_LOG_TAG, "install")
         val script = buildString {
             append(MERA_FRAME_GATE_SCRIPT)
             append("\n;\n")
-            // Replace the page's typing paws once, before the sip script is installed, so the
-            // same nodes carry the new art through a sip. A runtime error is contained and a
-            // missing asset (null or blank) leaves the original paws; the scene still installs.
-            val forepaws = peekMeraForepawsScript().script
-            if (!forepaws.isNullOrBlank()) {
-                append("try {\n")
-                append(meraForepawsInjection(forepaws))
-                append("\n} catch (error) { }\n")
+            if (!deferForepaws) {
+                // Replace the typing paws once, before the sip script, so the same nodes carry
+                // the new art through a sip. A runtime error is contained and a missing asset
+                // leaves the original paws; the scene still installs.
+                val forepaws = peekMeraForepawsScript().script
+                if (!forepaws.isNullOrBlank()) {
+                    append("try {\n")
+                    append(meraForepawsInjection(forepaws))
+                    append("\n} catch (error) { }\n")
+                }
             }
+            if (verifyFrame) append("window.__meraCareSimpleClip = true;\n")
             append(sipScript)
             append("\n;\n")
             append(meraCareCupSetupExpression(cupUrl))
@@ -549,6 +573,7 @@ internal class MeraCareSceneHolder(
                 installed = true
                 syncState(force = true, reveal = true)
             } else {
+                if (verifyFrame) Log.d(MERA_CARE_FRAME_LOG_TAG, "install-fail")
                 fail()
             }
         }
@@ -559,6 +584,15 @@ internal class MeraCareSceneHolder(
         val webView = view ?: return
         if (!installed) return
         val showing = visible && !paused
+        if (!showing) cancelFrameCheck()
+        val verifyFrame = meraCareFrameVerificationRequired(Build.VERSION.SDK_INT)
+        val forepawsScript = if (verifyFrame && showing &&
+            requestedState == MeraAvatarVisualState.WORKING && !forepawsInjected
+        ) {
+            // The page readiness check already waited for the shared asset read.
+            forepawsInjected = true
+            peekMeraForepawsScript().script
+        } else null
         val activeWanted = sipRequested && showing && requestedState == MeraAvatarVisualState.WORKING
         val cancelSip = sipActive && !activeWanted
         val stateChanged = showing && requestedState != appliedState
@@ -566,12 +600,19 @@ internal class MeraCareSceneHolder(
         val settle = framePause && showing && (stateChanged || !appliedVisibility || !ready)
         val frameChanged = framePause != appliedFramePause
         val visibilityChanged = showing != appliedVisibility
-        if (!force && !cancelSip && !stateChanged && !frameChanged && !visibilityChanged) {
-            if (reveal) reveal(webView)
+        if (!force && !cancelSip && !stateChanged && !frameChanged && !visibilityChanged &&
+            forepawsScript == null
+        ) {
+            if (reveal) reveal(webView) else continueFrameCheck(webView)
             return
         }
         val epoch = pageEpoch
         val script = buildString {
+            if (!forepawsScript.isNullOrBlank()) {
+                append("try {\n")
+                append(meraForepawsInjection(forepawsScript))
+                append("\n} catch (error) { }\n")
+            }
             if (cancelSip) append(meraCareSipExpression(false)).append(";\n")
             if (stateChanged) {
                 append("typeof window.meraAvatarSetState === 'function' && ")
@@ -598,14 +639,88 @@ internal class MeraCareSceneHolder(
             if (disposed || failed || view !== webView || epoch != pageEpoch) {
                 return@evaluateJavascript
             }
-            if (reveal) reveal(webView)
+            if (reveal) reveal(webView) else continueFrameCheck(webView)
         }
     }
 
     private fun reveal(webView: WebView) {
-        if (disposed || failed || view !== webView) return
-        webView.alpha = 1f
-        if (!ready) ready = true
+        if (disposed || failed || view !== webView || !installed) return
+        if (!meraCareFrameVerificationRequired(Build.VERSION.SDK_INT)) {
+            webView.alpha = 1f
+            if (!ready) ready = true
+            return
+        }
+        if (ready || verifyingFrame) return
+        verifyingFrame = true
+        continueFrameCheck(webView)
+    }
+
+    fun continueFrameCheck() {
+        val webView = view ?: return
+        continueFrameCheck(webView)
+    }
+
+    private fun continueFrameCheck(webView: WebView) {
+        if (disposed || failed || !installed || !verifyingFrame || ready) return
+        if (frameCheck != null) return
+        if (!canSampleFrame(webView)) return
+        val delay = if (frameCheckAttempts == 0) {
+            MERA_CARE_FRAME_FIRST_DELAY_MS
+        } else {
+            MERA_CARE_FRAME_RETRY_DELAY_MS
+        }
+        val epoch = pageEpoch
+        val check = object : Runnable {
+            override fun run() {
+                if (frameCheck !== this) return
+                frameCheck = null
+                checkFrame(webView, epoch)
+            }
+        }
+        frameCheck = check
+        webView.postDelayed(check, delay)
+    }
+
+    private fun canSampleFrame(webView: WebView): Boolean =
+        view === webView &&
+            visible && !paused &&
+            webView.isAttachedToWindow &&
+            webView.windowVisibility == View.VISIBLE &&
+            webView.isShown &&
+            webView.width > 0 && webView.height > 0
+
+    private fun checkFrame(webView: WebView, epoch: Long) {
+        if (disposed || failed || !installed || !verifyingFrame || ready ||
+            view !== webView || epoch != pageEpoch || !canSampleFrame(webView)
+        ) return
+        val attempt = frameCheckAttempts + 1
+        frameCheckAttempts = attempt
+        val sample = sampleMeraCareSceneFrame(webView)
+        val verdict = if (sample == null) {
+            MeraCareFrameVerdict.EMPTY
+        } else {
+            meraCareFrameVerdict(sample.argb, sample.width, sample.height)
+        }
+        Log.d(MERA_CARE_FRAME_LOG_TAG, "sample attempt=$attempt verdict=$verdict")
+        when (meraCareFrameNextAction(Build.VERSION.SDK_INT, verdict, attempt)) {
+            MeraCareFrameAction.REVEAL -> {
+                verifyingFrame = false
+                webView.alpha = 1f
+                ready = true
+                Log.d(MERA_CARE_FRAME_LOG_TAG, "success attempts=$attempt")
+            }
+            MeraCareFrameAction.RETRY -> continueFrameCheck(webView)
+            MeraCareFrameAction.FALLBACK -> {
+                Log.w(MERA_CARE_FRAME_LOG_TAG, "fallback attempts=$attempt verdict=$verdict")
+                fail()
+            }
+        }
+    }
+
+    fun cancelFrameCheck() {
+        val webView = view
+        frameCheck?.let { webView?.removeCallbacks(it) }
+        frameCheck = null
     }
 
     /** Starts one sip if all conditions still hold; the callback receives its epoch or null. */
@@ -615,7 +730,9 @@ internal class MeraCareSceneHolder(
             onResult(null)
             return
         }
-        val allowed = sipRequested && !paused && visible && requestedState == MeraAvatarVisualState.WORKING
+        val pawsReady = !meraCareFrameVerificationRequired(Build.VERSION.SDK_INT) || forepawsInjected
+        val allowed = sipRequested && !paused && visible &&
+            requestedState == MeraAvatarVisualState.WORKING && pawsReady
         if (!allowed || sipActive) {
             onResult(null)
             return
@@ -684,6 +801,9 @@ internal class MeraCareSceneHolder(
         sipActive = false
         ready = false
         installed = false
+        cancelFrameCheck()
+        verifyingFrame = false
+        forepawsInjected = false
         readinessCheck?.let { view?.removeCallbacks(it) }
         readinessCheck = null
         val webView = view
@@ -701,10 +821,11 @@ internal class MeraCareSceneHolder(
     fun dispose(lifecycleOwner: LifecycleOwner) {
         if (disposed) return
         val webView = view
-        view = null
         val wasActive = sipActive
         val wasInstalled = installed
         disposed = true
+        cancelFrameCheck()
+        view = null
         readinessCheck?.let { webView?.removeCallbacks(it) }
         readinessCheck = null
         observer?.let { lifecycleOwner.lifecycle.removeObserver(it) }
@@ -713,6 +834,8 @@ internal class MeraCareSceneHolder(
         sipActive = false
         ready = false
         installed = false
+        verifyingFrame = false
+        forepawsInjected = false
         if (webView != null) {
             if (wasActive || wasInstalled) {
                 val cleanup = buildString {
@@ -821,6 +944,7 @@ internal fun createMeraCareSceneWebView(
                 when (event) {
                     Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_DESTROY -> {
                         holder.paused = true
+                        holder.cancelFrameCheck()
                         holder.readinessCheck?.let { removeCallbacks(it) }
                         holder.readinessCheck = null
                         holder.syncState()
@@ -831,6 +955,7 @@ internal fun createMeraCareSceneWebView(
                         onResume()
                         if (holder.installed) {
                             holder.syncState()
+                            holder.continueFrameCheck()
                         } else if (holder.pageFinished && !holder.installing) {
                             waitForMeraCareReady(this, holder)
                         }
