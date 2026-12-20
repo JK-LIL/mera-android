@@ -191,6 +191,7 @@ internal fun MeraCareHeader(
 ) {
     val appContext = LocalContext.current.applicationContext
     val lifecycleOwner = LocalLifecycleOwner.current
+    preloadMeraForepawsScript()
 
     val cachedScript = remember { MeraSipScriptCache.peek() }
     var scriptLoaded by remember { mutableStateOf(cachedScript != null) }
@@ -525,6 +526,15 @@ private class MeraCareSceneHolder(
         val script = buildString {
             append(MERA_FRAME_GATE_SCRIPT)
             append("\n;\n")
+            // Replace the page's typing paws once, before the sip script is installed, so the
+            // same nodes carry the new art through a sip. A runtime error is contained and a
+            // missing asset (null or blank) leaves the original paws; the scene still installs.
+            val forepaws = peekMeraForepawsScript().script
+            if (!forepaws.isNullOrBlank()) {
+                append("try {\n")
+                append(meraForepawsInjection(forepaws))
+                append("\n} catch (error) { }\n")
+            }
             append(sipScript)
             append("\n;\n")
             append(meraCareCupSetupExpression(cupUrl))
@@ -736,11 +746,13 @@ private fun checkMeraCareReady(view: WebView, holder: MeraCareSceneHolder, start
             holder.readinessCheck = null
             return@evaluateJavascript
         }
-        if (value == "true") {
-            if (!holder.pageFinished) return@evaluateJavascript
+        val pageReady = value == "true"
+        if (pageReady && !holder.pageFinished) return@evaluateJavascript
+        if (pageReady && peekMeraForepawsScript().loaded) {
             holder.readinessCheck = null
             holder.installScene(view)
         } else {
+            // The page is not ready yet, or its small forepaw asset is still loading.
             val next = Runnable { checkMeraCareReady(view, holder, started) }
             holder.readinessCheck = next
             val delay = if (SystemClock.uptimeMillis() - started < MERA_READY_TIMEOUT_MS) {

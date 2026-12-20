@@ -173,7 +173,18 @@ private class MeraWebViewHolder {
         val settle = framePause && showing && (stateChanged || !appliedVisibility)
         if (!stateChanged && framePause == appliedFramePause && showing == appliedVisibility) return
         val script = buildString {
-            if (appliedFramePause == null) appendLine("$MERA_FRAME_GATE_SCRIPT;")
+            if (appliedFramePause == null) {
+                appendLine("$MERA_FRAME_GATE_SCRIPT;")
+                // The first gate script also replaces the page's typing paws, before the avatar
+                // is revealed. A runtime error is contained so it cannot block the gate or the
+                // state; a missing asset (null or blank) leaves the original paws.
+                val forepaws = peekMeraForepawsScript().script
+                if (!forepaws.isNullOrBlank()) {
+                    appendLine("try {")
+                    appendLine(meraForepawsInjection(forepaws))
+                    appendLine("} catch (error) { }")
+                }
+            }
             if (stateChanged) {
                 appendLine("typeof window.meraAvatarSetState === 'function' && window.meraAvatarSetState('${requested.jsName}');")
             }
@@ -305,13 +316,15 @@ private fun checkMeraReady(view: WebView, holder: MeraWebViewHolder, started: Lo
             holder.readinessCheck = null
             return@evaluateJavascript
         }
-        if (value == "true") {
-            if (!holder.pageFinished) return@evaluateJavascript
+        val pageReady = value == "true"
+        if (pageReady && !holder.pageFinished) return@evaluateJavascript
+        if (pageReady && peekMeraForepawsScript().loaded) {
+            holder.readinessCheck = null
             holder.ready = true
             holder.syncState()
             view.alpha = 1f
-            holder.readinessCheck = null
         } else {
+            // The page is not ready, or its small forepaw asset is still loading.
             val next = Runnable { checkMeraReady(view, holder, started) }
             holder.readinessCheck = next
             val delay = if (SystemClock.uptimeMillis() - started < MERA_READY_TIMEOUT_MS) {
@@ -340,6 +353,7 @@ fun MeraAvatar(
     deferAvatarIdleMotion: Boolean = false,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    preloadMeraForepawsScript()
     // A new owner means a new Activity/lifecycle: recreate the view and its observer together.
     key(lifecycleOwner) {
         val holder = remember { MeraWebViewHolder() }
