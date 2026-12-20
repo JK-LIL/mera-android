@@ -54,6 +54,9 @@ jobs:
         working-directory: android/deps/rclone-mobile
         run: go test -mod=readonly ./publicwatch
 
+      - name: Check Mera avatar frame gate and sip animation
+        run: node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs
+
       - name: Check Mera camera, touch gestures and fixed-step timing
         run: python3 scripts/mera/run-native-qa.py core --no-bench --deps / --out "$RUNNER_TEMP/mera-core"
 
