@@ -1,5 +1,6 @@
 package io.github.nanomuse.ui.chat
 
+import androidx.compose.foundation.interaction.DragInteraction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,16 +16,22 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeraChatMotionTest {
     @Test fun `open and closed keyboards both return the chat to idle`() {
-        assertFalse(chatInMotion(true, false, 0, 0))
-        assertFalse(chatInMotion(true, false, 980, 980))
-        assertTrue(chatInMotion(true, false, 0, 980))
-        assertTrue(chatInMotion(true, false, 980, 1030))
+        assertFalse(chatInMotion(true, false, stretching = false, from = 0, to = 0))
+        assertFalse(chatInMotion(true, false, stretching = false, from = 980, to = 980))
+        assertTrue(chatInMotion(true, false, stretching = false, from = 0, to = 980))
+        assertTrue(chatInMotion(true, false, stretching = false, from = 980, to = 1030))
     }
 
     @Test fun `a fling still votes when the keyboard settles but hidden tabs never vote`() {
-        assertTrue(chatInMotion(true, true, 980, 980))
-        assertFalse(chatInMotion(false, true, 0, 980))
-        assertFalse(chatInMotion(false, false, 980, 0))
+        assertTrue(chatInMotion(true, true, stretching = false, from = 980, to = 980))
+        assertFalse(chatInMotion(false, true, stretching = false, from = 0, to = 980))
+        assertFalse(chatInMotion(false, false, stretching = false, from = 980, to = 0))
+    }
+
+    @Test fun `a rebound tail keeps motion active only while the chat is visible`() {
+        assertTrue(chatInMotion(true, false, stretching = true, from = 980, to = 980))
+        assertFalse(chatInMotion(false, false, stretching = true, from = 980, to = 980))
+        assertFalse(chatInMotion(true, false, stretching = false, from = 980, to = 980))
     }
 
     private fun demand(dragging: Boolean, scrolling: Boolean, imeAnimating: Boolean) =
@@ -69,6 +76,73 @@ class MeraChatMotionTest {
         runCurrent()
         assertEquals(listOf("acquire", "restore"), recorder.events)
         job.cancelAndJoin()
+    }
+
+    @Test fun `the window lease spans a rebound with an IME transition and releases after it settles`() = runTest {
+        val signals = MutableSharedFlow<ChatScrollDemand>(extraBufferCapacity = 16)
+        val recorder = Recorder()
+        val job = launch {
+            runMeraChatScrollRefresh(signals, recorder::acquire, recorder::restore)
+        }
+        runCurrent()
+
+        signals.tryEmit(demand(dragging = true, scrolling = true, imeAnimating = false))
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+
+        // The finger lifts and the list stops, but its rebound tail is still moving.
+        signals.tryEmit(demand(dragging = false, scrolling = true, imeAnimating = false))
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+
+        // A keyboard transition over that tail neither takes nor drops another lease.
+        signals.tryEmit(demand(dragging = false, scrolling = true, imeAnimating = true))
+        signals.tryEmit(demand(dragging = false, scrolling = true, imeAnimating = false))
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+
+        signals.tryEmit(demand(dragging = false, scrolling = false, imeAnimating = false))
+        runCurrent()
+        advanceTimeBy(MERA_CHAT_SCROLL_RELEASE_MS - 1)
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf("acquire", "restore"), recorder.events)
+        job.cancelAndJoin()
+    }
+
+    @Test fun `the empty-area fallback drag source arms the old window and releases after the grace`() = runTest {
+        val stretch = MeraChatStretch(this)
+        val signals = MutableSharedFlow<ChatScrollDemand>(extraBufferCapacity = 16)
+        val recorder = Recorder()
+        val refresh = launch {
+            runMeraChatScrollRefresh(signals, recorder::acquire, recorder::restore)
+        }
+        val drag = launch {
+            stretch.fallbackInteractions.dragStates().collect { dragging ->
+                signals.tryEmit(demand(dragging = dragging, scrolling = dragging, imeAnimating = false))
+            }
+        }
+        runCurrent()
+
+        val start = DragInteraction.Start()
+        stretch.fallbackInteractions.emit(start)
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+
+        stretch.fallbackInteractions.emit(DragInteraction.Stop(start))
+        runCurrent()
+        advanceTimeBy(MERA_CHAT_SCROLL_RELEASE_MS - 1)
+        runCurrent()
+        assertEquals(listOf("acquire"), recorder.events)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf("acquire", "restore"), recorder.events)
+        drag.cancelAndJoin()
+        refresh.cancelAndJoin()
     }
 
     @Test fun `a scroll resumed inside the grace does not change the window again`() = runTest {

@@ -15,25 +15,29 @@ is described in [MERALAB.md](../MERALAB.md).
   tap plays the shy mood with a single particle burst, and the next tap opens the
   pet page. Without a tap, the capsule returns to its resting entry after 60
   seconds, so the next tap opens the page directly. The idle face stops its SVG
-  redraw while the chat scrolls or its keyboard transition runs, and keeps the
-  last frame visible; while the chat is kept composed under another tab the
-  avatar stops all frame work. Working, happy and shy playback keep their
-  cadence while the chat is visible. A running 60-second completion timer is
-  no longer restarted by recomposition.
+  redraw while the chat scrolls, stretches at either edge or animates its
+  keyboard inset, and keeps the last frame visible; while the chat is kept
+  composed under another tab the avatar stops all frame work. Working, happy
+  and shy playback keep their cadence while the chat is visible. A running
+  60-second completion timer is no longer restarted by recomposition.
 - **Chat scrolling and keyboard.** On Android 15 and newer the chat asks for
-  the high frame-rate category while its list scrolls or the keyboard inset
-  animates, and returns to the default when both settle. On Android 14 and older
-  it raises the window refresh preference only for a finger drag and the fling
-  that follows, and restores it 180 ms after scrolling stops. If a keyboard
-  animation is still running, the window is left untouched until it ends; the
-  streaming auto-follow and keyboard animation do not raise the preference. That
-  window preference is shared per window with the full-screen pet, so overlapping
-  screens do not restore each other's value. This is a request: the system and
-  device decide the result. The keyboard keeps its existing bottom inset. While its inset
-  moves, the bottom layout reuses its subcomposed transcript and composer as
-  long as the footer height is unchanged; the scroll fade is read while drawing
-  instead of recomposing the screen, and the per-frame scroll debug logging is
-  off. If the footer's measured height changes, that part still recomposes.
+  the high frame-rate category while its list scrolls, the keyboard inset
+  animates or the edge stretch is active, including while it rebounds, and
+  returns to the default when all settle. On Android 14 and older it raises the
+  window refresh preference only for a finger drag and the fling that follows,
+  holds it through the stretch rebound and restores it 180 ms after scrolling
+  and the rebound stop. If a keyboard animation is still running, the window
+  is left untouched until it ends; the streaming auto-follow and keyboard
+  animation do not raise the preference. That window preference is shared per
+  window with the full-screen pet, so overlapping screens do not restore each
+  other's value. This is a request: the system and device decide the result.
+  Dragging past the top or bottom of the conversation stretches only the
+  message list, not the header or composer, and the stretch returns to rest.
+  The keyboard keeps its existing bottom inset. While its inset moves, the bottom
+  layout reuses its subcomposed transcript and composer as long as the footer
+  height is unchanged; the scroll fade is read while drawing instead of
+  recomposing the screen, and the per-frame scroll debug logging is off. If the
+  footer's measured height changes, that part still recomposes.
 - **Pet page.** The full character runs locally in C++ and OpenGL ES 3. Touch
   the head or ears, chase the tail, rub a front paw or pull and release it. The
   stage requests a high refresh rate while visible. The system and device decide
@@ -117,9 +121,10 @@ is described in [MERALAB.md](../MERALAB.md).
   an older version saved at the naming step is treated as finished, so that
   step is skipped; an existing name in `SOUL.md` and the chat history stay
   unchanged. A name can still be changed later.
-- **Checks.** The host JVM checks cover the chat-motion gate, the shared window
-  refresh lease, the capsule timer, the bottom-layout slot cache, the native
-  frame scheduler and the header drink's working and cancel conditions.
+- **Checks.** The host JVM checks cover the chat-motion gate, the chat edge
+  stretch and its rebound, the shared window refresh lease, the capsule timer,
+  the bottom-layout slot cache, the native frame scheduler and the header
+  drink's working and cancel conditions.
   `node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs`
   covers the avatar frame gate, the header sip animation and the working
   avatar's typing-paw art, including the sip's reuse of the same two paws;
@@ -127,8 +132,8 @@ is described in [MERALAB.md](../MERALAB.md).
   frames stop their SVG callbacks and mutations with identical frozen pixels.
   Those checks do not measure Android WebView, keyboard-open time, dropped
   frames or presented frames. The native C++ and offscreen EGL suites are in
-  [MERALAB.md](../MERALAB.md); use the device frame timeline for scroll and
-  keyboard separately.
+  [MERALAB.md](../MERALAB.md); use the device frame timeline for scroll, edge
+  stretch and keyboard separately.
 
 The rest of this page is the Android documentation shared with nanoMuse; where it
 names the nanoMuse application id, the `nanomuse://` scheme or the rebranding

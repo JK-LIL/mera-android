@@ -798,9 +798,9 @@ fun ChatScreen(
     // across forward navigation (file preview, env vars, etc.); see
     // ChatViewModel.listState for the why.
     val listState = viewModel.listState
-    // nanoMuse: one signal covers transcript motion and the IME transition, for the
-    // capsule's idle animation and the screen's frame-rate vote.
-    val nmMotion = io.github.nanomuse.ui.chat.rememberMeraChatMotion(listState, nmConversationVisible)
+    // nanoMuse: the transcript can still be rebounding after the list has stopped.
+    val nmStretch = io.github.nanomuse.ui.chat.rememberMeraChatStretch(listState, nmConversationVisible)
+    val nmMotion = io.github.nanomuse.ui.chat.rememberMeraChatMotion(listState, nmConversationVisible, nmStretch)
     // T325: draft persists on the VM so navigation (e.g. push EnvVars and
     // pop back) doesn't wipe what the user has typed. Mirrors iOS
     // `AIChatView` which binds the composer against `vm.inputText`.
@@ -3786,7 +3786,7 @@ fun ChatScreen(
                     androidx.compose.ui.platform.LocalTextToolbar provides markdownToolbar,
                     LocalMinisSelectionController provides selectionController,
                 ) {
-                // Hoisted out of AlwaysStretchOverscrollBox lambda so
+                // Hoisted out of MeraChatStretchBox lambda so
                 // SelectionDragTracker (which lives outside the lambda) can
                 // read the LazyColumn's window-space root coords for edge
                 // auto-scroll calculations.
@@ -3803,7 +3803,8 @@ fun ChatScreen(
                 val reversedFlatItems = remember(flatItems) { flatItems.asReversed() }
                 val newestFlatItem = flatItems.lastOrNull()
                 Box {
-                AlwaysStretchOverscrollBox { sharedEffect ->
+                // nanoMuse: transform the transcript alone, never the header, composer or selection UI.
+                io.github.nanomuse.ui.chat.MeraChatStretchBox(nmStretch, listState) {
                 LazyColumn(
                     state = listState,
                     reverseLayout = true,
@@ -3845,7 +3846,7 @@ fun ChatScreen(
                         // measure and stay vertically aligned.
                         // `wrapContentWidth` centres the capped column inside
                         // the pane. `align` is unavailable here — the enclosing
-                        // AlwaysStretchOverscrollBox passes a plain lambda, not
+                        // MeraChatStretchBox passes a plain lambda, not
                         // a BoxScope.
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .widthIn(max = CHAT_MAX_CONTENT_WIDTH)
@@ -3906,7 +3907,7 @@ fun ChatScreen(
                     // firstVisible=0, firstOffset=0 (logged as the "tool on
                     // screen but not pushed into view" repro on Pixel 4a).
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
-                    overscrollEffect = sharedEffect,
+                    overscrollEffect = null, // nanoMuse: the viewport handles unconsumed motion once.
                 ) {
                     // T13 Resume banner — placed BEFORE items() so reverseLayout
                     // renders it at the visual bottom of the list (just below
@@ -4444,7 +4445,7 @@ fun ChatScreen(
                         }
                     }
                 }
-                } // AlwaysStretchOverscrollBox
+                } // MeraChatStretchBox
                 // SelectionDragTracker bridges gesture-published dragIntent
                 // with listState scroll observation — that's what keeps the
                 // selection extending across newly-scrolled-in shards when

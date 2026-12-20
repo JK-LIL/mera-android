@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imeAnimationSource
@@ -32,6 +33,7 @@ import io.github.nanomuse.ui.pet.MeraDisplayRefresh
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
 /** Keeps a brief drag-to-fling gap from turning one scroll into two window updates. */
@@ -44,25 +46,47 @@ internal data class ChatScrollDemand(
     val imeAnimating: Boolean,
 )
 
-// The two endpoints coincide at rest, including when the keyboard stays open.
-internal fun chatInMotion(visible: Boolean, scrolling: Boolean, from: Int, to: Int): Boolean =
-    visible && (scrolling || from != to)
+// Only a drag proves that a person is scrolling; focus, hover and press must not arm the old
+// system's window refresh. Started and finished drags become a boolean edge per source.
+internal fun InteractionSource.dragStates(): Flow<Boolean> =
+    interactions.mapNotNull { interaction ->
+        when (interaction) {
+            is DragInteraction.Start -> true
+            is DragInteraction.Stop, is DragInteraction.Cancel -> false
+            else -> null
+        }
+    }
+
+// The two endpoints coincide at rest, including when the keyboard stays open. A rebound after
+// the list stops keeps moving, so it votes on a visible tab even though scrolling is false.
+internal fun chatInMotion(
+    visible: Boolean,
+    scrolling: Boolean,
+    stretching: Boolean,
+    from: Int,
+    to: Int,
+): Boolean = visible && (scrolling || stretching || from != to)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun rememberMeraChatMotion(listState: LazyListState, visible: Boolean): State<Boolean> {
+internal fun rememberMeraChatMotion(
+    listState: LazyListState,
+    visible: Boolean,
+    stretch: MeraChatStretch?,
+): State<Boolean> {
     val source = WindowInsets.imeAnimationSource
     val target = WindowInsets.imeAnimationTarget
     val density = LocalDensity.current
     if (visible && Build.VERSION.SDK_INT < 35) {
-        LegacyChatScrollRefresh(listState, source, target, density)
+        LegacyChatScrollRefresh(listState, source, target, density, stretch)
     }
     // Observe endpoints, never the per-frame keyboard height or list offset in composition.
-    return remember(listState, visible, source, target, density) {
+    return remember(listState, visible, source, target, density, stretch) {
         derivedStateOf(structuralEqualityPolicy()) {
             chatInMotion(
                 visible,
                 listState.isScrollInProgress,
+                stretch?.active == true,
                 source.getBottom(density),
                 target.getBottom(density),
             )
@@ -95,32 +119,31 @@ private fun LegacyChatScrollRefresh(
     imeSource: WindowInsets,
     imeTarget: WindowInsets,
     density: Density,
+    stretch: MeraChatStretch?,
 ) {
     val owner = LocalLifecycleOwner.current
     val window = LocalContext.current.hostActivity()?.window ?: return
-    LaunchedEffect(owner, listState, window, imeSource, imeTarget, density) {
+    LaunchedEffect(owner, listState, window, imeSource, imeTarget, density, stretch) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // Older systems expose a window preference only. A drag interaction distinguishes a
-            // person scrolling the transcript from IME-driven layout and the streaming auto-follow,
-            // both of which set isScrollInProgress without asking for a new window.
+            // Older systems expose a window preference only. Drag interactions from the list or
+            // its empty-area fallback distinguish a person scrolling the transcript from IME-driven
+            // layout and the streaming auto-follow, both of which set isScrollInProgress without
+            // asking for a new window.
             val refresh = MeraDisplayRefresh(window, null)
-            val dragging = mutableStateOf(false)
-            val interactions = launch {
-                listState.interactionSource.interactions.collect { interaction ->
-                    when (interaction) {
-                        is DragInteraction.Start -> dragging.value = true
-                        is DragInteraction.Stop -> dragging.value = false
-                        is DragInteraction.Cancel -> dragging.value = false
-                        else -> Unit
-                    }
-                }
+            val listDragging = mutableStateOf(false)
+            val fallbackDragging = mutableStateOf(false)
+            val listDrag = launch {
+                listState.interactionSource.dragStates().collect { listDragging.value = it }
+            }
+            val fallbackDrag = launch {
+                stretch?.fallbackInteractions?.dragStates()?.collect { fallbackDragging.value = it }
             }
             try {
                 runMeraChatScrollRefresh(
                     signals = snapshotFlow {
                         ChatScrollDemand(
-                            dragging = dragging.value,
-                            scrolling = listState.isScrollInProgress,
+                            dragging = listDragging.value || fallbackDragging.value,
+                            scrolling = listState.isScrollInProgress || stretch?.active == true,
                             // Keep the window untouched while the keyboard animates in either
                             // direction; the endpoints settle together when the animation ends.
                             imeAnimating = imeSource.getBottom(density) !=
@@ -131,7 +154,8 @@ private fun LegacyChatScrollRefresh(
                     restore = refresh::restore,
                 )
             } finally {
-                interactions.cancel()
+                listDrag.cancel()
+                fallbackDrag.cancel()
                 refresh.restore()
             }
         }
