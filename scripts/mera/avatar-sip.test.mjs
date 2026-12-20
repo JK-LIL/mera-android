@@ -10,6 +10,8 @@ const sourceUrl = new URL(
   import.meta.url,
 );
 const SOURCE = readFileSync(sourceUrl, 'utf8');
+const FOREPAWS = readFileSync(new URL('../../android/src/android/app/src/main/assets/mera-avatar-forepaws.js', import.meta.url), 'utf8');
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const PNG = 'data:image/png;base64,' + Buffer.from('mera cup png fixture').toString('base64');
 const CAMERA_152 = {
   // fitCamera on a 152x152 square at DPR 2 (the value the packaged page writes at 152x152).
@@ -322,6 +324,13 @@ class FakeElement {
     const siblings = this.parentNode.children;
     return siblings[siblings.indexOf(this) + 1] || null;
   }
+  get innerHTML() {
+    return this._innerHTML || '';
+  }
+  set innerHTML(markup) {
+    this._innerHTML = String(markup);
+    this.innerHTMLWrites = (this.innerHTMLWrites || 0) + 1;
+  }
   querySelector(selector) {
     for (const child of this.children) {
       if (selectorMatches(child, selector)) return child;
@@ -407,6 +416,19 @@ function makePage({width = 228, height = 152, dpr = 2} = {}) {
     paws[side] = paw;
     motions[side] = motion;
   }
+  // Only the selectors used by the forepaw script need descendant support.
+  document.querySelector = selector => {
+    assert.equal(selector, 'html.embed-avatar #stage [data-avatar-prop="typing-paws"]');
+    return document.documentElement.classList.contains('embed-avatar')
+      ? stage.querySelector('[data-avatar-prop="typing-paws"]') : null;
+  };
+  const queryTyping = typingGroup.querySelector.bind(typingGroup);
+  typingGroup.querySelector = selector => {
+    const match = /^\[data-typing-paw="(left|right)"\] \[data-typing-motion\]$/.exec(selector);
+    if (!match) return queryTyping(selector);
+    const paw = queryTyping(`[data-typing-paw="${match[1]}"]`);
+    return paw && paw.querySelector('[data-typing-motion]');
+  };
 
   const now = {time: 0};
   const performance = {now: () => now.time};
@@ -469,6 +491,10 @@ function makePage({width = 228, height = 152, dpr = 2} = {}) {
   const context = vm.createContext({window, document, performance, Event: FakeEvent, console});
   vm.runInContext(SOURCE, context);
   return {window, document, page: context, now, rafQueue, tick, resize, paws, motions, camera, typingGroup, stage, wrap, laptop, limbs};
+}
+
+function installForepaws(env) {
+  vm.runInContext(FOREPAWS, env.page);
 }
 
 function motionCount(document) {
@@ -683,4 +709,127 @@ test('Installing the scene on a page that is not the avatar embed fails without 
   assert.equal(env.window.__meraCareSetCup(PNG), false);
   assert.equal(env.document.getElementById('mera-care-sip-layer'), null);
   assert.equal(env.document.documentElement.classList.contains('mera-care-sip-ready'), false);
+});
+
+test('forepaws replace only the working typing art and preserve the original motion nodes', () => {
+  const env = makePage();
+  const before = {};
+  for (const side of ['left', 'right']) {
+    const motion = env.motions[side];
+    motion.innerHTML = `<path data-original-paw="${side}"/>`;
+    before[side] = {markup: motion.innerHTML, writes: motion.innerHTMLWrites, transform: motion.getAttribute('transform')};
+  }
+  // The original typing-paws markup outside #stage must stay untouched.
+  const outside = env.document.createElementNS(SVG_NS, 'g');
+  outside.setAttribute('data-avatar-prop', 'typing-paws');
+  const outsidePaw = env.document.createElementNS(SVG_NS, 'g');
+  outsidePaw.setAttribute('data-typing-paw', 'left');
+  const outsideMotion = env.document.createElementNS(SVG_NS, 'g');
+  outsideMotion.setAttribute('data-typing-motion', '');
+  outsideMotion.innerHTML = 'original outside art';
+  outsidePaw.appendChild(outsideMotion);
+  outside.appendChild(outsidePaw);
+  env.wrap.appendChild(outside);
+
+  installForepaws(env);
+
+  assert.equal(count(env.document.documentElement, 'data-mera-forepaw'), 2);
+  for (const side of ['left', 'right']) {
+    const motion = env.motions[side];
+    assert.equal(motion.getAttribute('data-mera-forepaw'), side);
+    assert.equal(motion.getAttribute('transform'), before[side].transform);
+    assert.equal(motion.parentNode, env.paws[side]);
+    assert.equal(motion.innerHTMLWrites, before[side].writes + 1);
+    assert.notEqual(motion.innerHTML, before[side].markup);
+    assert.equal(env.paws[side].children.length, 2);
+  }
+  assert.equal(outsideMotion.getAttribute('data-mera-forepaw'), null);
+  assert.equal(outsideMotion.innerHTML, 'original outside art');
+  assert.equal(outsideMotion.innerHTMLWrites, 1);
+  assert.equal(count(env.typingGroup, 'data-typing-motion'), 2);
+});
+
+test('forepaw install is idempotent and adds no frame loop', () => {
+  const env = makePage();
+  let frames = 0;
+  const request = env.window.requestAnimationFrame;
+  env.window.requestAnimationFrame = callback => { frames += 1; return request(callback); };
+  installForepaws(env);
+  const before = ['left', 'right'].map(side => [env.motions[side].innerHTML, env.motions[side].innerHTMLWrites]);
+  assert.deepEqual(before.map(([, writes]) => writes), [1, 1]);
+  assert.equal(frames, 0);
+  assert.equal(env.rafQueue.size, 0);
+
+  installForepaws(env);
+  assert.deepEqual(['left', 'right'].map(side => [env.motions[side].innerHTML, env.motions[side].innerHTMLWrites]), before);
+  assert.equal(frames, 0);
+  assert.equal(env.rafQueue.size, 0);
+  assert.equal(count(env.document.documentElement, 'data-mera-forepaw'), 2);
+  assert.equal(motionCount(env.document), 2);
+});
+
+test('forepaw injection refuses wrong scope or missing nodes without side effects', () => {
+  const run = mutate => {
+    const env = makePage();
+    env.motions.left.innerHTML = 'original left art';
+    env.motions.right.innerHTML = 'original right art';
+    mutate(env);
+    installForepaws(env);
+    assert.equal(count(env.document.documentElement, 'data-mera-forepaw'), 0);
+    assert.equal(env.motions.left.innerHTML, 'original left art');
+    assert.equal(env.motions.right.innerHTML, 'original right art');
+    assert.equal(env.motions.left.innerHTMLWrites, 1);
+    assert.equal(env.motions.right.innerHTMLWrites, 1);
+    assert.equal(env.rafQueue.size, 0);
+  };
+  run(env => env.document.documentElement.classList.remove('embed-avatar'));
+  run(env => env.typingGroup.removeAttribute('data-avatar-prop'));
+  run(env => env.paws.right.removeChild(env.motions.right));
+  run(env => { env.motions.right.namespaceURI = 'http://www.w3.org/1999/xhtml'; });
+});
+
+test('sip moves and restores the same two forepaw-marked motion nodes on finish and cancel', () => {
+  const env = makePage();
+  installForepaws(env);
+  const before = {};
+  for (const side of ['left', 'right']) {
+    const motion = env.motions[side];
+    before[side] = {motion, markup: motion.innerHTML, writes: motion.innerHTMLWrites, transform: motion.getAttribute('transform')};
+  }
+  assert.equal(env.window.__meraCareSetCup(PNG), true);
+  assert.equal(env.window.__meraCareSip(true), true);
+  assert.equal(env.rafQueue.size, 1);
+  assert.equal(motionCount(env.document), 2);
+  assert.equal(motionParents(env.document).join(','), 'mera-care-sip-paw-left,mera-care-sip-paw-right');
+  assert.equal(count(env.document.documentElement, 'data-mera-forepaw'), 2);
+  for (const [time, phase] of [[400, 'push'], [1100, 'slide'], [2050, 'drink']]) {
+    env.tick(time);
+    assert.equal(env.window.__meraCareSipState().phase, phase);
+  }
+  env.tick(4600);
+  assert.equal(env.window.__meraCareSipState().playing, false);
+  assert.equal(env.rafQueue.size, 0);
+
+  const restored = () => {
+    assert.equal(motionParents(env.document).join(','), 'typing-left,typing-right');
+    for (const side of ['left', 'right']) {
+      const motion = env.motions[side];
+      const original = before[side];
+      assert.equal(motion, original.motion);
+      assert.equal(motion.parentNode, env.paws[side]);
+      assert.equal(motion.getAttribute('data-mera-forepaw'), side);
+      assert.equal(motion.getAttribute('transform'), original.transform);
+      assert.equal(motion.style.transform, undefined);
+      assert.equal(motion.innerHTML, original.markup);
+      assert.equal(motion.innerHTMLWrites, original.writes);
+    }
+  };
+  restored();
+
+  assert.equal(env.window.__meraCareSip(true), true);
+  env.tick(5000);
+  assert.equal(env.window.__meraCareSipState().phase, 'push');
+  assert.equal(env.window.__meraCareSip(false), true);
+  assert.equal(env.rafQueue.size, 0);
+  restored();
 });
