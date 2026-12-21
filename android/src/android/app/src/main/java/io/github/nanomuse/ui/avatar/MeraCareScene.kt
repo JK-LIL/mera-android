@@ -217,6 +217,7 @@ internal fun MeraCareHeader(
     }
 
     var sceneFailed by remember(drink, lifecycleOwner) { mutableStateOf(false) }
+    val workArt = if (Build.VERSION.SDK_INT == 36) rememberMeraCareWorkArt() else null
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val viewport = remember(maxWidth, discSize) { meraCareSceneViewport(maxWidth, discSize) }
@@ -224,9 +225,16 @@ internal fun MeraCareHeader(
         val activeScript = sipScript
         val cupData = cupUrl
         val staticFallback = activeScript == null || cupData == null || sceneFailed
-        // Loading keeps the native face and cup everywhere. On Android 16 every scene failure
-        // also stays on that native placeholder instead of creating a legacy WebView.
-        if (!scriptLoaded || !cupLoaded ||
+        // Work takes precedence even if the idle page failed or never finished loading.
+        // This branch owns the only pair of paws and cup and leaves no live WebView behind.
+        if (workArt != null && meraCareNativeWork(Build.VERSION.SDK_INT, avatarState)) {
+            MeraCareRoundBackdrop(viewport, scale, drink, avatarVisible, false, false)
+            val bubble = key(drink, lifecycleOwner) {
+                MeraCareWorkScene(workArt, drink, viewport, scale, active = sipRequested)
+            }
+            MeraCareDiscInteraction(viewport, scale, onClick, contentDescription)
+            MeraCelebration(state = avatarState, discSize = renderedDiameter, sipBubble = bubble)
+        } else if (!scriptLoaded || !cupLoaded ||
             (meraCareFrameVerificationRequired(Build.VERSION.SDK_INT) && staticFallback)
         ) {
             MeraCareRoundBackdrop(

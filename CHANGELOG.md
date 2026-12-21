@@ -14,6 +14,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Restored typing and sipping in the Android 16 header when the idle avatar fell back to a still image.
 - Kept a still image of Mera beside her drink on Android 16 until the header detected the character in the animated view.
 - Switched the header avatar with a served drink to software rendering on Android 16 to avoid a graphics error that could leave Mera invisible or close the app.
 - Changed the chat's top and bottom edge stretch to scale only the message list, leaving the header and composer in place, and kept the high refresh request on through the stretch and its rebound.
