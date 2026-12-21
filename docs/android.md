@@ -77,7 +77,11 @@ is described in [MERALAB.md](../MERALAB.md).
   ends, pauses or stops, or the avatar or served drink is no longer available,
   it stops and the avatar returns to its normal pose for that state instead of
   holding a partial gesture. The cup is decorative and does not use stock or
-  change coins, today's drink or mood.
+  change coins, today's drink or mood. On Android 16, a header with a drink draws
+  typing, work expressions and sips directly on Android Canvas. In other states
+  it uses a software WebView and keeps a tappable still image and cup if the
+  character fails to appear.
+  The full-screen pet and the header without a drink keep their usual renderers.
 - **Performance details.** Tap *Character settings* for the character profile.
   Hold the same button to show or hide the native timing panel. Compare the display
   rate reported by Android with the TextureView update rate and the renderer

@@ -38,8 +38,15 @@ def multiarch():
 def library_dirs(deps: Path):
     arch = multiarch()
     seen, result = set(), []
-    for path in (deps / "usr/lib" / arch, deps / "usr/lib64", deps / "usr/lib",
-                 Path("/lib") / arch, Path("/usr/lib") / arch, Path("/usr/lib64"), Path("/usr/lib")):
+    for path in (
+        deps / "usr/lib" / arch,
+        deps / "usr/lib64",
+        deps / "usr/lib",
+        Path("/lib") / arch,
+        Path("/usr/lib") / arch,
+        Path("/usr/lib64"),
+        Path("/usr/lib"),
+    ):
         resolved = path.resolve() if path.exists() else path
         if resolved not in seen:
             seen.add(resolved)
@@ -56,7 +63,9 @@ def find_library(deps: Path, names):
             candidate = directory / name
             if candidate.exists():
                 return candidate
-    raise SystemExit(f"Missing shared library {names[0]} under {deps} or the system ({'/'.join(str(p) for p in library_dirs(deps))})")
+    raise SystemExit(
+        f"Missing shared library {names[0]} under {deps} or the system ({'/'.join(str(p) for p in library_dirs(deps))})"
+    )
 
 
 def include_dirs(deps: Path):
@@ -91,19 +100,36 @@ def run(command, env=None):
 
 def build(kind: str, out: Path, deps: Path):
     binary = out / ("native-egl-qa" if kind == "egl" else "native-core-qa")
-    command = ["g++", "-std=c++20", "-O2", "-g", "-Wall", "-Wextra", "-I", CPP,
-               HERE / ("native-egl-qa.cpp" if kind == "egl" else "native-core-qa.cpp"),
-               CPP / "simulation.cpp", CPP / "camera.cpp"]
+    command = [
+        "g++",
+        "-std=c++20",
+        "-O2",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-I",
+        CPP,
+        HERE / ("native-egl-qa.cpp" if kind == "egl" else "native-core-qa.cpp"),
+        CPP / "simulation.cpp",
+        CPP / "camera.cpp",
+    ]
     if kind == "egl":
         includes = include_dirs(deps)
         for path in includes:
             command.extend(["-I", path])
-        for header, package in [("EGL/egl.h", "libegl-dev"), ("webp/decode.h", "libwebp-dev"),
-                                ("GLES3/gl3.h", "libgles-dev")]:
-            require_header(includes, header, f"Install {package} or point --deps at unpacked headers.")
-        libraries = [find_library(deps, ("libGLESv2.so.2", "libGLESv2.so")),
-                     find_library(deps, ("libEGL.so.1", "libEGL.so")),
-                     find_library(deps, ("libwebp.so.7", "libwebp.so"))]
+        for header, package in [
+            ("EGL/egl.h", "libegl-dev"),
+            ("webp/decode.h", "libwebp-dev"),
+            ("GLES3/gl3.h", "libgles-dev"),
+        ]:
+            require_header(
+                includes, header, f"Install {package} or point --deps at unpacked headers."
+            )
+        libraries = [
+            find_library(deps, ("libGLESv2.so.2", "libGLESv2.so")),
+            find_library(deps, ("libEGL.so.1", "libEGL.so")),
+            find_library(deps, ("libwebp.so.7", "libwebp.so")),
+        ]
         rpaths = sorted({str(lib.parent) for lib in libraries})
         command.extend([CPP / "renderer.cpp", *libraries, "-lz", f"-Wl,-rpath,{':'.join(rpaths)}"])
     command.extend(["-o", binary])
@@ -115,7 +141,9 @@ def build(kind: str, out: Path, deps: Path):
 def runtime_env(deps: Path):
     env = os.environ.copy()
     paths = [str(path) for path in library_dirs(deps) if path.exists()]
-    env["LD_LIBRARY_PATH"] = ":".join(paths + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else []))
+    env["LD_LIBRARY_PATH"] = ":".join(
+        paths + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else [])
+    )
     env["LIBGL_ALWAYS_SOFTWARE"] = "1"
     # llvmpipe 25.2.8 SIGILLs inside glGenerateMipmap on this aarch64 host (a
     # minimal GLES3 texture probe reproduces it). Mesa softpipe is the working
@@ -128,18 +156,36 @@ def runtime_env(deps: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", nargs="?", default="all", choices=("all", "egl", "web", "compare", "core"))
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "stage", nargs="?", default="all", choices=("all", "egl", "web", "compare", "core")
+    )
     parser.add_argument("--out", default="/tmp/mera-native-qa", type=Path)
-    parser.add_argument("--deps", default=os.environ.get("MERA_NATIVE_DEPS", "/tmp/mera-native-deps"), type=Path,
-                        help="Unpacked dependency root or / for Ubuntu system libraries")
-    parser.add_argument("--mpet", default=None, type=Path,
-                        help="Web lab checkout (default: sibling mpet checkout; env MERA_MPET_ROOT also works)")
+    parser.add_argument(
+        "--deps",
+        default=os.environ.get("MERA_NATIVE_DEPS", "/tmp/mera-native-deps"),
+        type=Path,
+        help="Unpacked dependency root or / for Ubuntu system libraries",
+    )
+    parser.add_argument(
+        "--mpet",
+        default=None,
+        type=Path,
+        help="Web lab checkout (default: sibling mpet checkout; env MERA_MPET_ROOT also works)",
+    )
     parser.add_argument("--bundle", default=None, type=Path)
     parser.add_argument("--launcher", default=None, type=Path)
-    parser.add_argument("--reference", choices=("normalized", "fixed", "legacy"), default="normalized",
-                        help="Use a time-scaled sway reference, unscaled 120 Hz or historical 60 Hz")
-    parser.add_argument("--no-bench", action="store_true", help="skip the C++ microbenchmark in the core stage")
+    parser.add_argument(
+        "--reference",
+        choices=("normalized", "fixed", "legacy"),
+        default="normalized",
+        help="Use a time-scaled sway reference, unscaled 120 Hz or historical 60 Hz",
+    )
+    parser.add_argument(
+        "--no-bench", action="store_true", help="skip the C++ microbenchmark in the core stage"
+    )
     args = parser.parse_args()
     out = args.out.resolve()
     deps = args.deps.resolve()
@@ -166,14 +212,40 @@ def main():
         if not launcher.exists():
             raise SystemExit(f"Missing headless launcher {launcher}; pass --mpet or --launcher")
         web_out.mkdir(parents=True, exist_ok=True)
-        run(["node", HERE / "web-reference.cjs", "--log", log, "--out", web_out,
-             "--bundle", bundle, "--launcher", launcher, "--reference", args.reference])
+        run(
+            [
+                "node",
+                HERE / "web-reference.cjs",
+                "--log",
+                log,
+                "--out",
+                web_out,
+                "--bundle",
+                bundle,
+                "--launcher",
+                launcher,
+                "--reference",
+                args.reference,
+            ]
+        )
 
     def compare():
         if not (egl_out / "native-egl.json").exists() or not (web_out / "web-egl.json").exists():
             raise SystemExit("Run the egl and web stages first.")
-        run(["node", HERE / "compare-qa.cjs", "--native", egl_out, "--web", web_out,
-             "--out", comparison, "--reference", args.reference])
+        run(
+            [
+                "node",
+                HERE / "compare-qa.cjs",
+                "--native",
+                egl_out,
+                "--web",
+                web_out,
+                "--out",
+                comparison,
+                "--reference",
+                args.reference,
+            ]
+        )
 
     def core():
         binary = build("core", out, deps)

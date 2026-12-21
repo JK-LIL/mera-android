@@ -69,17 +69,22 @@
   var REACH_RIGHT_ROTATION = -78;
   var NEAR_LEFT_RELEASE = {x: 342, y: 728, rot: 5};
 
+  // The Android 16 software scene centers the square in layout and rounds its overflow.
+  // The cup and reaching paws stay outside that clip in their sibling SVG.
+  var simpleClip = window.__meraCareSimpleClip === true;
   var CSS = [
     'html.' + CLASS_READY + ' .wrap {',
-    '  left: 50% !important;',
+    simpleClip ? '  left: calc(50% - 50vh) !important;' : '  left: 50% !important;',
     '  top: 0 !important;',
     '  right: auto !important;',
     '  bottom: auto !important;',
     '  width: 100vh !important;',
     '  height: 100vh !important;',
-    '  transform: translateX(-50%) !important;',
-    '  clip-path: circle(50% at 50% 50%) !important;',
-    '  -webkit-clip-path: circle(50% at 50% 50%) !important;',
+    simpleClip ? '  border-radius: 50% !important;' : [
+      '  transform: translateX(-50%) !important;',
+      '  clip-path: circle(50% at 50% 50%) !important;',
+      '  -webkit-clip-path: circle(50% at 50% 50%) !important;'
+    ].join('\n'),
     '  overflow: hidden !important;',
     '}',
     '.' + CLASS_AWAY + ' [data-typing-shadow] { opacity: 0 !important; }'

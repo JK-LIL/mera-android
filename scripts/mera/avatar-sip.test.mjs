@@ -360,7 +360,7 @@ function count(element, attribute) {
   return result;
 }
 
-function makePage({width = 228, height = 152, dpr = 2} = {}) {
+function makePage({width = 228, height = 152, dpr = 2, simpleClip = false} = {}) {
   const document = new FakeElement('document');
   document.documentElement = new FakeElement('html');
   document.head = new FakeElement('head');
@@ -488,6 +488,7 @@ function makePage({width = 228, height = 152, dpr = 2} = {}) {
     window.dispatchEvent(new FakeEvent('resize'));
   }
 
+  if (simpleClip) window.__meraCareSimpleClip = true;
   const context = vm.createContext({window, document, performance, Event: FakeEvent, console});
   vm.runInContext(SOURCE, context);
   return {window, document, page: context, now, rafQueue, tick, resize, paws, motions, camera, typingGroup, stage, wrap, laptop, limbs};
@@ -508,6 +509,26 @@ function motionParents(document) {
   });
   return parents.sort();
 }
+
+test('software scene keeps the cup outside the rounded workspace and accepts paws after setup', () => {
+  const env = makePage({simpleClip: true, dpr: 3});
+  assert.equal(env.window.__meraCareSetCup(PNG), true);
+  const style = env.document.getElementById('mera-care-sip-style').textContent;
+  assert.match(style, /border-radius: 50%/);
+  assert.match(style, /left: calc\(50% - 50vh\)/);
+  assert.doesNotMatch(style, /clip-path|translateX/);
+  assert.equal(env.document.getElementById('mera-care-sip-layer').parentNode, env.document.body);
+  installForepaws(env);
+  assert.equal(env.window.__meraCareSip(true), true);
+  env.tick(2100);
+  assert.equal(motionParents(env.document).join(','), 'mera-care-sip-paw-left,mera-care-sip-paw-right');
+  env.tick(4600);
+  assert.equal(motionParents(env.document).join(','), 'typing-left,typing-right');
+  assert.equal(env.rafQueue.size, 0);
+  const standard = makePage();
+  assert.equal(standard.window.__meraCareSetCup(PNG), true);
+  assert.match(standard.document.getElementById('mera-care-sip-style').textContent, /clip-path: circle/);
+});
 
 test('SetCup is synchronous, idempotent and installs only a static cup with no frame loop', () => {
   const env = makePage();
