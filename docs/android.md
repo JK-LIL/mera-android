@@ -118,6 +118,7 @@ is described in [MERALAB.md](../MERALAB.md).
   the phone, that files and photos come only from what the person chooses to share,
   that important steps are confirmed first, that conversations go to the configured
   model, and that nanoMuse Cloud sync can be switched off in Data controls.
+- **App updates.** In-app update checks and update prompts are off for Mera. Settings and Settings → About show the installed Mera version and build details without checking `nanomuse.cn` or upstream nanoMuse releases, and never offer to download the stock nanoMuse APK (whose plain version tag sorts above `1.0.12-mera.N`). Install updates manually from this fork's GitHub Releases. Tapping the version block on About still copies its build details.
 - **First conversation.** The scripted opening still asks how to address the
   person. Once they confirm a name or nickname, or explicitly decline one, the
   conversation continues directly: Mera no longer asks what the person would
@@ -227,7 +228,7 @@ or newer, `targetSdk` 35). Every release is signed with the same key, so a newer
 installs over the old one and keeps its data. No Play Store listing: *Settings → Version* shows
 the installed build next to the newest release (`nanomuse.cn/dl/index.json` first, this
 repository's GitHub Releases second: *Latest 0.1.x, you have it* / *0.1.x is out, tap to
-update*) and offers the download.
+update*) and offers the download. On the Mera branch these checks are disabled and both places show only the installed version.
 
 In **Settings → About**, tap the version to copy the build number, build type,
 source revision (when available) and signing certificate fingerprint. Keep the

@@ -81,8 +81,8 @@ android {
         applicationId = "io.github.jklil.mpet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 68
-        versionName = "1.0.12-mera.1"
+        versionCode = 69
+        versionName = "1.0.12-mera.2"
 
         // nanoMuse: show the checkout and actual signing configuration on the About page.
         buildConfigField("String", "NM_REVISION", "\"$nanoMuseRevision\"")

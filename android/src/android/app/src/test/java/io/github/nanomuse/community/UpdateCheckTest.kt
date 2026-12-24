@@ -9,6 +9,20 @@ import org.junit.Test
 class UpdateCheckTest {
 
     @Test
+    fun `Mera builds never run background or manual update checks`() {
+        assertFalse(UpdateCheck.ENABLED)
+        val now = 1_000_000L
+        val stale = UpdateCheck.State(checkedAt = now - UpdateCheck.FRESH_MS * 10)
+        val failed = stale.copy(failed = true)
+        assertFalse(UpdateCheck.shouldRefresh(stale, now))
+        assertFalse(UpdateCheck.shouldRefresh(failed, now))
+        // The upstream policy itself stays intact if enabled.
+        assertTrue(UpdateCheck.shouldRefresh(stale, now, enabled = true))
+        assertFalse(UpdateCheck.shouldRefresh(UpdateCheck.State(checkedAt = now), now, enabled = true))
+        assertTrue(UpdateCheck.shouldRefresh(failed.copy(checkedAt = now - 60L * 60 * 1000), now, enabled = true))
+    }
+
+    @Test
     fun `versions compare semver-ish`() {
         assertTrue(UpdateCheck.isNewer("0.1.35", "0.1.34"))
         assertFalse(UpdateCheck.isNewer("0.1.34", "0.1.34"))

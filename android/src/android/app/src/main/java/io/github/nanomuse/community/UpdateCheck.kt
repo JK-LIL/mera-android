@@ -36,6 +36,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Android's package installer via FileProvider without sending the user to a 16-file web page.
  */
 object UpdateCheck {
+    /**
+     * nanoMuse: Mera ships its own APKs from this fork's releases. In-app update checks
+     * against upstream nanoMuse releases are off: upstream semver sorts `1.0.12` above
+     * `1.0.12-mera.N`, which would offer the stock nanoMuse APK as an update to Mera.
+     */
+    const val ENABLED = false
+
     private const val TAG = "UpdateCheck"
     private const val PREFS = "nm.update"
     private const val KEY_LATEST = "latest"
@@ -123,11 +130,17 @@ object UpdateCheck {
         return s
     }
 
+    /** Whether the daily background check should run; always false for Mera builds. */
+    internal fun shouldRefresh(state: State, now: Long, enabled: Boolean = ENABLED): Boolean {
+        if (!enabled) return false
+        val age = now - state.checkedAt
+        return age >= if (state.failed) RETRY_MS else FRESH_MS
+    }
+
     /** A check when the last one is older than a day, or did not get through and is older than an hour. */
     fun refreshIfStale(context: Context) {
-        val s = load(context)
-        val age = System.currentTimeMillis() - s.checkedAt
-        if (age < if (s.failed) RETRY_MS else FRESH_MS) return
+        if (!ENABLED) return
+        if (!shouldRefresh(load(context), System.currentTimeMillis())) return
         checkNow(context)
     }
 
@@ -135,6 +148,7 @@ object UpdateCheck {
 
     /** A check right now (the row's tap). */
     fun checkNow(context: Context) {
+        if (!ENABLED) return
         if (!busy.compareAndSet(false, true)) return
         val app = context.applicationContext
         val current = load(app)
@@ -231,6 +245,7 @@ object UpdateCheck {
 
     /** One verification path for fresh downloads and resumes after the install permission screen. */
     fun downloadAndInstall(context: Context) {
+        if (!ENABLED) return
         val app = context.applicationContext
         val current = load(app)
         if (!current.newer || !busy.compareAndSet(false, true)) return
