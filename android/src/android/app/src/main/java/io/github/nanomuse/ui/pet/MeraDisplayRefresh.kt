@@ -142,7 +142,9 @@ internal class MeraDisplayRefresh(
             viewVoteApplied = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 try {
-                    view?.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
+                    // NO_PREFERENCE removes this view's vote entirely. DEFAULT is NaN, which
+                    // AOSP View still classifies as NORMAL (60 Hz) in INTERMITTENT state.
+                    view?.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_NO_PREFERENCE
                 } catch (_: RuntimeException) {
                     // The view is already detached.
                 }

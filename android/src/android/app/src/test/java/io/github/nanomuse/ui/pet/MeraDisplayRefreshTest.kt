@@ -96,4 +96,45 @@ class MeraDisplayRefreshTest {
         assertEquals(90f, window.preferredRefreshRate, 0f)
         assertEquals(1, window.writes)
     }
+
+    @Test fun `a second owner with another target does not rewrite or restore the window`() {
+        val window = FakeWindow(preferredRefreshRate = 60f)
+        val refreshes = table()
+
+        // The chat owns the window first; the full-screen pet joins later with its own target.
+        assertTrue(refreshes.acquire(window, 120f))
+        assertTrue(refreshes.acquire(window, 90f))
+        assertEquals(120f, window.preferredRefreshRate, 0f)
+        assertEquals(1, window.writes)
+        assertEquals(2, refreshes.ownerCount(window))
+
+        // Releasing either owner must keep the window at the first target.
+        refreshes.release(window)
+        assertEquals(120f, window.preferredRefreshRate, 0f)
+        assertEquals(1, refreshes.ownerCount(window))
+
+        // Only the last owner restores the preference that existed before the first acquire.
+        refreshes.release(window)
+        assertEquals(60f, window.preferredRefreshRate, 0f)
+        assertEquals(0, refreshes.ownerCount(window))
+        assertEquals(2, window.writes)
+    }
+
+    @Test fun `a failed second acquire keeps the first owner and its target`() {
+        val window = FakeWindow(preferredRefreshRate = 60f)
+        val refreshes = table()
+
+        assertTrue(refreshes.acquire(window, 120f))
+        window.failWrites = true
+        // The shared entry is already present, so joining needs no write and must succeed.
+        assertTrue(refreshes.acquire(window, 120f))
+        assertEquals(2, refreshes.ownerCount(window))
+
+        window.failWrites = false
+        refreshes.release(window)
+        assertEquals(120f, window.preferredRefreshRate, 0f)
+        refreshes.release(window)
+        assertEquals(60f, window.preferredRefreshRate, 0f)
+        assertEquals(0, refreshes.ownerCount(window))
+    }
 }
