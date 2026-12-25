@@ -201,6 +201,10 @@ private class MeraWebViewHolder {
             val runnable = Runnable {
                 pendingPauseRunnable = null
                 if (holderDeadOrHidden()) return@Runnable
+                if (!visible || paused || !deferIdleMotion || requested != MeraAvatarVisualState.IDLE) {
+                    pauseDebounce.cancelPending()
+                    return@Runnable
+                }
                 val fired = pauseDebounce.onTimer(token) ?: return@Runnable
                 webView.evaluateJavascript(
                     "window.__meraSetFramePaused && window.__meraSetFramePaused(${fired.targetPause}, false);",
