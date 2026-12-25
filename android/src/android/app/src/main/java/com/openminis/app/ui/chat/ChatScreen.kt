@@ -800,9 +800,9 @@ fun ChatScreen(
     // across forward navigation (file preview, env vars, etc.); see
     // ChatViewModel.listState for the why.
     val listState = viewModel.listState
-    // nanoMuse: the transcript can still be rebounding after the list has stopped.
-    val nmStretch = io.github.nanomuse.ui.chat.rememberMeraChatStretch(listState, nmConversationVisible)
-    val nmMotion = io.github.nanomuse.ui.chat.rememberMeraChatMotion(listState, nmConversationVisible, nmStretch)
+    // nanoMuse: hold a steady window-level high refresh lease while this chat is visible,
+    // and keep idle avatar motion deferred only while the list itself scrolls.
+    val nmMotion = io.github.nanomuse.ui.chat.rememberMeraChatMotion(listState, nmConversationVisible)
     // T325: draft persists on the VM so navigation (e.g. push EnvVars and
     // pop back) doesn't wipe what the user has typed. Mirrors iOS
     // `AIChatView` which binds the composer against `vm.inputText`.
@@ -2483,12 +2483,16 @@ fun ChatScreen(
                         )
                     ),
             ) {
-            // nanoMuse: grow the bar with the face; the name pill keeps its own size below it.
+            // nanoMuse: scale is applied inside MeraCapsule's graphicsLayer; header height
+            // stays fixed so LazyColumn contentPadding never animates frame by frame.
             val nmScale = io.github.nanomuse.ui.avatar.meraCapsuleScale(isStreaming)
             val nmDisc = if (nmHome == null) 36.dp else nmAvatarSize.disc
             val nmCapsuleHeight = if (nmDisc != null) {
-                nmDisc * nmScale + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT -
-                    io.github.nanomuse.ui.avatar.meraCapsuleOverlap(nmScale)
+                nmDisc * io.github.nanomuse.ui.avatar.MERA_NORMAL_CAPSULE_SCALE +
+                    io.github.nanomuse.ui.home.PILL_AREA_HEIGHT -
+                    io.github.nanomuse.ui.avatar.meraCapsuleOverlap(
+                        io.github.nanomuse.ui.avatar.MERA_NORMAL_CAPSULE_SCALE,
+                    )
             } else {
                 10.dp + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT
             }
@@ -3243,9 +3247,6 @@ fun ChatScreen(
                 // header itself is a scrim over the scrolling list.
                 .padding(bottom = padding.calculateBottomPadding())
                 .imePadding()
-                // nanoMuse: vote for the display's high refresh rate while transcript
-                // motion or the IME transition is active.
-                .then(io.github.nanomuse.ui.chat.meraChatFrameRate(nmMotion))
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
         // nanoMuse: merge live steps once so the footer and its reserve agree
@@ -3818,8 +3819,8 @@ fun ChatScreen(
                 val reversedFlatItems = remember(flatItems) { flatItems.asReversed() }
                 val newestFlatItem = flatItems.lastOrNull()
                 Box {
-                // nanoMuse: transform the transcript alone, never the header, composer or selection UI.
-                io.github.nanomuse.ui.chat.MeraChatStretchBox(nmStretch, listState) {
+                // nanoMuse: platform stretch overscroll on the transcript alone, never on header or composer.
+                io.github.nanomuse.ui.chat.MeraChatStretchBox(enabled = nmConversationVisible) { nmSharedOverscroll ->
                 LazyColumn(
                     state = listState,
                     reverseLayout = true,
@@ -3861,7 +3862,7 @@ fun ChatScreen(
                         // measure and stay vertically aligned.
                         // `wrapContentWidth` centres the capped column inside
                         // the pane. `align` is unavailable here — the enclosing
-                        // MeraChatStretchBox passes a plain lambda, not
+                        // MeraChatStretchBox passes a lambda, not
                         // a BoxScope.
                         .wrapContentWidth(Alignment.CenterHorizontally)
                         .widthIn(max = CHAT_MAX_CONTENT_WIDTH)
@@ -3922,7 +3923,7 @@ fun ChatScreen(
                     // firstVisible=0, firstOffset=0 (logged as the "tool on
                     // screen but not pushed into view" repro on Pixel 4a).
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
-                    overscrollEffect = null, // nanoMuse: the viewport handles unconsumed motion once.
+                    overscrollEffect = nmSharedOverscroll,
                 ) {
                     // T13 Resume banner — placed BEFORE items() so reverseLayout
                     // renders it at the visual bottom of the list (just below

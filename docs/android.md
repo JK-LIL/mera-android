@@ -15,29 +15,23 @@ is described in [MERALAB.md](../MERALAB.md).
   tap plays the shy mood with a single particle burst, and the next tap opens the
   pet page. Without a tap, the capsule returns to its resting entry after 60
   seconds, so the next tap opens the page directly. The idle face stops its SVG
-  redraw while the chat scrolls, stretches at either edge or animates its
-  keyboard inset, and keeps the last frame visible; while the chat is kept
+  redraw once continuous scrolling or keyboard motion lasts past 120 ms, and keeps the current
+  frame visible without interrupting the page on brief touch stops; while the chat is kept
   composed under another tab the avatar stops all frame work. Working, happy
   and shy playback keep their cadence while the chat is visible. A running
   60-second completion timer is no longer restarted by recomposition.
-- **Chat scrolling and keyboard.** On Android 15 and newer the chat asks for
-  the high frame-rate category while its list scrolls, the keyboard inset
-  animates or the edge stretch is active, including while it rebounds, and
-  returns to the default when all settle. On Android 14 and older it raises the
-  window refresh preference only for a finger drag and the fling that follows,
-  holds it through the stretch rebound and restores it 180 ms after scrolling
-  and the rebound stop. If a keyboard animation is still running, the window
-  is left untouched until it ends; the streaming auto-follow and keyboard
-  animation do not raise the preference. That window preference is shared per
-  window with the full-screen pet, so overlapping screens do not restore each
-  other's value. This is a request: the system and device decide the result.
-  Dragging past the top or bottom of the conversation stretches only the
-  message list, not the header or composer, and the stretch returns to rest.
-  The keyboard keeps its existing bottom inset. While its inset moves, the bottom
-  layout reuses its subcomposed transcript and composer as long as the footer
-  height is unchanged; the scroll fade is read while drawing instead of
-  recomposing the screen, and the per-frame scroll debug logging is off. If the
-  footer's measured height changes, that part still recomposes.
+- **Chat scrolling and keyboard.** While the chat is visible and resumed, it holds a shared
+  window-level request for the panel's high refresh rate instead of switching frame-rate
+  categories on scroll start, fling end, rebound or keyboard transitions, so LTPO panels do
+  not bounce between 60 Hz and 120 Hz. The request is shared with the full-screen pet and
+  released when the chat leaves the tab or the app goes to the background. This is a request;
+  the system and device decide the actual refresh rate. Dragging past the top or bottom uses
+  the platform's native stretch overscroll (the same `StretchOverscrollEffect` as upstream
+  nanoMuse), preserving normal fling inertia and stretching only the message list, never the
+  header or composer. The header capsule scales its face inside a graphics layer with a fixed
+  header height, so its animation never remeasures the list's top padding frame by frame.
+  The keyboard moves along its existing bottom inset, fades read alpha during drawing, and
+  verbose scroll logs stay off.
 - **Pet page.** The full character runs locally in C++ and OpenGL ES 3. Touch
   the head or ears, chase the tail, rub a front paw or pull and release it. The
   stage requests a high refresh rate while visible. The system and device decide

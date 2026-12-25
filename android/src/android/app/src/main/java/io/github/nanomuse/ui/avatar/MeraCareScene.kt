@@ -521,12 +521,21 @@ internal class MeraCareSceneHolder(
     var appliedFramePause: Boolean? = null
     var sipActive = false
     var sipEpoch = 0L
+    private val pauseDebounce = MeraIdlePauseDebounce()
+    private var pendingPauseRunnable: Runnable? = null
     var disposed = false
         private set
     var failed = false
         private set
 
+    private fun cancelPendingPause(view: WebView) {
+        pauseDebounce.cancelPending()
+        pendingPauseRunnable?.let { view.removeCallbacks(it) }
+        pendingPauseRunnable = null
+    }
+
     fun resetPageState() {
+        view?.let { cancelPendingPause(it) } ?: pauseDebounce.cancelPending()
         pageFinished = false
         pageEpoch += 1
         installing = false
@@ -604,10 +613,43 @@ internal class MeraCareSceneHolder(
         val activeWanted = sipRequested && showing && requestedState == MeraAvatarVisualState.WORKING
         val cancelSip = sipActive && !activeWanted
         val stateChanged = showing && requestedState != appliedState
-        val framePause = !showing || (deferIdleMotion && requestedState == MeraAvatarVisualState.IDLE)
-        val settle = framePause && showing && (stateChanged || !appliedVisibility || !ready)
-        val frameChanged = framePause != appliedFramePause
+        val wantPause = !showing || (deferIdleMotion && requestedState == MeraAvatarVisualState.IDLE)
         val visibilityChanged = showing != appliedVisibility
+        // Never delay initial reveal, frame verification, state changes or lifecycle pauses.
+        val pureIdleDefer = ready && !verifyingFrame && !stateChanged &&
+            !visibilityChanged && appliedFramePause == false && wantPause
+        val decision = if (force || cancelSip || stateChanged || forepawsScript != null) {
+            MeraIdlePauseDebounce.Action.Send(wantPause)
+        } else {
+            pauseDebounce.request(appliedFramePause, wantPause, showing, immediate = !pureIdleDefer)
+        }
+        val targetPause: Boolean? = when (decision) {
+            is MeraIdlePauseDebounce.Action.None -> null
+            is MeraIdlePauseDebounce.Action.Send -> {
+                cancelPendingPause(webView)
+                decision.targetPause
+            }
+            is MeraIdlePauseDebounce.Action.Schedule -> {
+                val token = decision.token
+                val runnable = Runnable {
+                    pendingPauseRunnable = null
+                    if (disposed || failed || view !== webView || !ready || verifyingFrame) return@Runnable
+                    if (requestedState != MeraAvatarVisualState.IDLE || !deferIdleMotion || !visible || paused) {
+                        return@Runnable
+                    }
+                    val fired = pauseDebounce.onTimer(token) ?: return@Runnable
+                    appliedFramePause = fired.targetPause
+                    webView.evaluateJavascript(
+                        "window.__meraSetFramePaused && window.__meraSetFramePaused(${fired.targetPause}, false);",
+                        null,
+                    )
+                }
+                pendingPauseRunnable = runnable
+                webView.postDelayed(runnable, decision.delayMillis)
+                null
+            }
+        }
+        val frameChanged = targetPause != null && targetPause != appliedFramePause
         if (!force && !cancelSip && !stateChanged && !frameChanged && !visibilityChanged &&
             forepawsScript == null
         ) {
@@ -628,12 +670,10 @@ internal class MeraCareSceneHolder(
                 append(requestedState.jsName)
                 append("');\n")
             }
-            if (force || frameChanged || visibilityChanged || settle) {
+            if (targetPause != null) {
                 append("window.__meraSetFramePaused && window.__meraSetFramePaused(")
-                append(framePause)
-                append(", ")
-                append(settle)
-                append(");")
+                append(targetPause)
+                append(", false);")
             }
         }
         if (cancelSip) {
@@ -642,7 +682,7 @@ internal class MeraCareSceneHolder(
         }
         if (stateChanged) appliedState = requestedState
         appliedVisibility = showing
-        appliedFramePause = framePause
+        if (targetPause != null) appliedFramePause = targetPause
         webView.evaluateJavascript(script) {
             if (disposed || failed || view !== webView || epoch != pageEpoch) {
                 return@evaluateJavascript
@@ -802,6 +842,7 @@ internal class MeraCareSceneHolder(
 
     private fun fail() {
         if (failed || disposed) return
+        view?.let { cancelPendingPause(it) }
         failed = true
         installing = false
         sipEpoch += 1
@@ -828,6 +869,7 @@ internal class MeraCareSceneHolder(
 
     fun dispose(lifecycleOwner: LifecycleOwner) {
         if (disposed) return
+        view?.let { cancelPendingPause(it) } ?: pauseDebounce.cancelPending()
         val webView = view
         val wasActive = sipActive
         val wasInstalled = installed

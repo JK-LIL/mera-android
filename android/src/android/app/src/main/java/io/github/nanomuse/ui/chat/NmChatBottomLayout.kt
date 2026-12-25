@@ -22,9 +22,9 @@ private enum class BottomSlot { Footer, Content }
 
 /**
  * Keeps a subcomposed slot's content lambda identical while [key] stays the same.
- * SubcomposeLayout treats a new lambda instance as changed content and recomposes that
- * slot on the next measure. During an IME animation every frame remeasures this layout,
- * but only a changed footer height needs a new content lambda.
+ * A stable lambda lets SubcomposeLayout skip recomposition of the slot when the key has
+ * not changed; callers must key by the semantic inputs of [create], never by an animated
+ * per-frame size unless [create] truly captures it.
  */
 internal class NmBottomSlotCache<K : Any, T : Any> {
     private var cachedKey: K? = null
@@ -65,7 +65,6 @@ fun NmChatBottomLayout(
         }
         slot
     }
-    val bodySlotCache = remember { NmBottomSlotCache<Dp, @Composable () -> Unit>() }
 
     SubcomposeLayout(modifier) { constraints ->
         val width = constraints.maxWidth
@@ -80,13 +79,10 @@ fun NmChatBottomLayout(
         )
         val bottomChromeHeight = footer.height + inset
         val bottomChromeHeightDp = bottomChromeHeight.toDp()
-        val bodySlot = bodySlotCache.getOrPut(bottomChromeHeightDp) {
-            val slot: @Composable () -> Unit = {
-                Box(Modifier.fillMaxSize()) {
-                    currentContent.value.invoke(this, bottomChromeHeightDp)
-                }
+        val bodySlot: @Composable () -> Unit = {
+            Box(Modifier.fillMaxSize()) {
+                currentContent.value.invoke(this, bottomChromeHeightDp)
             }
-            slot
         }
         val body = subcompose(BottomSlot.Content, bodySlot).single().measure(Constraints.fixed(width, height))
 

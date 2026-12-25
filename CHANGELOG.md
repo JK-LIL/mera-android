@@ -14,6 +14,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Held a steady window-level high refresh request while the chat is visible instead of toggling frame-rate categories on scroll, rebound and keyboard motion, restoring the platform stretch overscroll so fling inertia is no longer swallowed, fixing the header capsule height so scaling never remeasures the list, and debouncing idle avatar pause during brief scrolls.
+
 - Disabled in-app update checks, version prompts and in-app APK downloads on Mera; Settings and About show the installed build and Mera versions update from this fork's releases.
 
 - Restored typing and sipping in the Android 16 header when the idle avatar fell back to a still image.

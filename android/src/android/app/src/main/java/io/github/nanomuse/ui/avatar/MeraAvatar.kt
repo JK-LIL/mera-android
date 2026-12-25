@@ -163,17 +163,57 @@ private class MeraWebViewHolder {
     var deferIdleMotion = false
     var appliedVisibility = false
     var appliedFramePause: Boolean? = null
+    private val pauseDebounce = MeraIdlePauseDebounce()
+    private var pendingPauseRunnable: Runnable? = null
+
+    private fun cancelPendingPause(view: WebView) {
+        pauseDebounce.cancelPending()
+        pendingPauseRunnable?.let { view.removeCallbacks(it) }
+        pendingPauseRunnable = null
+    }
+
+    fun cancelPendingPause() {
+        view?.let { cancelPendingPause(it) } ?: pauseDebounce.cancelPending()
+        pendingPauseRunnable = null
+    }
 
     fun syncState() {
         val webView = view ?: return
         if (!pageFinished || !ready) return
         val showing = visible && !paused
         val stateChanged = showing && requested != applied
-        val framePause = !showing || (deferIdleMotion && requested == MeraAvatarVisualState.IDLE)
-        val settle = framePause && showing && (stateChanged || !appliedVisibility)
-        if (!stateChanged && framePause == appliedFramePause && showing == appliedVisibility) return
+        val firstGate = appliedFramePause == null
+        val wantPause = !showing || (deferIdleMotion && requested == MeraAvatarVisualState.IDLE)
+        // Immediate on init, state change, visibility change or explicit sync; debounced only
+        // for a pure idle-defer transition on an already-synced visible view.
+        val decision = pauseDebounce.request(
+            appliedPause = appliedFramePause,
+            wantPause = wantPause,
+            showing = showing,
+            immediate = firstGate || stateChanged || showing != appliedVisibility,
+        )
+        val shouldSendPause = decision is MeraIdlePauseDebounce.Action.Send
+        if (decision !is MeraIdlePauseDebounce.Action.Schedule) {
+            cancelPendingPause(webView)
+        }
+        if (decision is MeraIdlePauseDebounce.Action.Schedule) {
+            val token = decision.token
+            val runnable = Runnable {
+                pendingPauseRunnable = null
+                if (holderDeadOrHidden()) return@Runnable
+                val fired = pauseDebounce.onTimer(token) ?: return@Runnable
+                webView.evaluateJavascript(
+                    "window.__meraSetFramePaused && window.__meraSetFramePaused(${fired.targetPause}, false);",
+                    null,
+                )
+                appliedFramePause = fired.targetPause
+            }
+            pendingPauseRunnable = runnable
+            webView.postDelayed(runnable, decision.delayMillis)
+        }
+        if (!stateChanged && !firstGate && showing == appliedVisibility && !shouldSendPause) return
         val script = buildString {
-            if (appliedFramePause == null) {
+            if (firstGate) {
                 appendLine("$MERA_FRAME_GATE_SCRIPT;")
                 // The first gate script also replaces the page's typing paws, before the avatar
                 // is revealed. A runtime error is contained so it cannot block the gate or the
@@ -188,15 +228,29 @@ private class MeraWebViewHolder {
             if (stateChanged) {
                 appendLine("typeof window.meraAvatarSetState === 'function' && window.meraAvatarSetState('${requested.jsName}');")
             }
-            append("window.__meraSetFramePaused($framePause, $settle);")
+            if (shouldSendPause) {
+                val targetPause = (decision as MeraIdlePauseDebounce.Action.Send).targetPause
+                append("window.__meraSetFramePaused($targetPause, false);")
+            }
         }
         webView.evaluateJavascript(script, null)
         if (stateChanged) applied = requested
         appliedVisibility = showing
-        appliedFramePause = framePause
+        if (shouldSendPause) appliedFramePause = (decision as MeraIdlePauseDebounce.Action.Send).targetPause
+    }
+
+    private fun holderDeadOrHidden(): Boolean = view == null || disposed
+
+    var disposed = false
+        private set
+
+    fun markDisposed() {
+        disposed = true
+        cancelPendingPause()
     }
 
     fun resetPageState() {
+        cancelPendingPause()
         pageFinished = false
         ready = false
         applied = null
@@ -359,6 +413,7 @@ fun MeraAvatar(
         val holder = remember { MeraWebViewHolder() }
         DisposableEffect(lifecycleOwner) {
             onDispose {
+                holder.markDisposed()
                 holder.observer?.let { lifecycleOwner.lifecycle.removeObserver(it) }
                 holder.observer = null
                 val view = holder.view

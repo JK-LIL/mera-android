@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,7 +43,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val NORMAL_CAPSULE_SCALE = 1.13f
+internal const val NORMAL_CAPSULE_SCALE = 1.13f
+const val MERA_NORMAL_CAPSULE_SCALE: Float = NORMAL_CAPSULE_SCALE
 internal const val WORKING_CAPSULE_SCALE = 2f
 
 /** The finished face and its bubble stay for this long, measured on the real-time clock. */
@@ -273,12 +275,13 @@ fun MeraCapsule(
         modifier = modifier.fillMaxWidth().zIndex(1f),
     ) {
         if (discSize != null) {
-            // The slot spans the safe title area, not just the disc: the bubble is laid out
-            // with matchParentSize and needs that width; only its height is the scaled disc.
+            // Fixed measurement slot (1.13x disc) so neither TopAppBar nor LazyColumn
+            // remeasures on every frame of the capsule scale tween. Only placement and
+            // graphicsLayer scale read `scale` below.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .requiredHeight(discSize * scale)
+                    .requiredHeight(discSize * NORMAL_CAPSULE_SCALE)
                     .zIndex(1f),
                 contentAlignment = Alignment.Center,
             ) {
@@ -323,10 +326,24 @@ fun MeraCapsule(
         } else {
             Spacer(Modifier.height(10.dp))
         }
+        val pillBaseTop = if (discSize != null) discSize * NORMAL_CAPSULE_SCALE else 10.dp
+        val pillTargetTop = if (discSize != null) {
+            discSize * scale - meraCapsuleOverlap(scale)
+        } else {
+            10.dp
+        }
         Box(
             modifier = Modifier
                 .heightIn(min = PILL_AREA_HEIGHT)
-                .then(pullUp(if (discSize != null) meraCapsuleOverlap(scale) else 0.dp)),
+                // Placement-only offset: the name pill lands on the exact pixel position of
+                // the old layout for every scale, while measure/layout size never animates.
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val dy = (pillTargetTop - pillBaseTop).roundToPx()
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(0, dy)
+                    }
+                },
             contentAlignment = Alignment.TopCenter,
         ) {
             MuseNamePill(name, statusLine, statusColor, onClick = guarded(onNameClick ?: onAvatarClick))
