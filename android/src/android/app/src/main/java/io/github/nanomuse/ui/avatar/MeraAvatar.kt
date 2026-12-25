@@ -236,7 +236,8 @@ private class MeraWebViewHolder {
             }
             if (shouldSendPause) {
                 val targetPause = (decision as MeraIdlePauseDebounce.Action.Send).targetPause
-                append("window.__meraSetFramePaused($targetPause, false);")
+                val settle = targetPause && showing && (stateChanged || !appliedVisibility)
+                append("window.__meraSetFramePaused($targetPause, $settle);")
             }
         }
         webView.evaluateJavascript(script, null)

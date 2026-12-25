@@ -66,6 +66,8 @@ fun NmChatBottomLayout(
         slot
     }
 
+    val bodySlotCache = remember { NmBottomSlotCache<Dp, @Composable () -> Unit>() }
+
     SubcomposeLayout(modifier) { constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -79,10 +81,13 @@ fun NmChatBottomLayout(
         )
         val bottomChromeHeight = footer.height + inset
         val bottomChromeHeightDp = bottomChromeHeight.toDp()
-        val bodySlot: @Composable () -> Unit = {
-            Box(Modifier.fillMaxSize()) {
-                currentContent.value.invoke(this, bottomChromeHeightDp)
+        val bodySlot = bodySlotCache.getOrPut(bottomChromeHeightDp) {
+            val slot: @Composable () -> Unit = {
+                Box(Modifier.fillMaxSize()) {
+                    currentContent.value.invoke(this, bottomChromeHeightDp)
+                }
             }
+            slot
         }
         val body = subcompose(BottomSlot.Content, bodySlot).single().measure(Constraints.fixed(width, height))
 

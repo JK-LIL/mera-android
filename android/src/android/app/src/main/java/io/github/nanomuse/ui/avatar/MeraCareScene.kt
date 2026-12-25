@@ -676,9 +676,12 @@ internal class MeraCareSceneHolder(
                 append("');\n")
             }
             if (targetPause != null) {
+                val settle = targetPause && showing && (stateChanged || !appliedVisibility || !ready)
                 append("window.__meraSetFramePaused && window.__meraSetFramePaused(")
                 append(targetPause)
-                append(", false);")
+                append(", ")
+                append(settle)
+                append(");")
             }
         }
         if (cancelSip) {
