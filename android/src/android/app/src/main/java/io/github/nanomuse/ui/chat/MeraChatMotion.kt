@@ -23,8 +23,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.nanomuse.ui.pet.MeraDisplayRefresh
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flow
 
 /** What the window refresh lease reacts to: chat visibility and resumed lifecycle, nothing else. */
 internal data class ChatRefreshDemand(val active: Boolean)
@@ -101,12 +103,15 @@ internal fun rememberMeraChatHighRefresh(visible: Boolean) {
     LaunchedEffect(window, active) {
         if (!active) return@LaunchedEffect
         val refresh = MeraDisplayRefresh(window, null)
-        refresh.acquire()
-        try {
-            kotlinx.coroutines.awaitCancellation()
-        } finally {
-            refresh.restore()
-        }
+        // The flow stays open so the lease is held until this effect leaves the composition.
+        collectChatRefreshLeases(
+            flow {
+                emit(ChatRefreshDemand(active = true))
+                awaitCancellation()
+            },
+            refresh::acquire,
+            refresh::restore,
+        )
     }
 }
 
