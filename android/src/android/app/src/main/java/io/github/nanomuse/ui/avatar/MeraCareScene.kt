@@ -613,7 +613,8 @@ internal class MeraCareSceneHolder(
         val activeWanted = sipRequested && showing && requestedState == MeraAvatarVisualState.WORKING
         val cancelSip = sipActive && !activeWanted
         val stateChanged = showing && requestedState != appliedState
-        val wantPause = !showing || (deferIdleMotion && requestedState == MeraAvatarVisualState.IDLE)
+        val wantPause = !showing ||
+            (ready && !verifyingFrame && deferIdleMotion && requestedState == MeraAvatarVisualState.IDLE)
         val visibilityChanged = showing != appliedVisibility
         // Never delay initial reveal, frame verification, state changes or lifecycle pauses.
         val pureIdleDefer = ready && !verifyingFrame && !stateChanged &&
@@ -633,8 +634,12 @@ internal class MeraCareSceneHolder(
                 val token = decision.token
                 val runnable = Runnable {
                     pendingPauseRunnable = null
-                    if (disposed || failed || view !== webView || !ready || verifyingFrame) return@Runnable
+                    if (disposed || failed || view !== webView || !ready || verifyingFrame) {
+                        pauseDebounce.cancelPending()
+                        return@Runnable
+                    }
                     if (requestedState != MeraAvatarVisualState.IDLE || !deferIdleMotion || !visible || paused) {
+                        pauseDebounce.cancelPending()
                         return@Runnable
                     }
                     val fired = pauseDebounce.onTimer(token) ?: return@Runnable

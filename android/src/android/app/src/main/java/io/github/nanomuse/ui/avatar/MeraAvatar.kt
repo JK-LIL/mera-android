@@ -201,7 +201,9 @@ private class MeraWebViewHolder {
             val runnable = Runnable {
                 pendingPauseRunnable = null
                 if (holderDeadOrHidden()) return@Runnable
-                if (!visible || paused || !deferIdleMotion || requested != MeraAvatarVisualState.IDLE) {
+                if (!ready || !pageFinished || !visible || paused || !deferIdleMotion ||
+                    requested != MeraAvatarVisualState.IDLE
+                ) {
                     pauseDebounce.cancelPending()
                     return@Runnable
                 }

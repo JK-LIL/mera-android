@@ -283,44 +283,55 @@ fun MeraCapsule(
                     .fillMaxWidth()
                     .requiredHeight(discSize * NORMAL_CAPSULE_SCALE)
                     .zIndex(1f),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.TopCenter,
             ) {
-                if (todayDrink != null) {
-                    // With a drink the unified scene owns the resting cup, the original drawing
-                    // paws and the sip, in a rectangular WebView around the same round disc.
-                    MeraCareHeader(
-                        mood = mood,
-                        discSize = discSize,
-                        scale = scale,
-                        avatarState = visualState,
-                        drink = todayDrink,
-                        onClick = guarded(onAvatarClick),
-                        contentDescription = avatarDescription,
-                        avatarVisible = avatarVisible,
-                        deferAvatarIdleMotion = deferAvatarIdleMotion,
-                        sipRequested = careSipEnabled,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                } else {
-                    // No drink: keep the original round header path unchanged.
-                    AgentAvatarDisc(
-                        mood = mood,
-                        discSize = discSize,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                        avatarState = visualState,
-                        contentDescription = avatarDescription,
-                        onClick = guarded(onAvatarClick),
-                        avatarVisible = avatarVisible,
-                        deferAvatarIdleMotion = deferAvatarIdleMotion,
-                    )
-                    MeraCelebration(
-                        state = visualState,
-                        discSize = discSize * scale,
-                        sipBubble = false,
-                    )
+                // Place a rendered-disc-height box at the slot's top edge, just as the old
+                // variable-height slot did. The face centre lands at 0.5 * scale * disc
+                // (e.g. 1.0 * disc at working scale, above the pill at 2.0 * disc - overlap)
+                // and MeraCelebration still measures against the rendered disc height.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .requiredHeight(discSize * scale),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (todayDrink != null) {
+                        // With a drink the unified scene owns the resting cup, the original drawing
+                        // paws and the sip, in a rectangular WebView around the same round disc.
+                        MeraCareHeader(
+                            mood = mood,
+                            discSize = discSize,
+                            scale = scale,
+                            avatarState = visualState,
+                            drink = todayDrink,
+                            onClick = guarded(onAvatarClick),
+                            contentDescription = avatarDescription,
+                            avatarVisible = avatarVisible,
+                            deferAvatarIdleMotion = deferAvatarIdleMotion,
+                            sipRequested = careSipEnabled,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    } else {
+                        // No drink: keep the original round header path unchanged.
+                        AgentAvatarDisc(
+                            mood = mood,
+                            discSize = discSize,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                            avatarState = visualState,
+                            contentDescription = avatarDescription,
+                            onClick = guarded(onAvatarClick),
+                            avatarVisible = avatarVisible,
+                            deferAvatarIdleMotion = deferAvatarIdleMotion,
+                        )
+                        MeraCelebration(
+                            state = visualState,
+                            discSize = discSize * scale,
+                            sipBubble = false,
+                        )
+                    }
                 }
             }
         } else {
