@@ -706,8 +706,29 @@ class ChatViewModel(
     }
 
     /**
-     * [T-android-silent-first-token] Watch one turn's placeholder for a reply that never
-     * starts.
+     * [T-android-missing-reply-row] Drop side-channel entries that no row can render.
+     *
+     * Only the run that is writing right now may hold a live key; any other key is a
+     * leftover whose row is gone. Keeping it would draw a second, permanently empty
+     * "thinking" row, would let a late trailing flush revive it after the turn, and
+     * would break the renderer's frozen/live split (it asks for the first row matching
+     * ANY live key and falls back to `size` when none matches — freezing everything).
+     * Cheap in the normal single-stream case: the map size check returns immediately.
+     */
+    private fun nmDropOrphanLiveDeltas(keepId: String) {
+        val live = _streamingById.value
+        if (live.size <= 1) return
+        val orphans = io.github.nanomuse.chat.ChatReplyRows
+            .orphanLiveIds(_messages.value, live.keys, { it.id }) - keepId
+        if (orphans.isEmpty()) return
+        AppLogger.warning(TAG_STREAM, "dropping ${orphans.size} orphan stream delta(s): $orphans")
+        // Cancel their pending trailing flushes first: those run on viewModelScope and
+        // are not cancelled by streamJob, so one could re-add the entry afterwards.
+        for (id in orphans) clearStreamFlushState(id)
+        _streamingById.value = live - orphans
+    }
+
+
      *
      * The typing dots and the "waiting for the model" line are drawn from the
      * placeholder alone, so a request whose first chunk never arrives leaves the person
@@ -10318,6 +10339,13 @@ class ChatViewModel(
         // clear the side-channel entry so post-turn reads (history rebuild,
         // persist, agent loop) see the canonical truth.
         if (isStreaming) {
+            // [T-android-missing-reply-row] One live row at a time: a delta left
+            // behind by an abandoned run (its row gone, no writer left) draws its own
+            // empty thinking row AND keeps the renderer's frozen/live split aimed at
+            // a row that does not exist, which is how the whole transcript can stop
+            // updating. The run that is writing right now is the only one allowed to
+            // hold a key here.
+            nmDropOrphanLiveDeltas(keepId = id)
             val toolBlocksImmutable = toolBlocks.toList()
 
             // [T-android-stream-flush-dualpath] Dual-path flush at the
