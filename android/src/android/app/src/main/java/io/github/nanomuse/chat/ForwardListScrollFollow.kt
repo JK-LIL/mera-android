@@ -92,8 +92,8 @@ class ForwardListScrollFollow(
      */
     fun onSend(nowMs: Long): Boolean {
         lastUserInputAtMs = nowMs
-        if (userDragging) return false
         following = true
+        if (userDragging) return false
         return true
     }
 

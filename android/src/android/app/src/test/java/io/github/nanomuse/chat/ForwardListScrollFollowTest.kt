@@ -111,7 +111,10 @@ class ForwardListScrollFollowTest {
     @Test fun `send while finger is still dragging waits for release and quiet window`() {
         val f = ForwardListScrollFollow()
         f.onUserDragStarted(nowMs = 1_000L)
+        assertTrue(f.userScrollActive)
         assertFalse(f.onSend(nowMs = 1_050L))
+        assertTrue(f.following)
+        assertFalse(f.shouldFollowStream(nearBottom(), nowMs = 1_100L))
         assertFalse(f.canRunPendingSend(nowMs = 1_200L))
         f.onUserDragEnded(nowMs = 1_300L)
         assertFalse(f.canRunPendingSend(nowMs = 1_500L))

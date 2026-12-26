@@ -619,8 +619,8 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
         if (follow.onSend(now)) {
             pendingSend = false
             scope.launch {
-                val target = (transcript.size + 2 - 1).coerceAtLeast(0)
                 try {
+                    val target = (itemCount() - 1).coerceAtLeast(0)
                     listState.animateScrollToItem(target)
                 } catch (ce: kotlinx.coroutines.CancellationException) {
                     throw ce
