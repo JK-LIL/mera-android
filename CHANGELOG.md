@@ -16,7 +16,9 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 - Stopped streaming auto-scroll from pulling the chat or Coding transcript back to the bottom while a finger is on the list or the user scrolls or flings away, cancelling pending settle pins on touch and resuming follow only after returning to the bottom or explicitly sending/jumping to latest.
 
-- Held a steady window-level high refresh request while the chat is visible instead of toggling frame-rate categories on scroll, rebound and keyboard motion, restoring the platform stretch overscroll so fling inertia is no longer swallowed, fixing the header capsule height so scaling never remeasures the list, and debouncing idle avatar pause during brief scrolls.
+- Kept the name and status visible below Mera's enlarged avatar while she works, without shifting the conversation on every animation frame.
+
+- Held a steady window-level high refresh request while the chat is visible instead of toggling frame-rate categories on scroll, rebound and keyboard motion, restored the platform stretch overscroll so fling inertia is no longer swallowed, and debounced idle avatar pause during brief scrolls.
 
 - Disabled in-app update checks, version prompts and in-app APK downloads on Mera; Settings and About show the installed build and Mera versions update from this fork's releases.
 

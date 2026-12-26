@@ -28,8 +28,9 @@ is described in [MERALAB.md](../MERALAB.md).
   the system and device decide the actual refresh rate. Dragging past the top or bottom uses
   the platform's native stretch overscroll (the same `StretchOverscrollEffect` as upstream
   nanoMuse), preserving normal fling inertia and stretching only the message list, never the
-  header or composer. The header capsule scales its face inside a graphics layer with a fixed
-  header height, so its animation never remeasures the list's top padding frame by frame.
+  header or composer. When Mera starts working, the header makes room for the larger face
+  and the name and status below it. It returns to its resting height once the face shrinks
+  back, without changing the list's top padding on every animation frame.
   The keyboard moves along its existing bottom inset, fades read alpha during drawing, and
   verbose scroll logs stay off.
 - **Pet page.** The full character runs locally in C++ and OpenGL ES 3. Touch

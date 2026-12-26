@@ -2453,19 +2453,11 @@ fun ChatScreen(
                         )
                     ),
             ) {
-            // nanoMuse: scale is applied inside MeraCapsule's graphicsLayer; header height
-            // stays fixed so LazyColumn contentPadding never animates frame by frame.
+            // nanoMuse: reserve the working height before growing and until the shrink ends,
+            // so the capsule stays inside the bar without animating LazyColumn contentPadding.
             val nmScale = io.github.nanomuse.ui.avatar.meraCapsuleScale(isStreaming)
             val nmDisc = if (nmHome == null) 36.dp else nmAvatarSize.disc
-            val nmCapsuleHeight = if (nmDisc != null) {
-                nmDisc * io.github.nanomuse.ui.avatar.MERA_NORMAL_CAPSULE_SCALE +
-                    io.github.nanomuse.ui.home.PILL_AREA_HEIGHT -
-                    io.github.nanomuse.ui.avatar.meraCapsuleOverlap(
-                        io.github.nanomuse.ui.avatar.MERA_NORMAL_CAPSULE_SCALE,
-                    )
-            } else {
-                10.dp + io.github.nanomuse.ui.home.PILL_AREA_HEIGHT
-            }
+            val nmCapsuleHeight = io.github.nanomuse.ui.avatar.meraCapsuleHeight(nmDisc, isStreaming, nmScale)
             TopAppBar(
                 title = {
                     // iOS-style centered layout: "nanoMuse" + group row + provider·model row
