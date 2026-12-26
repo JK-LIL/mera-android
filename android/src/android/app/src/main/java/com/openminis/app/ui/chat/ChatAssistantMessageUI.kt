@@ -1013,38 +1013,41 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
             // touch on Compose's smaller pause-threshold scroller, so we
             // honor the user's drag the way the outer chat list does.
             var userScrolledAway by remember(block.id) { mutableStateOf(false) }
+            var innerFingerDown by remember(block.id) { mutableStateOf(false) }
+            var innerUserDragging by remember(block.id) { mutableStateOf(false) }
             LaunchedEffect(scrollState, block.id) {
-                snapshotFlow {
-                    Triple(
-                        scrollState.value,
-                        scrollState.maxValue,
-                        scrollState.isScrollInProgress,
-                    )
-                }.collect { (v, max, dragging) ->
-                    // A nonzero gap from the bottom while the user is actively
-                    // dragging counts as "they took control". We don't flip
-                    // back until the gap closes — gives them room to scroll
-                    // up briefly without ping-ponging.
-                    val gap = (max - v).coerceAtLeast(0)
-                    when {
-                        dragging && gap > 4 -> userScrolledAway = true
-                        gap <= 4 -> userScrolledAway = false
+                scrollState.interactionSource.interactions.collect { interaction ->
+                    when (interaction) {
+                        is androidx.compose.foundation.interaction.DragInteraction.Start -> {
+                            innerUserDragging = true
+                            innerFingerDown = true
+                        }
+                        is androidx.compose.foundation.interaction.DragInteraction.Stop,
+                        is androidx.compose.foundation.interaction.DragInteraction.Cancel,
+                        -> {
+                            innerUserDragging = false
+                            innerFingerDown = false
+                        }
+                        else -> Unit
                     }
                 }
             }
-            // Auto-follow: on every content growth, scroll to the new bottom.
-            // `snapshotFlow { block.content.length }` is recomposition-cheap
-            // and only ticks when the block's text actually grew.
+            LaunchedEffect(scrollState, block.id, innerUserDragging) {
+                snapshotFlow { scrollState.value to scrollState.maxValue }
+                    .collect { (v, max) ->
+                        val gap = (max - v).coerceAtLeast(0)
+                        if (gap <= 4) {
+                            userScrolledAway = false
+                        } else if (innerUserDragging || innerFingerDown) {
+                            userScrolledAway = true
+                        }
+                    }
+            }
             LaunchedEffect(scrollState, block.id, isStreaming) {
                 if (!isStreaming) return@LaunchedEffect
                 snapshotFlow { block.content.length }
                     .collect {
-                        if (userScrolledAway) return@collect
-                        // scrollTo (not animateScrollTo) — animating fights
-                        // back-to-back token ticks; iOS uses a 0.15s linear
-                        // animation, but Compose's animateScrollTo cancels
-                        // any in-flight scroll, so streaming bursts get
-                        // jankier than a direct snap.
+                        if (userScrolledAway || innerFingerDown || innerUserDragging) return@collect
                         scrollState.scrollTo(scrollState.maxValue)
                     }
             }
@@ -1052,6 +1055,20 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 modifier = Modifier
                     .padding(top = 6.dp)
                     .heightIn(max = 300.dp)
+                    .pointerInput(scrollState) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            innerFingerDown = true
+                            try {
+                                while (true) {
+                                    val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                                    if (ev.changes.none { it.pressed }) break
+                                }
+                            } finally {
+                                innerFingerDown = false
+                            }
+                        }
+                    }
                     .verticalScroll(scrollState),
             ) {
                 if (isTruncated) {

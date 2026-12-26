@@ -5,15 +5,18 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 
-/** Keeps transcript-follow intent separate from positions changed by streaming or layout. */
+/**
+ * Bridges user-input nested scroll deltas and flings into [ChatFollowPolicy].
+ *
+ * Only `NestedScrollSource.UserInput` deltas affect follow intent: programmatic
+ * `scrollToItem` / `ScrollScope.scrollBy` use `SideEffect` (or bypass nested-scroll
+ * dispatch altogether) and never detach the user from the bottom.
+ */
 class ChatScrollFollowConnection(
-    private val isNearBottom: () -> Boolean,
-    private val setDetached: (Boolean) -> Unit,
+    private val policy: ChatFollowPolicy,
 ) : NestedScrollConnection {
-    private var flingTowardsLatest = false
-
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput) updateIntent(available.y)
+        if (source == NestedScrollSource.UserInput) policy.onUserScrollDelta(available.y)
         return Offset.Zero
     }
 
@@ -22,27 +25,22 @@ class ChatScrollFollowConnection(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        if (source == NestedScrollSource.UserInput) updateIntent(consumed.y)
+        // onPreScroll already saw the gesture delta; pass nonzero remaining/pre deltas
+        // only when pre did not fire (e.g. inner child consumed pre-delta). Avoid
+        // double-counting by ignoring zero deltas in the policy itself.
+        if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
+            policy.onUserScrollDelta(consumed.y)
+        }
         return Offset.Zero
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        flingTowardsLatest = available.y < 0f
+        if (available.y != 0f) policy.onUserFlingStart(available.y)
         return Velocity.Zero
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (flingTowardsLatest && isNearBottom()) setDetached(false)
-        flingTowardsLatest = false
+        policy.onUserFlingEnd()
         return Velocity.Zero
-    }
-
-    private fun updateIntent(deltaY: Float) {
-        // A new gesture supersedes a previous fling even if its completion arrives late.
-        if (deltaY != 0f) flingTowardsLatest = false
-        // With reverseLayout, a downward finger movement reveals older rows.
-        // Detach before the child consumes it so the next token cannot win a race.
-        if (deltaY > 0f) setDetached(true)
-        else if (deltaY < 0f && isNearBottom()) setDetached(false)
     }
 }

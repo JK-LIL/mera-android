@@ -29,6 +29,7 @@ import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.ui.input.pointer.pointerInput
 // nanoMuse: preserve transcript-reading intent across streamed content and layout changes.
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.nanomuse.chat.ChatFollowPolicy
 import io.github.nanomuse.chat.ChatScrollFollowConnection
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.animation.scaleIn
@@ -1464,8 +1465,31 @@ fun ChatScreen(
     // size its per-frame steps.
 
     // nanoMuse: streaming can move list geometry without user input. Keep reading
-    // intent separate, driven by the nested user-scroll connection below.
+    // intent in one policy: finger down / user drag / user fling blocks every auto
+    // scroll immediately, and scrolling away from bottom detaches until the user
+    // returns to bottom (or explicitly sends / taps jump-to-bottom).
     var userScrolledAway by remember { mutableStateOf(false) }
+    val followPolicy = remember(listState) {
+        ChatFollowPolicy(
+            isNearBottom = { isNearBottom.value },
+            onFollowingChange = { following -> userScrolledAway = !following },
+        )
+    }
+    LaunchedEffect(followPolicy) { userScrolledAway = !followPolicy.following }
+    // [follow-guard] Pin index 0 (newest/bottom) ONLY while auto-follow is allowed
+    // right now. `expectedEpoch` invalidates delayed settles if the user touched or
+    // scrolled the list between scheduling and execution.
+    val pinBottomIfFollowing: suspend (String, Boolean, Long?) -> Boolean =
+        { source, requireNearBottom, expectedEpoch ->
+            val allowed = followPolicy.canAutoScroll &&
+                (!requireNearBottom || isNearBottom.value) &&
+                (expectedEpoch == null || followPolicy.epoch == expectedEpoch) &&
+                !listState.isScrollInProgress
+            if (allowed) {
+                tracedScrollToItem(source, 0, 0)
+            }
+            allowed
+        }
 
     // [T-android-scrollbtn-turn-walk] Up-button turn-walk state, mirroring iOS
     // `lastJumpedUserId` (dcdec3c5). Holds the id of the user message the
@@ -1676,7 +1700,9 @@ fun ChatScreen(
         if (targetIndex == null) {
             val maxIdx = (info.totalItemsCount - 1).coerceAtLeast(0)
             var probe = 0
-            while (targetIndex == null && probe <= maxIdx && guard++ < 200) {
+            while (targetIndex == null && probe <= maxIdx && guard++ < 200 &&
+                !followPolicy.userTouchActive
+            ) {
                 tracedScrollToItem("FAB-UP/seek", probe, 0)
                 targetIndex = indexOfTargetKey()
                 // Advance past whatever is now on screen rather than one row at
@@ -1804,12 +1830,13 @@ fun ChatScreen(
         viewModel.nmMarkPersonTurn() // nanoMuse: the person started this turn (StarPrompt counts those)
         viewModel.nmSendComposer(rawText) // nanoMuse: explicitly marks a local composer submission.
         noteSendForInputModePref()
-        userScrolledAway = false
+        followPolicy.onExplicitJumpToBottom()
+        val sendEpoch = followPolicy.epoch
         coroutineScope.launch {
             tracedScrollToItem("SEND-PATH/initial", 0, 0)
             kotlinx.coroutines.delay(100)
-            // nanoMuse: a later reading gesture takes precedence over this delayed pin.
-            if (!userScrolledAway) tracedScrollToItem("SEND-PATH/settle", 0, 0)
+            // nanoMuse: a later touch or reading gesture cancels this delayed pin.
+            pinBottomIfFollowing("SEND-PATH/settle", false, sendEpoch)
         }
     }
     // nanoMuse: leave a short grace after a drag before following newly streamed text.
@@ -1834,6 +1861,8 @@ fun ChatScreen(
             when (interaction) {
                 is androidx.compose.foundation.interaction.DragInteraction.Start -> {
                     isUserDragging = true
+                    followPolicy.onDragStart()
+                    lastInterruptMs = System.currentTimeMillis()
                     // [T-android-scrollbtn-turn-walk] A manual drag breaks the
                     // up-button's turn-walk chain: the next tap should re-anchor
                     // to wherever the user landed, not continue the old sequence.
@@ -1841,35 +1870,27 @@ fun ChatScreen(
                 }
                 is androidx.compose.foundation.interaction.DragInteraction.Stop -> {
                     isUserDragging = false
+                    followPolicy.onDragEnd()
                     lastInterruptMs = System.currentTimeMillis()
-                    // nanoMuse: nested user-scroll deltas own follow intent. A drag-stop
-                    // position can already have changed because another chunk was measured.
                 }
-                is androidx.compose.foundation.interaction.DragInteraction.Cancel ->
+                is androidx.compose.foundation.interaction.DragInteraction.Cancel -> {
                     isUserDragging = false
+                    followPolicy.onDragEnd()
+                    lastInterruptMs = System.currentTimeMillis()
+                }
                 else -> Unit
             }
         }
     }
-    // nanoMuse: only an actual return gesture, a send or the existing down button
-    // reattaches follow. IME changes and final markdown reflow are layout, not intent.
-    val readingScrollConnection = remember(listState, isNearBottom) {
-        ChatScrollFollowConnection(
-            isNearBottom = { isNearBottom.value },
-            setDetached = { userScrolledAway = it },
-        )
+    // nanoMuse: user-input nested scroll deltas and flings feed the same policy.
+    val readingScrollConnection = remember(followPolicy) {
+        ChatScrollFollowConnection(followPolicy)
     }
-    // [T-android-tool-autoscroll] Start-of-turn edge from ViewModel: resume() /
-    // retryLast() / retryFromMessage() / rerunFromToolBlock() emit Unit on
-    // forceScrollToBottom because they don't append a new user-message row, so
-    // LE(messages.size) below skips them. Without this collector the "Minis is
-    // thinking…" placeholder stays parked behind the input bar until the first
-    // streamed token finally bumps the auto-follow tuple.
-    LaunchedEffect(listState, viewModel) {
+    LaunchedEffect(listState, followPolicy) {
         viewModel.forceScrollToBottom.collect {
-            // Match the user-send path: clear any prior "scrolled away" flag
-            // so the streaming auto-follow stays active for the new turn.
-            userScrolledAway = false
+            // Explicit retry/resume/rerun intent: follow the new turn, but a later
+            // touch cancels any settle.
+            followPolicy.onExplicitJumpToBottom()
             tracedScrollToItem("FORCE-SCROLL-TO-BOTTOM(resume/retry/rerun)", 0, 0)
         }
     }
@@ -1878,12 +1899,10 @@ fun ChatScreen(
     LaunchedEffect(messages.size) {
         val lastMsg = messages.lastOrNull() ?: return@LaunchedEffect
         if (lastMsg.role != "user") return@LaunchedEffect
-        // T255: catch-all reset so any user-message append path
-        // (send button / Enter / enqueue-while-streaming / future
-        // entry points) restores auto-follow even if a call-site reset
-        // was missed.
+        // Never override a finger that is already on the transcript.
+        if (followPolicy.userTouchActive) return@LaunchedEffect
         lastUserAppendMs = System.currentTimeMillis()
-        userScrolledAway = false
+        followPolicy.onExplicitJumpToBottom()
         tracedScrollToItem("LE(messages.size)USER-SEND-SNAP", 0, 0)
     }
     // T128: streaming auto-follow when the user is at the bottom.
@@ -1919,7 +1938,7 @@ fun ChatScreen(
     // separate edge-triggered LE that fires once per stream END, not per
     // token — async self-sizing / image height settling needs the safety
     // net but not at 50ms cadence.
-    LaunchedEffect(listState, userScrolledAway) {
+    LaunchedEffect(listState, followPolicy) {
         // T-streaming-side-channel: combine the canonical messages flow
         // with streamingById so growth signals (content length, toolBlocks
         // count, awaiting flag) reflect the live stream — otherwise the
@@ -1977,63 +1996,30 @@ fun ChatScreen(
             .sample(120L)
             .collect {
                 if (!viewModel.isStreaming.value) return@collect
-                if (userScrolledAway) return@collect
+                // [follow-guard] Never compete with a finger on the list, a user
+                // drag/fling, or a user who moved away from the bottom. Also allow
+                // a short settle window after a user fling before resuming follow.
+                if (!followPolicy.canAutoScroll) return@collect
                 if (listState.isScrollInProgress) return@collect
                 val sinceInterrupt = System.currentTimeMillis() - lastInterruptMs
-                if (sinceInterrupt < 1000L) return@collect
-                // [T-android-stream-grow-anim] Frame-driven glide to the bottom.
-                // animateScrollToItem(0) was the problem: when the viewport had
-                // fallen >= 1 item behind (diagnostics showed fIdx=1..5 during
-                // fast streams), it snaps most of the distance instantly and
-                // animates only the final sliver — reading as "no animation".
-                // Instead, scroll toward the bottom a bounded amount per frame
-                // inside one scroll session until index 0 is fully pinned
-                // (fIdx==0 && fOff==0). Every frame moves, so the whole catch-up
-                // is visibly animated regardless of how many items behind we
-                // are. We never measure item heights (the source of earlier
-                // stutter) — we just step toward the bottom and stop when the
-                // pin condition is met. In reverseLayout, the bottom (newest,
-                // index 0) is the NEGATIVE scroll direction.
+                if (sinceInterrupt < 600L) return@collect
                 if (listState.firstVisibleItemIndex != 0 ||
                     listState.firstVisibleItemScrollOffset != 0
                 ) {
-                    // [T-android-stream-grow-anim review] Cold start: item sizes
-                    // not measured yet → avgItemSize==0 → the distance estimate
-                    // is bogus and the glide would under-scroll. Snap instead;
-                    // by the next sample the cache is warm and glides resume.
                     if (avgItemSize.value <= 0) {
-                        tracedScrollToItem("LE(streaming-content)cold", 0, 0)
+                        pinBottomIfFollowing("LE(streaming-content)cold", true, null)
                         return@collect
                     }
-                    // [T-android-stream-grow-anim] Ease-out frame-driven glide
-                    // to the bottom. Each frame moves a fraction of the
-                    // estimated remaining distance so the motion decelerates as
-                    // it lands (curveEaseOut, the shape iOS uses for its 0.2s
-                    // contentOffset animate). Two caps keep it smooth on the
-                    // matched matters:
-                    //   • per-frame step is capped well BELOW a typical
-                    //     streaming fragment (~tens of px) so a single frame
-                    //     can never leap a whole item — that leap was the
-                    //     residual "frames=1 jump" in earlier diagnostics
-                    //     (avg-estimated remaining over-shot, step hit the cap,
-                    //     one frame crossed an item).
-                    //   • a gentler 0.22 fraction + 14px floor stretches even a
-                    //     short catch-up across several frames, so it always
-                    //     reads as a glide rather than a hop.
-                    // Distance uses the running average visible-item height (an
-                    // aggregate, not a per-item delta, so no re-block noise).
                     val avg = avgItemSize.value.toFloat().coerceAtLeast(1f)
-                    // Step ceiling: ~40% of the average item, so >= ~3 frames
-                    // cross any one item. Bounded to a sane absolute window.
                     val stepCeil = (avg * 0.40f).coerceIn(28f, 80f)
-                    runCatching {
+                    try {
                         listState.scroll {
                             var guard = 0
                             while (
                                 (listState.firstVisibleItemIndex != 0 ||
                                     listState.firstVisibleItemScrollOffset != 0) &&
-                                // nanoMuse: observe reading intent before every animation frame.
-                                !userScrolledAway && guard < 120
+                                // Re-check every frame: touch press alone stops the glide.
+                                followPolicy.canAutoScroll && guard < 120
                             ) {
                                 guard++
                                 val remaining = listState.firstVisibleItemIndex * avg +
@@ -2044,6 +2030,10 @@ fun ChatScreen(
                                 if (consumed == 0f) break
                             }
                         }
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        // Position drift / viewport not ready: retry on next sample.
                     }
                 }
             }
@@ -2057,32 +2047,23 @@ fun ChatScreen(
     // VM flow directly (turn-level signal) rather than reading per-token
     // assistant content, so this state doesn't tick during a stream.
     val streamingNowFlag = isStreaming
-    LaunchedEffect(streamingNowFlag) {
+    LaunchedEffect(streamingNowFlag, followPolicy) {
         if (streamingNowFlag) return@LaunchedEffect  // edge fires only on streaming→idle
-        // [T-android-stream-end-reflow-flicker-v18] The user-was-reading
-        // branch is a HARD NO-OP. After the v18 ChatFlatItems fix (keep
-        // rawFragments on the last assistant turn regardless of
-        // isStreaming), the mdblock key set no longer changes across
-        // stream-end, so LazyColumn's key reconciliation preserves the
-        // user's visual position natively. Versions v6..v17 of this LE
-        // tried every cross-key restore strategy (exact, fuzzy, neighbor,
-        // numeric, totalItems-delta) and every one made the symptom
-        // worse — see commits cd08a334 and 9873a3ed for the analysis.
+        // Only settle for a user who is STILL following and NOT touching the list.
+        // Delayed pins carry `endEpoch` so a finger landing during the 220ms/900ms
+        // window cancels them instead of yanking the viewport down.
+        val endEpoch = followPolicy.epoch
+        if (!followPolicy.canAutoScroll) return@LaunchedEffect
         kotlinx.coroutines.delay(220)
-        if (userScrolledAway || listState.isScrollInProgress) return@LaunchedEffect
-        val sinceInterrupt = System.currentTimeMillis() - lastInterruptMs
-        if (sinceInterrupt < 1000L) return@LaunchedEffect
-        // At-bottom settle: user was following the stream; re-pin to
-        // index 0 so async self-sizing (code blocks / tables / images)
-        // finishing after our last per-token scrollToItem still leaves
-        // the bottom item flush with the viewport bottom.
-        tracedScrollToItem("stream-end/AT-BOTTOM-RE-PIN", 0, 0)
-        withFrameNanos { }
+        pinBottomIfFollowing("stream-end/AT-BOTTOM-RE-PIN", true, endEpoch)
         kotlinx.coroutines.delay(900)
-        if (userScrolledAway || listState.isScrollInProgress) return@LaunchedEffect
-        if (listState.firstVisibleItemIndex != 0) {
-            val sinceDrag = System.currentTimeMillis() - lastInterruptMs
-            if (sinceDrag > 1500L) tracedScrollToItem("stream-end/LATE-REPIN", 0, 0)
+        if (followPolicy.canAutoScroll &&
+            followPolicy.epoch == endEpoch &&
+            isNearBottom.value &&
+            !listState.isScrollInProgress &&
+            listState.firstVisibleItemIndex != 0
+        ) {
+            tracedScrollToItem("stream-end/LATE-REPIN", 0, 0)
         }
     }
     // T170: layoutInfo-driven safety net. iOS pins via contentSize KVO on
@@ -2106,28 +2087,17 @@ fun ChatScreen(
                 info.viewportEndOffset,
             )
         }.distinctUntilChanged().collectLatest { _ ->
-            if (userScrolledAway) return@collectLatest
+            // Never fight a finger/drag/fling or a user who left bottom.
+            if (!followPolicy.canAutoScroll) return@collectLatest
             if (listState.isScrollInProgress) return@collectLatest
             if (!isNearBottom.value) return@collectLatest
-            // Pin only if the current offset has actually drifted from
-            // the bottom (avoid no-op scroll spam).
             val info = listState.layoutInfo
             val bottomItemNow = info.visibleItemsInfo.firstOrNull { it.index == 0 }
-            // T180/T181: in reverseLayout=true, the bottom item (index 0,
-            // newest) anchors to viewport bottom when its offset == 0.
-            // When NEW items are inserted at index 0 and the LazyList does
-            // NOT auto-shift older items, the bottom item ends up below
-            // the viewport (negative offset). That's the only drift we
-            // need to fix. Don't react to gap<0 — for a tall bottom item
-            // that's the correct anchored-at-bottom state.
             val bottomOffsetNow = bottomItemNow?.offset ?: 0
             if (bottomOffsetNow >= 0) return@collectLatest
-            tracedScrollToItem("LAYOUT-DRIFT-SNAP", 0, 0)
-            val infoAfter = listState.layoutInfo
-            val bottomNow = infoAfter.visibleItemsInfo.firstOrNull { it.index == 0 }
-            if (bottomNow != null && bottomNow.offset < 0) {
-                tracedScrollBy("LAYOUT-DRIFT-CLIP", bottomNow.offset.toFloat())
-            }
+            // Drifted off-bottom below viewport edge; only snap when no user gesture
+            // happened since the layout sample was read.
+            pinBottomIfFollowing("LAYOUT-DRIFT-SNAP", true, followPolicy.epoch)
         }
     }
     // nanoMuse: scroll completion and list geometry do not change follow intent.
@@ -3328,22 +3298,15 @@ fun ChatScreen(
                 // delta triggers a follow. iOS does the same in V3:54-68
                 // when contentInset.bottom changes.
                 LaunchedEffect(bottomChromeHeight, bottomReserve) {
-                    // [T-android-send-no-autoscroll-behind-preview] Send-grace
-                    // bypass: within SEND_FOLLOW_GRACE_MS of a user message
-                    // append the isNearBottom gate is waived — the user JUST
-                    // sent (userScrolledAway was explicitly reset), but the
-                    // freshly-inserted user/thinking rows leave the live
-                    // anchor transiently "not at bottom", which used to skip
-                    // this pin and strand the new rows behind the floating
-                    // tool bar when the reserve grew. All gates stay in force
-                    // outside the grace window, so the C2 stream-end
-                    // protections are untouched (a stream end is never
-                    // within 2s of the user's send).
+                    // Send-grace may bypass a transient isNearBottom=false right after
+                    // sending, but NEVER bypass an active finger/drag/fling or a user
+                    // who manually scrolled away since sending.
                     val sinceSendMs = System.currentTimeMillis() - lastUserAppendMs
-                    val sendGrace = lastUserAppendMs > 0L && sinceSendMs in 0..SEND_FOLLOW_GRACE_MS
-                    if (!userScrolledAway && (isNearBottom.value || sendGrace)) {
+                    val sendGrace = lastUserAppendMs > 0L && sinceSendMs in 0..SEND_FOLLOW_GRACE_MS &&
+                        followPolicy.canAutoScroll
+                    if (followPolicy.canAutoScroll && (isNearBottom.value || sendGrace)) {
                         val reason = if (!isNearBottom.value) "send-grace" else "near-bottom"
-                        tracedScrollToItem("reserve-change/$reason", 0, 0)
+                        pinBottomIfFollowing("reserve-change/$reason", false, null)
                     }
                 }
                 // T120: removed three streaming-time LaunchedEffects that
@@ -3645,21 +3608,21 @@ fun ChatScreen(
                         !isQueuedBubble
                     ) return@LaunchedEffect
                     if (newest.key == lastTrailingPinKey) return@LaunchedEffect
-                    if (userScrolledAway) return@LaunchedEffect
+                    // Gate on the unified follow policy (no finger down, no drag/fling,
+                    // user still following bottom). Only record the dedup key after an
+                    // actual pin so a skipped attempt never blocks a legitimate follow
+                    // once the user returns to the bottom.
+                    if (!followPolicy.canAutoScroll) return@LaunchedEffect
                     if (listState.isScrollInProgress) return@LaunchedEffect
                     val sinceInterrupt = System.currentTimeMillis() - lastInterruptMs
-                    if (sinceInterrupt < 1000L) return@LaunchedEffect
-                    // Pin fires when EITHER (a) we're inside the send-grace
-                    // window (the original "freshly sent, snap the typing
-                    // row up" case), OR (b) the agent loop is actively
-                    // streaming AND the user hasn't manually scrolled away.
-                    // History readers fail (b) on userScrolledAway.
+                    if (sinceInterrupt < 600L) return@LaunchedEffect
                     val sinceSendForPin = System.currentTimeMillis() - lastUserAppendMs
                     val sendGrace = lastUserAppendMs > 0L && sinceSendForPin <= SEND_FOLLOW_GRACE_MS
-                    val streamingActive = viewModel.isStreaming.value && !userScrolledAway
+                    val streamingActive = viewModel.isStreaming.value
                     if (!sendGrace && !streamingActive) return@LaunchedEffect
-                    lastTrailingPinKey = newest.key
-                    tracedScrollToItem("trailing-row/${newest.contentType}", 0, 0)
+                    if (pinBottomIfFollowing("trailing-row/${newest.contentType}", false, followPolicy.epoch)) {
+                        lastTrailingPinKey = newest.key
+                    }
                 }
                 // messageId → isCompactedHistory map. Used to fade entire
                 // assistant-row clusters (header + text + tool pills) at
@@ -3848,6 +3811,28 @@ fun ChatScreen(
                         bottom = bottomChromeHeight + bottomReserve,
                     ),
                     modifier = Modifier
+                        // nanoMuse: finger landing (even before any pixel moves) immediately
+                        // pauses auto-follow so streaming tokens never fight a reading touch.
+                        .pointerInput(followPolicy) {
+                            awaitEachGesture {
+                                awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                                )
+                                followPolicy.onPointerPressed()
+                                try {
+                                    // Track until all fingers leave the screen (or gesture ends).
+                                    while (true) {
+                                        val event = awaitPointerEvent(
+                                            androidx.compose.ui.input.pointer.PointerEventPass.Final,
+                                        )
+                                        if (event.changes.none { it.pressed }) break
+                                    }
+                                } finally {
+                                    followPolicy.onPointerReleased()
+                                }
+                            }
+                        }
                         // nanoMuse: detach on the user's first movement, before any next chunk.
                         .nestedScroll(readingScrollConnection)
                         .fillMaxWidth()
@@ -3971,12 +3956,12 @@ fun ChatScreen(
                                 // mounts a frame or two later — pin once now,
                                 // then again after 100ms so the indicator
                                 // doesn't land below the fold.
-                                userScrolledAway = false
+                                followPolicy.onExplicitJumpToBottom()
+                                val resumeEpoch = followPolicy.epoch
                                 coroutineScope.launch {
                                     tracedScrollToItem("RESUME-BANNER/initial", 0, 0)
                                     kotlinx.coroutines.delay(100)
-                                    // nanoMuse: a later reading gesture takes precedence over this delayed pin.
-                                    if (!userScrolledAway) tracedScrollToItem("RESUME-BANNER/settle", 0, 0)
+                                    pinBottomIfFollowing("RESUME-BANNER/settle", false, resumeEpoch)
                                 }
                             })
                         }
@@ -4138,8 +4123,9 @@ fun ChatScreen(
                                 // wasn't enough — users still saw a tappable
                                 // Retry that silently no-op'd.
                                 onRetry = if (isStreaming) null else ({
+                                    followPolicy.onExplicitJumpToBottom()
                                     coroutineScope.launch {
-                                        tracedScrollToItem("RETRY-FROM-MSG", 0, 0)
+                                        if (!followPolicy.userTouchActive) tracedScrollToItem("RETRY-FROM-MSG", 0, 0)
                                     }
                                     safeMutate { viewModel.retryFromMessage(item.message.id) }
                                 }),
@@ -4162,7 +4148,7 @@ fun ChatScreen(
                                     if (prefill != null) {
                                         viewModel.setInputText(prefill)
                                         coroutineScope.launch {
-                                            tracedScrollToItem("EDIT-MSG", 0, 0)
+                                            pinBottomIfFollowing("EDIT-MSG", true, null)
                                         }
                                         try { inputFocusRequester.requestFocus() } catch (_: IllegalStateException) {}
                                     }
@@ -4311,8 +4297,9 @@ fun ChatScreen(
                                 // safeMutate tears down the selection toolbar
                                 // before the truncation reshuffles the list.
                                 onRerunFromHere = if (!isStreaming) ({
+                                    followPolicy.onExplicitJumpToBottom()
                                     coroutineScope.launch {
-                                        tracedScrollToItem("RERUN-FROM-TOOL", 0, 0)
+                                        if (!followPolicy.userTouchActive) tracedScrollToItem("RERUN-FROM-TOOL", 0, 0)
                                     }
                                     safeMutate { viewModel.rerunFromToolBlock(item.messageId, item.block.id) }
                                 }) else null,
@@ -4396,19 +4383,19 @@ fun ChatScreen(
                             is FlatChatItem.AssistantError -> io.github.nanomuse.ui.chat.NmProviderErrorOrBanner(
                                 error = item.error,
                                 onRetry = {
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                    coroutineScope.launch { pinBottomIfFollowing("INLINE-RETRY-LAST", true, null) }
                                     safeMutate { viewModel.retryLast() }
                                 },
                                 // nanoMuse: one turn on nanoMuse Cloud after a model of the person's own failed; nothing is switched
                                 onRetryOnCloud = if (viewModel.nmOffersCloudRetry()) ({
-                                    coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                    coroutineScope.launch { pinBottomIfFollowing("INLINE-RETRY-LAST", true, null) }
                                     safeMutate { viewModel.nmRetryLastOnCloud() }
                                 }) else null,
                             ) {
                                 InlineErrorBanner(
                                     error = item.error,
                                     onRetry = {
-                                        coroutineScope.launch { tracedScrollToItem("INLINE-RETRY-LAST", 0, 0) }
+                                        coroutineScope.launch { pinBottomIfFollowing("INLINE-RETRY-LAST", true, null) }
                                         safeMutate { viewModel.retryLast() }
                                     },
                                 )
@@ -4727,7 +4714,7 @@ fun ChatScreen(
                             //   up=true down=false | nearBottom=false scrolledAway=false
                             // The down-button already does the symmetric reset
                             // (`userScrolledAway = false`); this is its mirror.
-                            userScrolledAway = true
+                            followPolicy.onExplicitScrollAway()
                             coroutineScope.launch { scrollToPreviousUserTurn() }
                         },
                         modifier = Modifier
@@ -4769,19 +4756,16 @@ fun ChatScreen(
                             // false, the auto-reset never fires, and the FAB was
                             // stuck visible. The user tapped "go to bottom" — the
                             // intent is unambiguous, so reset directly.
-                            userScrolledAway = false
+                            followPolicy.onExplicitJumpToBottom()
+                            val fabEpoch = followPolicy.epoch
                             // [T-android-scrollbtn-turn-walk] Jumping to the
                             // bottom resets the up-button's turn-walk (iOS does
                             // the same in its forceScrollToBottom handler).
                             lastJumpedUserId = null
                             coroutineScope.launch {
                                 tracedScrollToItem("FAB-DOWN", 0, 0)
-                                // Second pin after a frame: the first scroll may
-                                // land short while late-measuring items shift the
-                                // true bottom; re-issue once layout settles.
                                 kotlinx.coroutines.delay(100)
-                                // nanoMuse: a later reading gesture takes precedence over this delayed pin.
-                                if (!userScrolledAway) tracedScrollToItem("FAB-DOWN/settle", 0, 0)
+                                pinBottomIfFollowing("FAB-DOWN/settle", false, fabEpoch)
                             }
                         },
                         // nanoMuse: scroll-to-latest, centered under the conversation:
@@ -5823,12 +5807,12 @@ fun ChatScreen(
                             viewModel.nmMarkPersonTurn() // nanoMuse: the person started this turn (StarPrompt counts those)
                             viewModel.nmSendComposer(toSend) // nanoMuse: local composer submission.
                             noteSendForInputModePref()
-                            userScrolledAway = false
+                            followPolicy.onExplicitJumpToBottom()
+                            val imeSendEpoch = followPolicy.epoch
                             coroutineScope.launch {
                                 tracedScrollToItem("SEND-PATH(keyboard-imeAction)/initial", 0, 0)
                                 kotlinx.coroutines.delay(100)
-                                // nanoMuse: a later reading gesture takes precedence over this delayed pin.
-                                if (!userScrolledAway) tracedScrollToItem("SEND-PATH(keyboard-imeAction)/settle", 0, 0)
+                                pinBottomIfFollowing("SEND-PATH(keyboard-imeAction)/settle", false, imeSendEpoch)
                             }
                             true
                         }
