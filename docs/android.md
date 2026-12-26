@@ -33,6 +33,24 @@ is described in [MERALAB.md](../MERALAB.md).
   back, without changing the list's top padding on every animation frame.
   The keyboard moves along its existing bottom inset, fades read alpha during drawing, and
   verbose scroll logs stay off.
+- **Chat menu.** By default, session lock, new chat, rename, model selection,
+  compact now and clear chat stay at the top level when available. The other
+  options are grouped under *Tools* (terminal, browser and chat files),
+  *Conversation* (skills, MCP servers and memory) and *More options* (read
+  replies, token usage, enhanced cache, fast mode and auto-compact). These groups
+  start collapsed. Tap a group to open or close it without leaving the menu.
+  This only changes the current opening. Groups with no visible items are hidden
+  from the chat menu but are still available in the editor.
+
+  At the bottom of the chat menu, choose *Customize menu order* to open
+  *Order and collapse*. Use the drag handles or up and down buttons to reorder
+  items within the same group or at the top level. Moving a group keeps its
+  items together. Tap an item name or its folder icon to move it to another
+  group or to *Main menu*.
+  Use each group's *Collapsed by default* switch to choose how it starts the
+  next time you open the chat menu. Changes are saved as you make them. If you
+  customized the order in a previous version, the menu keeps that flat order
+  until you move items into groups or choose *Reset* to restore the grouped layout.
 - **Pet page.** The full character runs locally in C++ and OpenGL ES 3. Touch
   the head or ears, chase the tail, rub a front paw or pull and release it. The
   stage requests a high refresh rate while visible. The system and device decide

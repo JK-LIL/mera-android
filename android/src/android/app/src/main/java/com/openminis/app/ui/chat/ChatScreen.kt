@@ -2844,9 +2844,23 @@ fun ChatScreen(
                             val fastModeOn by viewModel.fastModeEnabled.collectAsState()
                             val autoCompactOn by viewModel.autoCompactEnabled.collectAsState()
                             val isCompactingNow by viewModel.isCompacting.collectAsState()
-                            val nmMenuOrder = io.github.nanomuse.ui.chat.rememberChatMenuOrder()
-
-                            nmMenuOrder.forEach { itemId ->
+                            // nanoMuse: render the saved menu tree while preserving each item's existing visibility and action.
+                            val nmMenuLayout = io.github.nanomuse.ui.chat.rememberChatMenuLayout()
+                            io.github.nanomuse.ui.chat.ChatMenuTree(
+                                layout = nmMenuLayout,
+                                isVisible = { itemId ->
+                                    when (itemId) {
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.MODEL -> nmHideModelRows
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.COMPACT_NOW -> messages.isNotEmpty()
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.SKILLS -> skillRepository != null
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.MCPS -> mcpRepository != null
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.MEMORY -> memoryRepository != null && menuMemoryEnabled
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.ENHANCED_CACHE -> showEnhancedCache
+                                        io.github.nanomuse.ui.chat.ChatMenuItemId.FAST_MODE -> showFastMode
+                                        else -> true
+                                    }
+                                },
+                            ) { itemId ->
                                 when (itemId) {
                                     io.github.nanomuse.ui.chat.ChatMenuItemId.SESSION_LOCK -> {
                                         // nanoMuse: both layouts use this menu and the same local protection policy.

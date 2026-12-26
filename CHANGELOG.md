@@ -14,6 +14,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Grouped Mera's chat menu into collapsible Tools, Conversation and More options sections. Preserved existing custom flat orders and added controls for reordering entries, moving them between groups and the main menu, and choosing which groups open collapsed.
+
 - Stopped streaming auto-scroll from pulling the chat or Coding transcript back to the bottom while a finger is on the list or the user scrolls or flings away, cancelling pending settle pins on touch and resuming follow only after returning to the bottom or explicitly sending/jumping to latest.
 
 - Kept the name and status visible below Mera's enlarged avatar while she works, without shifting the conversation on every animation frame.
