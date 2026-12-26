@@ -1225,6 +1225,7 @@
     <string name="nm_wait_retrying">服务繁忙，正在自动重试（%1$d/%2$d）…</string>
     <string name="nm_wait_retrying_countdown">服务繁忙，%3$d 秒后自动重试（%1$d/%2$d）…</string>
     <string name="nm_wait_relay_retrying">服务繁忙，正在自动重试（已等待 %1$d 秒）…</string>
+    <string name="nm_wait_timed_out">模型迟迟没有回应，请检查网络后点“重试”。</string>
     <string name="nm_fb_up">回答得好</string>
     <string name="nm_fb_down">回答得不好</string>
     <string name="nm_fb_why">哪里不对？</string>

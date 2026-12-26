@@ -6,6 +6,7 @@ package com.openminis.app.ui.chat
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import io.github.nanomuse.chat.ChatReplyRows
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -540,6 +541,38 @@ internal fun mergeStreamingOverlay(
             isStreaming = true,
             toolBlocks = delta.toolBlocks,
             isAwaitingModelResponse = delta.isAwaitingModelResponse,
+        )
+    }
+}
+
+/**
+ * [T-android-missing-reply-row] Give every live [StreamingDelta] a row to draw into.
+ *
+ * `mergeStreamingOverlay` only overlays ids that are ALREADY in [messages]; a delta
+ * whose row is missing is silently skipped, the frozen/live split then asks for the
+ * first live row, gets -1, and freezes the whole transcript — the reply's text never
+ * appears while the thinking dots (drawn from the canonical placeholder) keep
+ * spinning. Restoring the row costs one append and makes the stream visible again,
+ * including after a list reload replaced the list under a running turn.
+ *
+ * Ids that are present are never duplicated; the original list instance comes back
+ * untouched when nothing is missing.
+ */
+internal fun restoreStreamingChatRows(
+    messages: List<ChatMessage>,
+    streaming: Map<String, StreamingDelta>,
+): List<ChatMessage> {
+    if (streaming.isEmpty()) return messages
+    return ChatReplyRows.restoreLiveRows(messages, streaming.keys, { it.id }) { id ->
+        // Same shape the turn's own placeholder has: no content yet, streaming, and
+        // waiting on the model, so the row draws the typing indicator the person is
+        // already looking at instead of an empty gap.
+        ChatMessage(
+            id = id,
+            role = "assistant",
+            content = "",
+            isStreaming = true,
+            isAwaitingModelResponse = true,
         )
     }
 }

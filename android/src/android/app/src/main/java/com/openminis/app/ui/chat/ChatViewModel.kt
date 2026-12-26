@@ -443,6 +443,15 @@ class ChatViewModel(
         val AUTO_RETRY_DELAYS_SEC = intArrayOf(2, 4, 8, 12, 16)
 
         /**
+         * [T-android-silent-first-token] How long a turn may produce NOTHING at all
+         * before the bubble stops claiming to be streaming. The clock resets on every
+         * chunk of any kind (text, reasoning, tool), so a long think is never cut
+         * short — only a completely quiet request trips it.
+         */
+        private const val NM_SILENT_TOKEN_TIMEOUT_MS = 60_000L
+        private const val NM_SILENT_TOKEN_POLL_MS = 2_000L
+
+        /**
          * Factory for use with `viewModel(factory = ...)`. Binds the ChatViewModel
          * to a NavBackStackEntry's ViewModelStore so the streaming job survives
          * configuration changes (rotation) and re-entering the chat screen while
@@ -672,6 +681,85 @@ class ChatViewModel(
     private fun retainStreamFlushStates(keptIds: Set<String>) {
         val drop = streamFlushStates.keys.filter { it !in keptIds }
         for (id in drop) streamFlushStates.remove(id)?.trailingJob?.cancel()
+    }
+
+    /**
+     * [T-android-message-list-race] Serialise read-modify-write updates of [_messages].
+     *
+     * `_messages.value = _messages.value + row` is only safe while every writer stays
+     * on one thread. They do not: turn setup, the queue drain, the retry/truncate
+     * helpers and the streaming writer all touch the list from Main, IO and Default.
+     * A writer that reads the list, loses the CPU, then publishes its stale copy
+     * silently drops whatever was appended in between — a placeholder, most
+     * damagingly, whose streaming delta then has no row to draw into (the reply text
+     * never appears while the empty placeholder keeps showing the thinking dots).
+     * Structural writes go through here so a lost update cannot happen, whatever the
+     * caller's dispatcher.
+     */
+    private val messagesWriteLock = Any()
+    private fun nmUpdateMessages(block: (List<ChatMessage>) -> List<ChatMessage>) {
+        synchronized(messagesWriteLock) {
+            val current = _messages.value
+            val next = block(current)
+            if (next !== current) _messages.value = next
+        }
+    }
+
+    /**
+     * [T-android-silent-first-token] Watch one turn's placeholder for a reply that never
+     * starts.
+     *
+     * The typing dots and the "waiting for the model" line are drawn from the
+     * placeholder alone, so a request whose first chunk never arrives leaves the person
+     * with an empty bubble that spins forever: no error, no Retry entry, and any queued
+     * follow-up behind it never runs either. Reasoning / tool chunks count as activity
+     * and reset the window, so a long think is never cut short — only a completely quiet
+     * request trips it.
+     *
+     * Timing out never kills the turn: the bubble stops claiming to be streaming (dots
+     * and counter go away) and takes the ordinary inline error with its Retry action.
+     * If text does arrive later the streaming writer clears that error and the reply
+     * renders normally.
+     */
+    private fun nmWatchForSilentFirstToken(assistantId: String) {
+        viewModelScope.launch {
+            var lastActivityMs = System.currentTimeMillis()
+            var seenLen = -1
+            var seenBlocks = -1
+            while (true) {
+                kotlinx.coroutines.delay(NM_SILENT_TOKEN_POLL_MS)
+                val row = _messages.value.firstOrNull { it.id == assistantId } ?: return@launch
+                if (!row.isStreaming) return@launch
+                val delta = _streamingById.value[assistantId]
+                val contentLen = delta?.content?.length ?: row.content.length
+                val blockCount = delta?.toolBlocks?.size ?: row.toolBlocks.size
+                val now = System.currentTimeMillis()
+                if (contentLen != seenLen || blockCount != seenBlocks) {
+                    seenLen = contentLen
+                    seenBlocks = blockCount
+                    lastActivityMs = now
+                    // Visible text: the answer is on screen, nothing to rescue.
+                    if (contentLen > 0) return@launch
+                }
+                if (now - lastActivityMs < NM_SILENT_TOKEN_TIMEOUT_MS) continue
+                AppLogger.warning(
+                    TAG_STREAM,
+                    "silent turn $assistantId: no chunk for ${NM_SILENT_TOKEN_TIMEOUT_MS / 1_000}s — " +
+                        "ending the thinking state with an inline error",
+                )
+                withContext(Dispatchers.Main) {
+                    updateAssistantMessage(
+                        assistantId,
+                        delta?.content ?: row.content,
+                        false,
+                        delta?.toolBlocks ?: row.toolBlocks,
+                        isAwaitingModelResponse = false,
+                    )
+                    setInlineError(context.getString(R.string.nm_wait_timed_out))
+                }
+                return@launch
+            }
+        }
     }
 
     // Dual-path flush thresholds — ported from iOS. Time tiers scale with total
@@ -5909,7 +5997,11 @@ class ChatViewModel(
             isQueued = true,
             queuedPromptId = prompt.id,
         )
-        _messages.value = _messages.value + chatMsg
+        // [T-android-message-list-race] Atomic: the turn's placeholder may be
+        // appended by the setup coroutine at any moment, and a read-modify-write
+        // here could publish a copy that predates it — which is exactly how the
+        // live placeholder gets orphaned and the reply's text ends up with no row.
+        nmUpdateMessages { it + chatMsg }
         clearAttachments()
         Log.i(TAG, "Enqueued prompt (${trimmed.length}ch, ${pendingAttachments.size} attachments), queue=${_promptQueue.value.size}")
     }
@@ -5972,9 +6064,9 @@ class ChatViewModel(
         // its placeholders and never re-appends, so it didn't dupe; this mid-
         // loop inject path appends a fresh bubble, so the placeholders must go.
         val queuedIds = queued.map { it.id }.toSet()
-        val msgsAfterUnqueue = _messages.value.filterNot { m ->
-            m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)
-        }
+        // [T-android-message-list-race] The filter itself runs at publish time (see
+        // the Main block below) so a send that lands during the DB writes is not
+        // erased by a stale snapshot.
 
         // Build the combined user message from all queued prompts.
         val sid = ensureSession()
@@ -6078,7 +6170,14 @@ class ChatViewModel(
         val newAssistantId = "assistant_${System.currentTimeMillis()}"
         withContext(Dispatchers.Main) {
             // (a) + (b) one emit: build the post-finalize list.
-            _messages.value = msgsAfterUnqueue
+            // [T-android-message-list-race] Recompute from the live list rather than
+            // the snapshot taken before the DB writes — a send that landed meanwhile
+            // would otherwise be erased (and its placeholder orphaned).
+            nmUpdateMessages { current ->
+                current.filterNot { m ->
+                    m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)
+                }
+            }
             updateAssistantMessage(
                 finishedAssistantId,
                 finishedAccumulatedText,
@@ -6106,7 +6205,7 @@ class ChatViewModel(
                 isAwaitingModelResponse = true,
                 thinkingLevel = _thinkingLevel.value,
             )
-            _messages.value = _messages.value + queuedUserMsg + nextAssistantMsg
+            nmUpdateMessages { it + queuedUserMsg + nextAssistantMsg }
             // Note: ChatScreen's `lastUserAppendMs` (the trailing-row
             // ScrollPin send-grace window) is updated reactively by
             // ChatScreen's `LaunchedEffect(messages.size)` user-send hook
@@ -6145,11 +6244,16 @@ class ChatViewModel(
             // T189: also clear queuedPromptId so a later retry of this bubble
             // doesn't try to drop a phantom queue entry (and so the field state
             // matches what retryFromMessage's truncate path now produces).
+            // [T-android-message-list-race] This runs on IO while the main thread is
+            // still finishing the previous turn's final write; without the lock a
+            // stale copy here can drop a row that was appended in between.
             val queuedIds = queued.map { it.id }.toSet()
-            _messages.value = _messages.value.map { m ->
-                if (m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)) {
-                    m.copy(isQueued = false, queuedPromptId = null)
-                } else m
+            nmUpdateMessages { current ->
+                current.map { m ->
+                    if (m.queuedPromptId != null && queuedIds.contains(m.queuedPromptId)) {
+                        m.copy(isQueued = false, queuedPromptId = null)
+                    } else m
+                }
             }
 
             // Build a combined user message (text + images from all queued prompts).
@@ -6987,7 +7091,11 @@ class ChatViewModel(
                 attachmentNames = prepared.attachmentNames + (pasted?.uiNames ?: emptyList()),
                 attachmentUris = prepared.nonImageUris + (pasted?.uiUris ?: emptyList()),
             )
-            _messages.value = _messages.value + userMsg
+            // [T-android-message-list-race] Atomic append: a queued bubble or a
+            // reload running in parallel must not be able to drop this row.
+            nmUpdateMessages { current ->
+                if (current.any { it.id == userMsg.id }) current else current + userMsg
+            }
             val imageParts = prepared.imageParts
 
             // T132: build the user contentParts in iOS order — caption first
@@ -7896,12 +8004,19 @@ class ChatViewModel(
         // forced-reasoning model still streams reasoning_content.
         val turnThinkingLevel = _thinkingLevel.value
         withContext(Dispatchers.Main) {
-            _messages.value = _messages.value + ChatMessage(
-                id = assistantId, role = "assistant", content = "", isStreaming = true,
-                isAwaitingModelResponse = true,
-                thinkingLevel = turnThinkingLevel,
-            )
+            // [T-android-message-list-race] Atomic append: a drain/retry write that
+            // started from a stale snapshot must not be able to erase this row.
+            nmUpdateMessages { current ->
+                current + ChatMessage(
+                    id = assistantId, role = "assistant", content = "", isStreaming = true,
+                    isAwaitingModelResponse = true,
+                    thinkingLevel = turnThinkingLevel,
+                )
+            }
         }
+        // [T-android-silent-first-token] Never let this placeholder spin forever if
+        // the request never produces anything at all.
+        nmWatchForSilentFirstToken(assistantId)
 
         // Tracks whether the loop was exited via a `break` (any reason — no
         // tool calls, msgIdx safety, etc.) or fell off the end of the range.
@@ -10308,9 +10423,14 @@ class ChatViewModel(
             val canonical = _messages.value
             val canonicalIdx = canonical.indexOfLast { it.id == id }
             if (canonicalIdx >= 0 && canonical[canonicalIdx].error != null) {
-                val updated = canonical.toMutableList()
-                updated[canonicalIdx] = canonical[canonicalIdx].copy(error = null)
-                _messages.value = updated
+                nmUpdateMessages { latest ->
+                    val at = latest.indexOfLast { it.id == id }
+                    if (at < 0 || latest[at].error == null) {
+                        latest
+                    } else {
+                        latest.toMutableList().also { it[at] = it[at].copy(error = null) }
+                    }
+                }
             }
             return
         }
@@ -10322,23 +10442,56 @@ class ChatViewModel(
         val current = _messages.value
         val idx = current.indexOfLast { it.id == id }
         if (idx < 0) {
-            // The message itself is gone (e.g. clearChat raced ahead) —
-            // just clear any leftover stream delta and bail.
+            // [T-android-missing-reply-row] The row is gone — a list reload replaced
+            // the messages between the placeholder append and this write, or a
+            // truncate dropped it. Silently discarding the finished text was the
+            // worst possible answer: the reply the model had already produced simply
+            // never appeared (the "no text above the dots" report), with no error and
+            // nothing to retry. Re-create the row with the content we have instead.
+            // Skipped when the turn was cleared on purpose (clearChat empties the
+            // list; no user row will be waiting for this reply).
+            val hasConversation = current.isNotEmpty()
+            if (hasConversation && (content.isNotEmpty() || toolBlocks.isNotEmpty())) {
+                AppLogger.warning(
+                    TAG_STREAM,
+                    "assistant row $id was missing at stream end — restoring it " +
+                        "(content=${content.length}ch, blocks=${toolBlocks.size})",
+                )
+                nmUpdateMessages { latest ->
+                    latest + ChatMessage(
+                        id = id,
+                        role = "assistant",
+                        content = content,
+                        createdAt = System.currentTimeMillis(),
+                        isStreaming = false,
+                        toolBlocks = toolBlocks.toList(),
+                        isAwaitingModelResponse = isAwaitingModelResponse,
+                    )
+                }
+            }
+            clearStreamFlushState(id)
             if (_streamingById.value.containsKey(id)) {
                 _streamingById.value = _streamingById.value - id
             }
             return
         }
-        val updated = current.toMutableList()
-        updated[idx] = current[idx].copy(
-            content = content,
-            // nanoMuse: a live response is dated on delivery, never when the placeholder opens.
-            createdAt = System.currentTimeMillis(),
-            isStreaming = false,
-            toolBlocks = toolBlocks.toList(),
-            isAwaitingModelResponse = isAwaitingModelResponse,
-        )
-        _messages.value = updated
+        // [T-android-message-list-race] Locate the row again under the lock: the
+        // `current` snapshot above may be one append old by now, and row order (not
+        // a captured index) is what identifies the bubble.
+        nmUpdateMessages { latest ->
+            val at = latest.indexOfLast { it.id == id }
+            if (at < 0) return@nmUpdateMessages latest
+            latest.toMutableList().also { list ->
+                list[at] = list[at].copy(
+                    content = content,
+                    // nanoMuse: a live response is dated on delivery, never when the placeholder opens.
+                    createdAt = System.currentTimeMillis(),
+                    isStreaming = false,
+                    toolBlocks = toolBlocks.toList(),
+                    isAwaitingModelResponse = isAwaitingModelResponse,
+                )
+            }
+        }
         if (_streamingById.value.containsKey(id)) {
             _streamingById.value = _streamingById.value - id
         }
@@ -10365,17 +10518,34 @@ class ChatViewModel(
      */
     private fun flushStreamingDelta(id: String) {
         val delta = _streamingById.value[id] ?: return
-        val current = _messages.value
-        val idx = current.indexOfLast { it.id == id }
-        if (idx >= 0) {
-            val updated = current.toMutableList()
-            updated[idx] = current[idx].copy(
-                content = delta.content,
-                isStreaming = false,
-                toolBlocks = delta.toolBlocks,
-                isAwaitingModelResponse = delta.isAwaitingModelResponse,
-            )
-            _messages.value = updated
+        // [T-android-missing-reply-row] Same recovery rule as updateAssistantMessage:
+        // a live delta whose row vanished still carries the words the model already
+        // said, so restore the row instead of dropping them.
+        nmUpdateMessages { current ->
+            val idx = current.indexOfLast { it.id == id }
+            when {
+                idx >= 0 -> current.toMutableList().also { list ->
+                    list[idx] = list[idx].copy(
+                        content = delta.content,
+                        isStreaming = false,
+                        toolBlocks = delta.toolBlocks,
+                        isAwaitingModelResponse = delta.isAwaitingModelResponse,
+                    )
+                }
+                current.isEmpty() || (delta.content.isEmpty() && delta.toolBlocks.isEmpty()) -> current
+                else -> {
+                    AppLogger.warning(TAG_STREAM, "flushStreamingDelta: restoring missing row $id")
+                    current + ChatMessage(
+                        id = id,
+                        role = "assistant",
+                        content = delta.content,
+                        createdAt = System.currentTimeMillis(),
+                        isStreaming = false,
+                        toolBlocks = delta.toolBlocks,
+                        isAwaitingModelResponse = delta.isAwaitingModelResponse,
+                    )
+                }
+            }
         }
         // [T-android-stream-flush-review] Cancel the pending trailing flush
         // BEFORE clearing the side channel — otherwise its viewModelScope
@@ -10391,20 +10561,40 @@ class ChatViewModel(
         clearAllStreamFlushStates()
         val pending = _streamingById.value
         if (pending.isEmpty()) return
-        val current = _messages.value.toMutableList()
-        var changed = false
-        for ((id, delta) in pending) {
-            val idx = current.indexOfLast { it.id == id }
-            if (idx < 0) continue
-            current[idx] = current[idx].copy(
-                content = delta.content,
-                isStreaming = false,
-                toolBlocks = delta.toolBlocks,
-                isAwaitingModelResponse = delta.isAwaitingModelResponse,
-            )
-            changed = true
+        nmUpdateMessages { current ->
+            val list = current.toMutableList()
+            for ((id, delta) in pending) {
+                val idx = list.indexOfLast { it.id == id }
+                when {
+                    idx >= 0 -> list[idx] = list[idx].copy(
+                        content = delta.content,
+                        isStreaming = false,
+                        toolBlocks = delta.toolBlocks,
+                        isAwaitingModelResponse = delta.isAwaitingModelResponse,
+                    )
+                    // A delta with words but no row would otherwise be thrown away and
+                    // its key would survive in the side channel, freezing the whole
+                    // transcript in the renderer's frozen/live split.
+                    current.isNotEmpty() &&
+                        (delta.content.isNotEmpty() || delta.toolBlocks.isNotEmpty()) -> {
+                        AppLogger.warning(TAG_STREAM, "flushAllStreamingDeltas: restoring missing row $id")
+                        list.add(
+                            ChatMessage(
+                                id = id,
+                                role = "assistant",
+                                content = delta.content,
+                                createdAt = System.currentTimeMillis(),
+                                isStreaming = false,
+                                toolBlocks = delta.toolBlocks,
+                                isAwaitingModelResponse = delta.isAwaitingModelResponse,
+                            ),
+                        )
+                    }
+                    else -> Unit
+                }
+            }
+            list
         }
-        if (changed) _messages.value = current
         _streamingById.value = emptyMap()
     }
 

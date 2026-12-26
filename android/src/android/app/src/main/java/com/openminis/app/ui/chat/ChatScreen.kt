@@ -3408,20 +3408,34 @@ fun ChatScreen(
                     ) { msgs, stream -> msgs to stream }
                         .conflate()
                         .sample(80L)
-                        .collect { (msgs, stream) ->
+                        .collect { (rawMsgs, stream) ->
                             val tickStartNs = System.nanoTime()
                             if (stream.isNotEmpty() && !streamWasActive) {
                                 streamWasActive = true
                                 com.openminis.app.diagnostics.StreamPerfMonitor.turnStart(sessionId)
                             }
+                            // [T-android-missing-reply-row] A live delta whose
+                            // canonical row is gone (a reload replaced the list
+                            // between the placeholder append and the first token,
+                            // or the run wrote under an id that never made it into
+                            // `messages`) used to be skipped by the overlay while
+                            // the split below found no live row and froze the WHOLE
+                            // transcript — the reply's text never rendered, and the
+                            // person only saw the thinking dots of the empty
+                            // placeholder. Restore the row first, then split.
+                            val msgs = restoreStreamingChatRows(rawMsgs, stream)
                             // First message carrying a live overlay; everything
                             // before it is frozen. Empty stream → whole list is
                             // frozen (covers cold open and post-drain ticks).
                             val splitIdx = if (stream.isEmpty()) {
                                 msgs.size
                             } else {
-                                val i = msgs.indexOfFirst { stream.containsKey(it.id) }
-                                if (i < 0) msgs.size else i
+                                // Restored rows are appended, so this only misses
+                                // when `messages` itself is empty.
+                                io.github.nanomuse.chat.ChatReplyRows.firstLiveIndex(
+                                    msgs,
+                                    stream.keys,
+                                ) { it.id }
                             }
                             val frozenReused = splitIdx == frozenSplitIdx
                             if (!frozenReused) {
