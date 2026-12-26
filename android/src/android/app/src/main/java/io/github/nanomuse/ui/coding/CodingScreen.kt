@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,12 +57,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +83,8 @@ import io.github.nanomuse.coding.CodingBridge.Agent
 import io.github.nanomuse.coding.CodingBridge.LiveRun
 import io.github.nanomuse.coding.CodingBridge.Message
 import io.github.nanomuse.coding.CodingBridge.Session
+import io.github.nanomuse.chat.ForwardListScrollFollow
+import io.github.nanomuse.chat.forwardListNearBottom
 import io.github.nanomuse.hub.Device
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.hub.HubStatus
@@ -87,7 +97,11 @@ import io.github.nanomuse.ui.muse.MuseRow
 import io.github.nanomuse.ui.muse.MuseRowDivider
 import io.github.nanomuse.ui.muse.MuseSectionLabel
 import io.github.nanomuse.ui.muse.MuseTopAppBar
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+
+private const val CODING_BOTTOM_THRESHOLD_DP = 48
 
 const val ROUTE_CODING = "nanomuse/coding"
 
@@ -464,6 +478,93 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    val bottomThresholdPx = with(LocalDensity.current) { CODING_BOTTOM_THRESHOLD_DP.dp.toPx() }.toInt()
+    val follow = remember { ForwardListScrollFollow() }
+    var pendingSend by remember { mutableStateOf(false) }
+    var initialJumpDone by remember(sessionId) { mutableStateOf(false) }
+
+    fun nearBottom(): Boolean? {
+        val info = listState.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull()
+        return forwardListNearBottom(
+            lastVisibleIndex = last?.index ?: -1,
+            lastVisibleOffset = last?.offset ?: 0,
+            lastVisibleSize = last?.size ?: 0,
+            totalItemsCount = info.totalItemsCount,
+            viewportEndOffset = info.viewportEndOffset,
+            afterContentPadding = info.afterContentPadding,
+            thresholdPx = bottomThresholdPx,
+        )
+    }
+
+    fun itemCount(): Int {
+        val extra = live?.let { if (liveAbsorbed(transcript, it)) 0 else 2 } ?: 0
+        return (transcript.size + extra).coerceAtLeast(if (transcript.isEmpty() && live == null) 1 else 0)
+    }
+
+    val followNestedConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                // UserInput covers finger drags and mouse wheel; SideEffect/animateScrollToItem
+                // deltas never arrive here as UserInput, so programmatic scrolls are ignored.
+                if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                    follow.onUserScrollDelta(System.currentTimeMillis(), awayDeltaPx = -available.y)
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(listState) {
+        kotlinx.coroutines.coroutineScope {
+            launch {
+                listState.interactionSource.interactions.collect { interaction ->
+                    val now = System.currentTimeMillis()
+                    when (interaction) {
+                        is DragInteraction.Start -> {
+                            pendingSend = false
+                            follow.onUserDragStarted(now)
+                            // Cancels an in-flight programmatic scroll so it cannot fight the finger.
+                            try {
+                                listState.stopScroll()
+                            } catch (ce: kotlinx.coroutines.CancellationException) {
+                                throw ce
+                            } catch (_: Exception) {
+                            }
+                        }
+                        is DragInteraction.Stop, is DragInteraction.Cancel -> {
+                            follow.onUserDragEnded(now, nearBottom())
+                        }
+                    }
+                }
+            }
+            launch {
+                // Only emit when the boolean flips so we never tick per frame.
+                snapshotFlow { nearBottom() }.collect { near ->
+                    follow.onPositionObserved(near, System.currentTimeMillis())
+                }
+            }
+            launch {
+                // Retry a send that was tapped during an active finger drag once the finger
+                // lifts and stays off for the 300ms quiet window.
+                while (true) {
+                    if (pendingSend && follow.canRunPendingSend(System.currentTimeMillis())) {
+                        pendingSend = false
+                        val target = itemCount() - 1
+                        if (target >= 0) {
+                            try {
+                                listState.animateScrollToItem(target)
+                            } catch (ce: kotlinx.coroutines.CancellationException) {
+                                throw ce
+                            } catch (_: Exception) {
+                            }
+                        }
+                    }
+                    delay(60)
+                }
+            }
+        }
+    }
 
     fun reload() {
         if (sessionId.isBlank()) return
@@ -480,9 +581,31 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
         }
     }
     LaunchedEffect(sessionId) { reload() }
-    LaunchedEffect(transcript.size, live?.output?.length, live?.current?.length) {
-        val n = transcript.size + (if (live != null) 1 else 0)
-        if (n > 0) listState.animateScrollToItem(n - 1)
+
+    LaunchedEffect(transcript.size, live?.output?.length, live?.current?.length, live?.lastTool, live?.tools) {
+        val n = itemCount()
+        if (n <= 0 || (transcript.isEmpty() && live == null)) return@LaunchedEffect
+        if (!initialJumpDone && transcript.isNotEmpty()) {
+            initialJumpDone = true
+            try {
+                listState.scrollToItem(n - 1)
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+            return@LaunchedEffect
+        }
+        if (pendingSend || !follow.shouldFollowStream(nearBottom(), System.currentTimeMillis())) {
+            return@LaunchedEffect
+        }
+        // If the finger went down mid-jump the MutateMutex cancels animateScrollToItem and
+        // follow already detached on DragInteraction.Start, so no later token re-pulls.
+        try {
+            listState.animateScrollToItem(n - 1)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (_: Exception) {
+        }
     }
 
     fun send() {
@@ -492,6 +615,21 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
         error = null
         val run = LiveRun(text = text)
         live = run
+        val now = System.currentTimeMillis()
+        if (follow.onSend(now)) {
+            pendingSend = false
+            scope.launch {
+                val target = (transcript.size + 2 - 1).coerceAtLeast(0)
+                try {
+                    listState.animateScrollToItem(target)
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                }
+            }
+        } else {
+            pendingSend = true
+        }
         scope.launch {
             try {
                 val final = CodingBridge.send(
@@ -563,7 +701,7 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
     ) { padding ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).nestedScroll(followNestedConnection),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -584,9 +722,7 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
             }
             items(transcript) { m -> Bubble(m.role, m.text) }
             live?.let { run ->
-                // The exchange in flight, unless the transcript re-read already has it.
-                val absorbed = run.status != "running" && transcript.any { it.role == "user" && it.text.trim() == run.text.trim() }
-                if (!absorbed) {
+                if (!liveAbsorbed(transcript, run)) {
                     item { Bubble("user", run.text) }
                     item { LiveBlock(run) }
                 }
@@ -594,6 +730,9 @@ private fun SessionScreen(computer: Device, session: Session, agentName: String,
         }
     }
 }
+
+private fun liveAbsorbed(transcript: List<Message>, run: LiveRun): Boolean =
+    run.status != "running" && transcript.any { it.role == "user" && it.text.trim() == run.text.trim() }
 
 @Composable
 private fun Bubble(role: String, text: String) {
