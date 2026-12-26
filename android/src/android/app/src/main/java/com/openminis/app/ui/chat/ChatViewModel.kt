@@ -728,7 +728,9 @@ class ChatViewModel(
         _streamingById.value = live - orphans
     }
 
-
+    /**
+     * [T-android-silent-first-token] Watch one turn's placeholder for a reply that never
+     * starts.
      *
      * The typing dots and the "waiting for the model" line are drawn from the
      * placeholder alone, so a request whose first chunk never arrives leaves the person
