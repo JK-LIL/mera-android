@@ -59,6 +59,19 @@ class MainActivity : ComponentActivity() {
 
     private var navController: NavHostController? = null
 
+    // nanoMuse: route window input to the shared refresh host without consuming it.
+    private var refreshHost: io.github.nanomuse.ui.pet.MeraWindowRefreshHost? = null
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        refreshHost?.onTouch(event)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) refreshHost?.pulse()
+        return super.dispatchKeyEvent(event)
+    }
+
     /**
      * T166: id of the chat the user is currently inside, mirrored from
      * the nav back-stack so [onSaveInstanceState] can persist it across
@@ -478,6 +491,9 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
+        // nanoMuse: share the window refresh host across both sides of navigation transitions.
+        refreshHost = io.github.nanomuse.ui.pet.MeraWindowRefreshHost(this).also(lifecycle::addObserver)
+
         // Apply saved language before composing UI
         applySavedLanguage()
 
@@ -594,6 +610,8 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(navController) {
                     val job = lifecycleScope.launch {
                         navController.currentBackStackEntryFlow.collect { entry ->
+                            // nanoMuse: keep the window refresh request active during navigation.
+                            refreshHost?.pulse()
                             val isChatRoute = entry.destination.route == Routes.CHAT
                             val sid = entry.arguments?.getString("sessionId").takeIf { isChatRoute }
                             // nanoMuse: ChatScreen owns visibility in both layouts; retain only restoration state here.

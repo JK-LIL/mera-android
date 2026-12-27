@@ -20,19 +20,38 @@ is described in [MERALAB.md](../MERALAB.md).
   composed under another tab the avatar stops all frame work. Working, happy
   and shy playback keep their cadence while the chat is visible. A running
   60-second completion timer is no longer restarted by recomposition.
-- **Chat scrolling and keyboard.** While the chat is visible and resumed, it holds a shared
-  window-level request for the panel's high refresh rate instead of switching frame-rate
-  categories on scroll start, fling end, rebound or keyboard transitions, so LTPO panels do
-  not bounce between 60 Hz and 120 Hz. The request is shared with the full-screen pet and
-  released when the chat leaves the tab or the app goes to the background. This is a request;
-  the system and device decide the actual refresh rate. Dragging past the top or bottom uses
-  the platform's native stretch overscroll (the same `StretchOverscrollEffect` as upstream
-  nanoMuse), preserving normal fling inertia and stretching only the message list, never the
-  header or composer. When Mera starts working, the header makes room for the larger face
-  and the name and status below it. It returns to its resting height once the face shrinks
-  back, without changing the list's top padding on every animation frame.
-  The keyboard moves along its existing bottom inset, fades read alpha during drawing, and
-  verbose scroll logs stay off.
+- **Interaction refresh requests.** One main-window coordinator requests the highest
+  supported refresh rate at the current display's physical resolution during touch and
+  key input, navigation, tab changes and drawer transitions, with a 900 ms tail. Chat
+  flings and keyboard motion hold the same request while moving; the full-screen pet's
+  visible animation also shares it. A popup or keyboard taking focus does not cancel the
+  request. When no interaction or animation needs it, the app returns control to Android;
+  backgrounding the app or enabling battery saver also releases it. The request never
+  selects a different display resolution. Android, device settings, power and thermal
+  limits still decide the actual refresh rate. A high refresh request is not a measurement
+  of presented frames and does not guarantee 100 fps or 120 fps.
+- **Chat scrolling and keyboard.** Dragging past the top or bottom uses the platform's
+  native stretch overscroll (the same `StretchOverscrollEffect` as upstream nanoMuse),
+  preserving normal fling inertia and stretching only the message list, never the header
+  or composer. When Mera starts working, the header makes room for the larger face and
+  the name and status below it. It returns to its resting height once the face shrinks
+  back, without changing the list's top padding on every animation frame. The keyboard
+  moves along its existing bottom inset, fades read alpha during drawing, and verbose
+  scroll logs stay off. While you touch or scroll the list or read away from the latest
+  message, the automatic-follow layout observer skips visible-item geometry walks. It
+  resumes sampling after returning to idle at the bottom, including asynchronous content
+  size and keyboard changes.
+- **Streaming and hidden UI work.** The tool step bar indexes saved tool history per
+  message snapshot and overlays only active streaming messages. Text or thinking updates
+  with unchanged tools reuse the existing tool list rather than rescanning all history;
+  tool order, status, details and actions stay available. The non-chat header collects a
+  short request summary rather than the full message list, and pauses its reply and
+  summary subscriptions on the chat tab. Its status line is composed only with the
+  actual tab header, so a hidden header no longer tracks avatar, tool or risk status.
+  A closed side-chat drawer pauses its session,
+  device, goal and badge subscriptions while keeping its search text and list state, then
+  resumes collection when opening. These changes do not throttle model text collection
+  or change stop, retry or persistence behavior.
 - **Chat menu.** By default, session lock, new chat, rename, model selection,
   compact now and clear chat stay at the top level when available. The other
   options are grouped under *Tools* (terminal, browser and chat files),
@@ -142,7 +161,11 @@ is described in [MERALAB.md](../MERALAB.md).
 - **Checks.** The host JVM checks cover the chat-motion gate, the chat edge
   stretch and its rebound, the shared window refresh lease, the capsule timer,
   the bottom-layout slot cache, the native frame scheduler and the header
-  drink's working and cancel conditions.
+  drink's working and cancel conditions. Tool-index checks compare ordered overlays
+  against the full-history implementation, including concurrent, empty and orphan
+  overlays, and count history visits for text/thinking updates. The follow-layout
+  checks count skipped geometry reads. These are correctness and operation-count
+  checks, not Android frame-rate measurements.
   `node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs`
   covers the avatar frame gate, the header sip animation and the working
   avatar's typing-paw art, including the sip's reuse of the same two paws;
@@ -150,8 +173,31 @@ is described in [MERALAB.md](../MERALAB.md).
   frames stop their SVG callbacks and mutations with identical frozen pixels.
   Those checks do not measure Android WebView, keyboard-open time, dropped
   frames or presented frames. The native C++ and offscreen EGL suites are in
-  [MERALAB.md](../MERALAB.md); use the device frame timeline for scroll, edge
-  stretch and keyboard separately.
+  [MERALAB.md](../MERALAB.md).
+
+  On a fresh, disposable x86_64 emulator (API 26 or newer), run the real Compose
+  chat fixture from `android/src/android`:
+
+  ```sh
+  ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 \
+    -Pandroid.testInstrumentationRunnerArguments.class=io.github.nanomuse.perf.ChatComposeFrameLoadTest
+  ```
+
+  It needs the Android build toolchain and native/AAR dependencies, including JDK 21,
+  SDK 36, NDK 27.2 and CMake 3.22.1. The fixture opens the real `ChatScreen` with 24
+  local short-message turns in an in-memory database, sends no model request, and
+  checks message anchors while scrolling to stable keys through history and back.
+  It reports window `FrameMetrics.TOTAL_DURATION` count, p50, p90, p95 and maximum
+  after warmup, with unknown delay reported separately. Zero samples invalidate the
+  measurement. Compare repeated baseline and candidate runs with the same emulator
+  image, density, renderer, animation settings and build type. These diagnostics are
+  not continuous-gesture FPS, real-device high-refresh evidence or a performance
+  threshold. They do not cover streaming, tool updates, keyboard motion or pointer
+  follow behavior. On a physical device, check those interactions, late content
+  growth and edge stretch separately with the system frame timeline; also check tab/drawer/navigation
+  transitions, idle, background/resume and battery saver. Record the device, Android
+  version, build type and display settings rather than inferring presented frames
+  from the requested refresh rate.
 
 The rest of this page is the Android documentation shared with nanoMuse; where it
 names the nanoMuse application id, the `nanomuse://` scheme or the rebranding

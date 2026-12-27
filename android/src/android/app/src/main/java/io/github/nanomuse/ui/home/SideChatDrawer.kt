@@ -49,7 +49,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,21 +109,24 @@ fun SideChatDrawer(
     onSystemFiles: (() -> Unit)? = null,
     onDevices: (() -> Unit)? = null,
     onCoding: (() -> Unit)? = null,
+    active: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var renameTarget by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var renameText by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<ChatSessionEntity?>(null) }
     var deleteAllConfirm by remember { mutableStateOf(false) }
-    val sessions by chatRepository.observeSessions().collectAsState(initial = emptyList())
-    // nanoMuse: the account's other devices, for the row under the main chat
-    val hubStatus by Hub.status.collectAsState()
-    val hubDevices by Hub.devices.collectAsState()
+    val sessions by remember(chatRepository) { chatRepository.observeSessions() }
+        .collectWhileVisible(active, initial = emptyList())
+    // Keep the drawer and its query/list/menu state, but no closed-drawer subscriptions.
+    val hubStatus by Hub.status.collectWhileVisible(active, initial = Hub.status.value)
+    val hubDevices by Hub.devices.collectWhileVisible(active, initial = Hub.devices.value)
     val context = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     val accountId = NanoMuseCloud.account(context)?.accountId?.takeIf { it.isNotBlank() }
     var deviceChats by remember(accountId) { mutableStateOf(emptyList<JSONObject>()) }
-    LaunchedEffect(accountId, currentDeviceChatId) {
+    LaunchedEffect(active, accountId, currentDeviceChatId) {
+        if (!active) return@LaunchedEffect
         deviceChats = if (accountId == null) emptyList() else runCatching {
             withContext(Dispatchers.IO) { DeviceConversations.open(context, accountId).list() }
         }.getOrDefault(emptyList())
@@ -144,7 +146,8 @@ fun SideChatDrawer(
     val codingComputers = remember(hubDevices) {
         hubDevices.count { it.online && it.actions.contains("coding.sessions") && it.id != Hub.deviceId(context) }
     }
-    val trackedGoals by remember(context) { io.github.nanomuse.goals.GoalStore.get(context).goals }.collectAsState()
+    val goalsFlow = remember(context) { io.github.nanomuse.goals.GoalStore.get(context).goals }
+    val trackedGoals by goalsFlow.collectWhileVisible(active, initial = goalsFlow.value)
     val goalSessionIds = remember(trackedGoals) { trackedGoals.mapNotNull { it.sessionId }.toSet() }
     // nanoMuse: a chat from another device of the account is the same chat here (contract C8) — no
     // badge per chat; the turns written elsewhere carry "From Pixel 8" in the bubble instead
@@ -204,8 +207,10 @@ fun SideChatDrawer(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                io.github.nanomuse.ui.chat.ChatRunningIndicator(mainSessionId, nmMuted)
-                io.github.nanomuse.ui.chat.UnreadReplyDot(mainSessionId)
+                if (active) {
+                    io.github.nanomuse.ui.chat.ChatRunningIndicator(mainSessionId, nmMuted)
+                    io.github.nanomuse.ui.chat.UnreadReplyDot(mainSessionId)
+                }
             }
         }
 
@@ -407,6 +412,7 @@ fun SideChatDrawer(
                 items(sideChats, key = { it.id }) { session ->
                     SideChatRow(
                         session = session,
+                        active = active,
                         selected = session.id == currentSessionId,
                         selectedFill = nmRowSelected,
                         ink = nmInk,
@@ -588,6 +594,7 @@ fun SideChatDrawer(
 @Composable
 private fun SideChatRow(
     session: ChatSessionEntity,
+    active: Boolean,
     selected: Boolean,
     selectedFill: androidx.compose.ui.graphics.Color,
     ink: androidx.compose.ui.graphics.Color,
@@ -620,8 +627,10 @@ private fun SideChatRow(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                io.github.nanomuse.ui.chat.ChatRunningIndicator(session.id, muted)
-                io.github.nanomuse.ui.chat.UnreadReplyDot(session.id)
+                if (active) {
+                    io.github.nanomuse.ui.chat.ChatRunningIndicator(session.id, muted)
+                    io.github.nanomuse.ui.chat.UnreadReplyDot(session.id)
+                }
             }
             Spacer(Modifier.size(10.dp))
             Text(

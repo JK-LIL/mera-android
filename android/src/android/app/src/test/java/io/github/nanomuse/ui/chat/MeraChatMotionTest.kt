@@ -39,7 +39,7 @@ class MeraChatMotionTest {
         }
     }
 
-    @Test fun `a steady chat holds one window lease across motion changes and releases on hide`() = runTest {
+    @Test fun `motion holds one lease through fling and releases when it settles`() = runTest {
         val signals = MutableSharedFlow<ChatRefreshDemand>(extraBufferCapacity = 16)
         val recorder = Recorder()
         val job = launch {
@@ -52,7 +52,7 @@ class MeraChatMotionTest {
         runCurrent()
         assertEquals(listOf("acquire"), recorder.events)
 
-        // Repeating visibility and scrolling never rewrites the window lease.
+        // Continuing fling/IME demand never rewrites the window lease.
         repeat(5) {
             signals.tryEmit(ChatRefreshDemand(active = true))
             runCurrent()

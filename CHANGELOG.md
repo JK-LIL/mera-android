@@ -20,7 +20,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 - Kept the name and status visible below Mera's enlarged avatar while she works, without shifting the conversation on every animation frame.
 
-- Held a steady window-level high refresh request while the chat is visible instead of toggling frame-rate categories on scroll, rebound and keyboard motion, restored the platform stretch overscroll so fling inertia is no longer swallowed, and debounced idle avatar pause during brief scrolls.
+- Unified Mera's main-window refresh requests across touch, key input, navigation, tab and drawer transitions, with a short tail and shared demand from chat motion and the full-screen pet. Kept requests at the current display resolution and released them when idle, backgrounded or in battery saver, without treating popup or keyboard focus as backgrounding. The system still decides actual refresh and presented frame rates.
+- Reduced chat work while streaming and reading history by indexing tool history, reusing unchanged tool lists and skipping automatic-follow geometry walks during manual scrolling. Preserved tool order and actions and the idle-follow layout checks.
+- Paused hidden non-chat header projections and status-line tracking, plus closed side-chat drawer subscriptions, while retaining drawer search and list state.
+- Restored the platform stretch overscroll so fling inertia is no longer swallowed, and debounced idle avatar pause during brief scrolls.
 
 - Disabled in-app update checks, version prompts and in-app APK downloads on Mera; Settings and About show the installed build and Mera versions update from this fork's releases.
 
@@ -36,7 +39,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Switched Mera distribution to an optimized, non-debuggable Android release build signed with the same certificate as existing installations.
 
 - Paused the idle header avatar during chat scrolling and keyboard transitions, and stopped all of its frame work while the chat stays composed under another tab; working, happy and shy playback keeps its cadence, and a running completion timer no longer restarts on recomposition.
-- Kept chat scroll offsets, fades and keyboard-inset remeasures off the recomposition path while the footer height is unchanged, removed per-frame scroll logs, and requested high refresh only while the chat is moving. On Android 15 and newer the keyboard animation also counts; on older systems only a finger scroll or fling raises the window preference, which is now shared with the full-screen pet.
+- Kept chat scroll offsets, fades and keyboard-inset remeasures off the recomposition path while the footer height is unchanged, and removed per-frame scroll logs.
 - Queued the native Mera frame callback before draw and `eglSwapBuffers` so a buffer wait does not leave the next frame unposted, and added the `eglSwapBuffers` wall time to the timing panel. The value includes a buffer wait, is not a GPU timer, and is collected only while the panel is open.
 
 - Moved full-screen pet interaction to a native C++ and OpenGL ES renderer with a high refresh rate request, an optional timing panel and the offline WebGL2 page as a fallback. The header avatar kept its existing SVG animations.

@@ -194,7 +194,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1853,6 +1852,9 @@ fun ChatScreen(
     // dropped the in-flight keystroke (the reported "can't type while
     // streaming" bug).
     var isUserDragging by remember { mutableStateOf(false) }
+    // nanoMuse: publish pointer edges to the layout observer. ChatFollowPolicy is a
+    // plain state machine, so snapshotFlow must not rely on its fields to wake up.
+    var transcriptPointerPressed by remember(followPolicy) { mutableStateOf(false) }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
             // T-android-jank-profile: drag interactions fire on every drag
@@ -2075,18 +2077,28 @@ fun ChatScreen(
     //   - Tool-block height changes (e.g. terminal preview expanding)
     // Triggers ONLY when the bottom item is visible AND the user hasn't
     // scrolled away — otherwise we'd fight the user's manual scroll.
-    LaunchedEffect(listState) {
+    // nanoMuse: detach from layoutInfo before manual scroll frames, rather than doing
+    // two visible-item walks and then discarding their result in the collector. Keep
+    // the observer active while idle/following for async size, width and IME changes.
+    LaunchedEffect(listState, followPolicy, isNearBottom) {
         snapshotFlow {
-            val info = listState.layoutInfo
-            val bottomItem = info.visibleItemsInfo.firstOrNull { it.index == 0 }
-            // Track (bottom-item-size, total-content-size, viewport-end) so
-            // any height change re-fires.
-            Triple(
-                bottomItem?.size ?: -1,
-                info.visibleItemsInfo.sumOf { it.size },
-                info.viewportEndOffset,
-            )
-        }.distinctUntilChanged().collectLatest { _ ->
+            io.github.nanomuse.ui.chat.chatLayoutFollowSample(
+                canAutoScroll = !userScrolledAway && !transcriptPointerPressed && !isUserDragging,
+                scrollInProgress = listState.isScrollInProgress,
+                nearBottom = { isNearBottom.value },
+            ) {
+                val info = listState.layoutInfo
+                val bottomItem = info.visibleItemsInfo.firstOrNull { it.index == 0 }
+                Triple(
+                    bottomItem?.size ?: -1,
+                    info.visibleItemsInfo.sumOf { it.size },
+                    info.viewportEndOffset,
+                )
+            }
+        }.distinctUntilChanged().collectLatest { sample ->
+            // A null resets the previous geometry, so returning to bottom also samples
+            // unchanged sizes. Do not filter it before distinctUntilChanged.
+            if (sample == null) return@collectLatest
             // Never fight a finger/drag/fling or a user who left bottom.
             if (!followPolicy.canAutoScroll) return@collectLatest
             if (listState.isScrollInProgress) return@collectLatest
@@ -3225,16 +3237,32 @@ fun ChatScreen(
                 .imePadding()
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
-        // nanoMuse: merge live steps once so the footer and its reserve agree
-        // on the same frame, including tools still in the streaming side channel.
-        val streamingById by viewModel.streamingById.collectAsState()
-        val lastToolBlocks = remember(messages, streamingById) {
-            val merged = if (streamingById.isEmpty()) messages
-                         else mergeStreamingOverlay(messages, streamingById)
-            merged.filter { it.role == "assistant" }
-                .flatMap { it.toolBlocks }
-                .filter { it.toolStatus != null && it.kind != "thinking" && it.kind != "info" }
+        // nanoMuse: retain full history for detail paging/actions, but index canonical
+        // blocks once. Text/thinking-only stream ticks reuse the same tools list and
+        // do not invalidate this composition through the raw streaming side channel.
+        val toolbarIndex = remember(sessionId, messages) {
+            io.github.nanomuse.ui.chat.ChatToolbarIndex(
+                messages = messages,
+                messageId = { it.id },
+                isAssistant = { it.role == "assistant" },
+                blocks = { it.toolBlocks },
+                accepts = { it.toolStatus != null && it.kind != "thinking" && it.kind != "info" },
+            )
         }
+        // nanoMuse: equality is decided by the active-range cache, not a full List.equals
+        // on every collector write. A new canonical/session index gets its own state.
+        val toolbarBlocksState = remember(toolbarIndex, viewModel) {
+            mutableStateOf(
+                toolbarIndex.overlay(viewModel.streamingById.value) { it.toolBlocks },
+                androidx.compose.runtime.referentialEqualityPolicy(),
+            )
+        }
+        LaunchedEffect(toolbarIndex, viewModel) {
+            viewModel.streamingById.collect { stream ->
+                toolbarBlocksState.value = toolbarIndex.overlay(stream) { it.toolBlocks }
+            }
+        }
+        val lastToolBlocks by toolbarBlocksState
         var nmBarLingers by remember { mutableStateOf(false) }
         LaunchedEffect(isStreaming) {
             if (isStreaming) nmBarLingers = true
@@ -3826,6 +3854,8 @@ fun ChatScreen(
                                     pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
                                 )
                                 followPolicy.onPointerPressed()
+                                // nanoMuse: publish the policy edge for snapshot observers.
+                                transcriptPointerPressed = true
                                 try {
                                     // Track until all fingers leave the screen (or gesture ends).
                                     while (true) {
@@ -3836,6 +3866,8 @@ fun ChatScreen(
                                     }
                                 } finally {
                                     followPolicy.onPointerReleased()
+                                    // nanoMuse: even a stationary tap re-arms layout sampling.
+                                    transcriptPointerPressed = false
                                 }
                             }
                         }
