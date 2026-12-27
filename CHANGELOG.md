@@ -23,7 +23,9 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Unified Mera's main-window refresh requests across touch, key input, navigation, tab and drawer transitions, with a short tail and shared demand from chat motion and the full-screen pet. Kept requests at the current display resolution and released them when idle, backgrounded or in battery saver, without treating popup or keyboard focus as backgrounding. The system still decides actual refresh and presented frame rates.
 - Reduced chat work while streaming and reading history by indexing tool history, reusing unchanged tool lists and skipping automatic-follow geometry walks during manual scrolling. Preserved tool order and actions and the idle-follow layout checks.
 - Paused hidden non-chat header projections and status-line tracking, plus closed side-chat drawer subscriptions, while retaining drawer search and list state.
-- Restored the platform stretch overscroll so fling inertia is no longer swallowed, and debounced idle avatar pause during brief scrolls.
+- Restored the platform stretch overscroll so fling inertia is no longer swallowed, and debounced idle avatar pause during brief scrolls. Fixed unchanged updates cancelling the idle avatar's scheduled pause during sustained scrolling or keyboard transitions.
+
+  修复了持续滚动或键盘过渡时，状态未变的更新会取消待命形象暂停计时的问题。
 
 - Disabled in-app update checks, version prompts and in-app APK downloads on Mera; Settings and About show the installed build and Mera versions update from this fork's releases.
 

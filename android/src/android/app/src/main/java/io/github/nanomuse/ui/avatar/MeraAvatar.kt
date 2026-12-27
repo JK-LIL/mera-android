@@ -150,7 +150,7 @@ internal fun isLocalAssetUrl(url: String): Boolean =
     url.startsWith(MERA_ASSET_PREFIX) || url.startsWith("data:") || url.startsWith("blob:")
 
 /** Mera's offline page is a single embedded document; only its own asset tree may load. */
-private class MeraWebViewHolder {
+internal class MeraWebViewHolder {
     var view: WebView? = null
     var observer: LifecycleEventObserver? = null
     var readinessCheck: Runnable? = null
@@ -193,7 +193,8 @@ private class MeraWebViewHolder {
             immediate = firstGate || stateChanged || showing != appliedVisibility,
         )
         val shouldSendPause = decision is MeraIdlePauseDebounce.Action.Send
-        if (decision !is MeraIdlePauseDebounce.Action.Schedule) {
+        // None can mean either "keep the armed timer" or "nothing left to schedule".
+        if (decision !is MeraIdlePauseDebounce.Action.Schedule && !pauseDebounce.hasPending) {
             cancelPendingPause(webView)
         }
         if (decision is MeraIdlePauseDebounce.Action.Schedule) {
