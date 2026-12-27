@@ -18,7 +18,7 @@ env:
   TEST_CLASS: io.github.nanomuse.perf.ChatComposeFrameLoadTest
   BASELINE_SHA: fa7f1ab39c82f8c617a2370d73eecf09dd9b8293
   CANDIDATE_SHA: 6f8bb53a954db55bb3fe8e32a69aaa1a87810fd3
-  FIXTURE_SHA256: 30b36f45bb7b2464edf0ef6812f6d1354cc09b308e75388082b0150a2c384bf0
+  FIXTURE_SHA256: 959386be5ccf355679f613ba771b46276272fedd6ea3253c207e408eb94df3fc
 
 jobs:
   compose-comparison:
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 5
+          fetch-depth: 10
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -74,7 +74,10 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           android=android/src/android
           fixture="$android/app/src/androidTest/java/io/github/nanomuse/perf/ChatComposeFrameLoadTest.kt"
-          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ':!.github/workflows/mera-frame-emulator.yml'
+          workflow=.github/workflows/mera-frame-emulator.yml
+          git diff --exit-code "$CANDIDATE_SHA" HEAD -- . ":!$workflow" ":!$fixture"
+          fixture_source="$GITHUB_WORKSPACE/$fixture"
+          printf '%s  %s\n' "$FIXTURE_SHA256" "$fixture_source" | sha256sum --check
           for variant in baseline candidate; do
             source_sha="$BASELINE_SHA"
             if [[ "$variant" == candidate ]]; then source_sha="$CANDIDATE_SHA"; fi
@@ -82,6 +85,7 @@ jobs:
             apks="$RUNNER_TEMP/mera-$variant-apks"
             git worktree add --detach "$tree" "$source_sha"
             printf 'variant=%s source=%s fixture_SHA256=%s\n' "$variant" "$source_sha" "$FIXTURE_SHA256"
+            cp "$fixture_source" "$tree/$fixture"
             printf '%s  %s\n' "$FIXTURE_SHA256" "$tree/$fixture" | sha256sum --check
             mkdir -p "$tree/$android/app/libs" "$apks"
             cp "$android/app/libs/rclone.aar" "$tree/$android/app/libs/rclone.aar"
@@ -158,12 +162,15 @@ jobs:
               adb -s emulator-5554 shell wm density
               adb -s emulator-5554 shell getprop ro.build.fingerprint
               sed -n '/^Pkg.Revision[[:space:]]*=/p' "$ANDROID_HOME/system-images/android-35/default/x86_64/source.properties"
+              sed -n -E 's/^INFO[[:space:]]*\|[[:space:]]*(Graphics Adapter|Graphics API Version)[[:space:]]+/\1: /p' \
+                "$RUNNER_TEMP/mera-emulator-$variant.log"
               for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
                 printf '%s=' "$scale"
                 adb -s emulator-5554 shell settings get global "$scale"
               done
             } > "$RUNNER_TEMP/mera-$variant-environment.txt"
             cat "$RUNNER_TEMP/mera-$variant-environment.txt"
+            grep -i '^Graphics API Version: .*swiftshader' "$RUNNER_TEMP/mera-$variant-environment.txt"
             if [[ "$variant" == candidate ]]; then
               diff -u "$RUNNER_TEMP/mera-baseline-environment.txt" "$RUNNER_TEMP/mera-candidate-environment.txt"
             fi
@@ -203,8 +210,8 @@ jobs:
                        if f'run={sys.argv[3]} phase={phase} ' in line]
               if len(lines) != 1 or not re.search(r' count=[1-9][0-9]* ', lines[0]):
                   raise SystemExit(f"Missing valid window samples for {phase}")
-              if ' valid=true' not in lines[0]:
-                  raise SystemExit(f"Invalid window samples for {phase}")
+              if not all(field in lines[0] for field in (' workload=discrete_scroll_to_key ', ' turns=24 ', ' avatar=hidden ', ' valid=true')):
+                  raise SystemExit(f"Invalid workload or window samples for {phase}")
           PY
               echo '::endgroup::'
             done
