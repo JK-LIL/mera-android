@@ -471,19 +471,35 @@ tool steps can also be archived with a file reference. Saved conversation histor
 original messages. Removing reasoning and replacing older history with a summary are lossy:
 the model no longer receives every original detail on each call.
 
-An early summary that fails or does not shrink the request does not stop a turn below its
-capacity reserve, and does not run again after every tool result. Each agent run has at most
-three automatic summary attempts. If only the calibration multiplier puts a request over the
-reserve while its uncalibrated estimate still fits, the run permits one provider request to
-check that estimate. Otherwise a request that cannot be reduced enough stops. A summary
-stream times out after 120 seconds without a chunk; its complete operation, including segments
-and retries, has a 900-second deadline. Stopping the turn cancels the summary request.
-When you switch to a smaller model window, the phone recalculates how much history fits
-after reserving space for instructions, the current task, the previous summary and the new
-output. It can split even a single long history entry for summarization. Only requests sent
-to the model count toward the six calls per attempt. If more segments remain, **Continue**
-can reuse progress in the open chat while the model, task and covered history still match.
-Only a complete summary replaces the previous one. The saved messages stay intact.
+### Compact a long chat {#chat-compaction}
+
+- Use **Compact now** in the chat menu to summarize older history without sending a new
+  chat message. **Auto-compact**, under **More options** in the default menu, lets the app
+  attempt a summary as an outgoing request approaches the active model's limit.
+- With auto-compact off, the capacity prompt offers **Compact & Send** for this turn or
+  **Compact & Enable Auto-Compact** to remember the setting. **Send once without compacting**
+  skips model summarization for this turn. It is offered only if the app estimates the
+  request still has room. Local trimming and the outgoing capacity check still apply.
+- The compaction panel shows its current stage. Expand it to see the segment, characters
+  received, time since the last update, and continuation and retry counts as available.
+  **Stop compaction** cancels the current work. If a saved checkpoint is still valid,
+  **Resume compaction** picks up the summary work from saved progress and may make new
+  model requests to finish it. It does not resend your original chat message or rerun
+  the original answer. A new **Compact now** starts a fresh summary attempt. Closing the
+  interruption panel discards the saved progress.
+
+A failed early summary or one that does not shrink the request can leave enough room for
+an outgoing turn. Requests that cannot be reduced enough are blocked. When only the
+calibrated estimate crosses the reserve and the uncalibrated estimate still fits, the run
+can make one request to check the estimate. A run can attempt automatic summarization up
+to three times. Each summary attempt can make up to six model calls, times out after 120
+seconds without a stream chunk and has a 900-second limit covering segments and retries.
+
+For a smaller model window, the app recalculates how much history fits after setting aside
+room for instructions, the current task, the previous summary and the new output. It can
+split a single long history entry. Checkpoints are stored on the phone and can be reused
+only for the matching conversation, model, task and history while they remain valid.
+Only a complete, accepted summary replaces the previous one. The saved messages stay intact.
 
 For side chats, an incomplete title response falls back to the opening request. Opening a
 chat whose title was saved as a JSON fragment repairs it locally when a prompt is available.

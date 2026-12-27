@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added Android chat compaction progress, a stop control, and a resume action for valid local checkpoints. Resuming continued the summary without resending the original chat message. Separated one-turn compaction, automatic compaction and one-time direct send, and kept the capacity check in all three paths. Incomplete summaries no longer replaced the previous summary.
+
+  Android 聊天增加了压缩进度和停止操作，有有效本机断点时可继续压缩，不会重发原聊天消息。区分了单次压缩、自动压缩和仅本次直接发送，三种方式均保留容量检查。未完成的摘要不会替换旧摘要。
+
 - Moved task completion confirmation to the name tag. “Got it” replaced the name and status until confirmation or timeout; tapping it played the existing celebration once while the chat avatar kept opening quick interaction.
 
   将任务完成确认移到名字标签。「收到！」暂时代替原名和状态，确认或超时后恢复；点它播放一次原有庆祝，聊天头像仍可正常打开快捷互动。
