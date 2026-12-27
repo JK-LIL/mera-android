@@ -18,8 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -31,6 +31,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -167,10 +169,25 @@ class MeraCapsuleHeaderTest {
             full.left >= bar.left && full.right <= bar.right &&
                 full.top >= bar.top && full.bottom <= bar.bottom)
 
-        // The text itself can be constrained or ellipsized even when its node is not clipped.
         val layouts = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertFalse("$phase: '$text' overflows its own text layout", layouts.single().hasVisualOverflow)
+        val semantics = layouts.single()
+        val input = semantics.layoutInput
+        // In Compose 1.9.1 the String Text semantics mix a paragraph laid out at the
+        // parent's max width with the actual Text size. Check fit inside that actual size.
+        val fitted = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection).measure(
+            text = input.text,
+            style = input.style,
+            overflow = input.overflow,
+            softWrap = input.softWrap,
+            maxLines = input.maxLines,
+            placeholders = input.placeholders,
+            constraints = Constraints(maxWidth = semantics.size.width, maxHeight = semantics.size.height),
+        )
+        assertFalse(
+            "$phase: '$text' is clipped or ellipsized within ${semantics.size}",
+            fitted.hasVisualOverflow || (0 until fitted.lineCount).any { fitted.isLineEllipsized(it) },
+        )
         return full
     }
 
