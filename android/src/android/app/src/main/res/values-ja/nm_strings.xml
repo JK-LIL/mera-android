@@ -1645,4 +1645,10 @@
     <string name="nm_drink_request_too_poor">ゲーム内コインが足りません。コインは消費されていません。</string>
     <string name="nm_drink_request_changed">飲み物の提示条件が変わりました。コインは消費されていません。</string>
     <string name="nm_drink_request_error">飲み物を渡せませんでした。コインは消費されていません。</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Meraとのクイックふれあいを開く</string>
+    <string name="nm_quick_pet_title">Meraとのクイックふれあい</string>
+    <string name="nm_quick_pet_close">Meraとのクイックふれあいを閉じる</string>
+    <string name="nm_quick_pet_full">お世話の全画面を開く</string>
 </resources>

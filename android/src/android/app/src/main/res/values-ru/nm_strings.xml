@@ -1657,4 +1657,10 @@
     <string name="nm_drink_request_too_poor">Недостаточно игровых монет. Монеты не списаны.</string>
     <string name="nm_drink_request_changed">Условия предложения изменились. Монеты не списаны.</string>
     <string name="nm_drink_request_error">Подача напитка не удалась. Монеты не списаны.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Открыть быстрое взаимодействие с Мерой</string>
+    <string name="nm_quick_pet_title">Быстрое взаимодействие с Мерой</string>
+    <string name="nm_quick_pet_close">Закрыть быстрое взаимодействие с Мерой</string>
+    <string name="nm_quick_pet_full">Открыть полную страницу ухода</string>
 </resources>

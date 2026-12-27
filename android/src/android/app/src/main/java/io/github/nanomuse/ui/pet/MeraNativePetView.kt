@@ -1,9 +1,11 @@
 package io.github.nanomuse.ui.pet
 
 import android.content.Context
+import android.graphics.Paint
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.TextureView
@@ -29,6 +31,7 @@ internal class MeraNativePetView(
     context: Context,
     private val lifecycleOwner: LifecycleOwner,
     window: Window?,
+    private val awaitTextureFrame: Boolean = false,
 ) : TextureView(context), TextureView.SurfaceTextureListener, LifecycleEventObserver {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val refresh = MeraDisplayRefresh(window, this)
@@ -51,7 +54,7 @@ internal class MeraNativePetView(
      * surface still has to present its own first frame before this becomes true again.
      */
     internal val touchReady: Boolean
-        get() = ready && hostResumed && !disposed && !failed
+        get() = ready && interactionEnabled && textureVisible && hostResumed && !disposed && !failed
 
     var onReady: (() -> Unit)? = null
     var onFailed: ((String) -> Unit)? = null
@@ -61,6 +64,13 @@ internal class MeraNativePetView(
     private var hostResumed = false
     private var ready = false
     private var sessionGeneration = 0
+    private var frameSubmitted = false
+    private var textureUpdated = false
+    private var previousTextureTimestamp = 0L
+    private var interactionEnabled = true
+    private var textureVisible = true
+    private val hiddenTexturePaint by lazy { Paint().apply { alpha = 0 } }
+    private var headTouchDetector: MeraPetHeadTouchDetector? = null
 
     private var ownedSurface: SurfaceTexture? = null
     private var surfaceWidth = 0
@@ -102,6 +112,34 @@ internal class MeraNativePetView(
         renderer.setDiagnosticsVisible(visible)
     }
 
+    /** Keep acquiring buffers while only the transition image is visible. */
+    fun setTransitionVisibility(visible: Boolean) {
+        if (disposed || textureVisible == visible) return
+        textureVisible = visible
+        // View.alpha=0 can skip View.draw, where TextureView applies buffer updates.
+        // The layer paint controls compositing without hiding the view from the draw pass.
+        setLayerPaint(if (visible) null else hiddenTexturePaint)
+    }
+
+    fun setInteractionEnabled(enabled: Boolean) {
+        if (disposed || interactionEnabled == enabled) return
+        interactionEnabled = enabled
+        if (!enabled) {
+            headTouchDetector?.reset()
+            if (touchActive) cancelGesture(lastTouchX, lastTouchY, SystemClock.uptimeMillis())
+        }
+    }
+
+    fun observeHeadPet(onHeadPet: () -> Unit) {
+        val detector = MeraPetHeadTouchDetector(
+            ready = { touchReady },
+            geometry = MeraPetTouchGeometry::forNative,
+            onHeadPet = onHeadPet,
+        )
+        headTouchDetector = detector
+        setOnTouchListener(detector)
+    }
+
     /** Stop the thread renderer before the view leaves the composition. */
     fun dispose() {
         if (disposed) return
@@ -130,6 +168,7 @@ internal class MeraNativePetView(
                 armReadyTimeout()
                 val surface = ownedSurface ?: return
                 renderer.setExpected(sessionGeneration, true)
+                if (awaitTextureFrame) finishFirstFrame()
                 startSurface(surface)
             }
             Lifecycle.Event.ON_PAUSE -> {
@@ -168,7 +207,7 @@ internal class MeraNativePetView(
         resetCadence()
         surfaceWidth = width
         surfaceHeight = height
-        ready = false
+        resetFirstFrame()
         if (hostResumed) {
             renderer.setExpected(sessionGeneration, true)
             armReadyTimeout()
@@ -196,7 +235,7 @@ internal class MeraNativePetView(
             renderer.setExpected(oldGeneration, false)
             sessionGeneration = oldGeneration + 1
             ownedSurface = null
-            ready = false
+            resetFirstFrame()
             if (hostResumed) armReadyTimeout()
         }
         renderer.releaseSurface(surface)
@@ -209,8 +248,12 @@ internal class MeraNativePetView(
     }
 
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
-        if (!showDiagnostics || !hostResumed || surface !== ownedSurface) return
-        cadence.update(System.nanoTime())?.let { updatesPerSecond = it }
+        if (!hostResumed || surface !== ownedSurface || disposed || failed) return
+        if (awaitTextureFrame && !ready && surface.timestamp != previousTextureTimestamp) {
+            textureUpdated = true
+            finishFirstFrame()
+        }
+        if (showDiagnostics) cadence.update(System.nanoTime())?.let { updatesPerSecond = it }
     }
 
     /**
@@ -220,7 +263,7 @@ internal class MeraNativePetView(
      * as Choreographer's frameTimeNanos.
      */
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (disposed || failed) return false
+        if (disposed || failed || !interactionEnabled || (awaitTextureFrame && !touchReady)) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (touchActive) {
@@ -309,13 +352,25 @@ internal class MeraNativePetView(
         mainHandler.removeCallbacks(readyTimeout)
     }
 
-    /** Called on the main thread after the GL thread has presented its first frame. */
+    /** Called on the main thread after the GL thread has submitted its first frame. */
     private fun deliverFirstFrame(generation: Int) {
         if (disposed || failed || generation != sessionGeneration || ownedSurface == null) return
-        if (ready) return
+        frameSubmitted = true
+        finishFirstFrame()
+    }
+
+    private fun finishFirstFrame() {
+        if (ready || !frameSubmitted || (awaitTextureFrame && (!hostResumed || !textureUpdated))) return
         ready = true
         cancelReadyTimeout()
         onReady?.invoke()
+    }
+
+    private fun resetFirstFrame() {
+        ready = false
+        frameSubmitted = false
+        textureUpdated = false
+        if (awaitTextureFrame) previousTextureTimestamp = ownedSurface?.timestamp ?: 0L
     }
 
     private fun deliverFailure(generation: Int, reason: String) {
@@ -340,7 +395,7 @@ internal class MeraNativePetView(
         val oldGeneration = sessionGeneration
         renderer.setExpected(oldGeneration, false)
         sessionGeneration = oldGeneration + 1
-        ready = false
+        resetFirstFrame()
         renderer.stop()
     }
 }

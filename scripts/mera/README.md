@@ -211,11 +211,11 @@ Review the complete upstream delta, including build scripts, submodules and work
 
 ## Android care acceptance
 
-This is the manual acceptance checklist for the Android care loop, drink
-requests and working-drink sip. It is not a record of a completed run. A
-checked item needs an observation on a real phone with the build recorded
-below; a host, emulator
-or compiled test result does not check an item off by itself. Emulator results
+This is the manual acceptance checklist for quick interaction, the Android
+care loop, drink requests and working-drink sip. It is not a record of a
+completed run. A checked item needs an observation on a real phone with the
+build recorded below; a host, emulator or compiled test result does not check
+an item off by itself. Emulator results
 also cannot cover the phone's EGL and WebView rendering, touch delivery, system
 Toasts, navigation gestures, clock broadcasts or storage durability.
 
@@ -252,40 +252,43 @@ Set up in this order:
 4. Care actions need no network. The working-drink sip checks need an agent
    run, so restore network for those and turn it off again afterward.
 5. Use English first so the quoted lines below match. Repeat A1, A2, B1, B2,
-   C2, C3, C5, E3 and F1 in Simplified Chinese and in one long-label locale.
+   A8, C2, C3, C5, E3 and F1 in Simplified Chinese and in one long-label locale.
 
 ### A. Entry, return and header
 
-- [ ] **A1 Chat header.** From the Chat tab at rest, tap Mera's face, then
-  return and tap her name. Both open the full pet page with the care layer
-  visible. The page's *Back to main screen* returns to the same Chat tab and
-  the same conversation state.
+- [ ] **A1 Chat header.** Tap Mera's round avatar in an ordinary chat. She
+  moves from the avatar to the center with the conversation still visible
+  behind a light scrim. Pet her there, then press Back and check that she
+  shrinks into the avatar without changing the conversation or scroll position.
+  Reopen, tap *Open full pet page* in the upper right and check that the
+  existing pet page opens with its care controls. Its *Back to main screen*
+  returns to the same conversation without reopening quick interaction. At
+  rest, tapping Mera's name still opens the full pet page directly.
 - [ ] **A2 Main tab header.** From Ideas, Goals or Library, tap the avatar and
   the name in the shared top bar. Both open the same pet page. Return and
   check that the selected tab and its scroll position are preserved.
-- [ ] **A3 Wide split chat.** On a tablet, unfolded phone or wide emulator
-  window that shows the two-pane chat, open a conversation and tap the avatar
-  in the detail pane's header. The pet page opens from there too. *Back to
-  main screen* returns to the same split view, not a second home or pet page.
-  This is a separate call site from A1 and A2 and needs a wide window.
+- [ ] **A3 Wide split chat.** On a tablet or unfolded phone that shows the
+  two-pane chat, open a conversation and tap the avatar in the detail pane's
+  header. Check that quick interaction starts at that avatar, centers over
+  the chat, and blocks input to both panes. Tap outside to return, then reopen
+  and use the upper-right icon. Leaving the full pet page restores the split view
+  and conversation, with no second home or pet page.
 - [ ] **A4 System Back.** With no care panel open, press Back once: the pet
   page closes and the previous page is visible. Open a care panel, press Back
   once: only the panel closes. A second Back leaves the page. The page's own
   Back button still works while no panel is open.
-- [ ] **A5 Re-entry.** Open and close the pet page ten times in a row, using
-  the header entry and system Back. There is one care layer, not a stack of
-  them. One tap still opens the page, one Back still returns, and opening or
-  closing the page does not change coins, stock, the petting task or mood.
-- [ ] **A6 Header tap behavior.** While the agent works, tapping the header
-  capsule still does not open the pet page. After the run finishes, the
-  existing completion tap still behaves as described in
-  [docs/android.md](../../docs/android.md). The room the header now leaves for
-  the resting cup and the sip adds no new click target: tapping the parts of
-  the cup or laptop outside the circle, or the transparent space around it,
-  neither opens the pet page nor blocks the title buttons. Taps within the
-  circle keep the original avatar or completion behavior described above,
-  including where the resting cup overlaps it. The cup and care controls do
-  not add another click target over the avatar.
+- [ ] **A5 Re-entry.** Open and close quick interaction ten times using the
+  chat avatar and Back. Try closing during entry and reopening immediately
+  after a return. One interaction layer opens per tap; no duplicate character,
+  stuck scrim or blocked chat remains. Repeat the open and close check on the
+  full pet page. Opening and closing without petting changes no coins, stock,
+  petting task or mood.
+- [ ] **A6 Header tap behavior.** While the agent works, the round chat avatar
+  still opens quick interaction. The chat name and non-chat header keep their
+  existing working and completion behavior as described in the
+  [Android guide](../../docs/android.md). The resting cup and laptop outside
+  the circle and the transparent space around them are not new click targets.
+  The part of the cup that overlaps the circle does not block the avatar.
 - [ ] **A7 Today's drink in both headers.** A served drink rests across the
   lower-right rim of the avatar circle in the Chat header and in the shared
   header on Ideas and Goals. They are separate header implementations; one
@@ -294,6 +297,21 @@ Set up in this order:
   only added a cup to
   *Backpack* > *Food*. During work, the sequence in F1 must appear in both
   headers, not only the Chat header.
+- [ ] **A8 Quick interaction controls.** Open quick interaction with a draft
+  and a drink request or another chat action underneath. No chat control
+  responds while the layer is open. Tapping the empty area closes the layer
+  without acting on the conversation. With TalkBack, check the avatar's
+  *Open Mera’s quick interaction* action, the pane announcement, the labeled
+  *Open full pet page* icon and the *Close Mera’s quick interaction* action.
+  The scrim is not a separate focus stop and focus cannot move to the chat
+  behind it while the layer is open.
+- [ ] **A9 Quick interaction lifecycle.** Close the layer after touching the
+  character, rotate the device, and try backgrounding and returning while it
+  is open. Check for a stuck scrim, stale touch response or an extra running
+  pet layer after leaving. On a fresh local date, pet her head in quick
+  interaction and open the full pet page: the usual first-pet reward and task
+  completion are shared, and petting again does not add coins. A shown drink
+  is read-only and does not use stock.
 
 ### B. Layering, touch and panels
 

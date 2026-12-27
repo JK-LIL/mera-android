@@ -924,7 +924,7 @@ fun ChatSplitScaffoldRoute(
                     navController.safeNavigate(Routes.FILE_PREVIEW)
                 },
                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
-                // nanoMuse: the capsule's face and name open the full Mera pet page.
+                // nanoMuse: the name and quick interaction icon use the full Mera pet route.
                 nmOpenPet = {
                     navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) {
                         launchSingleTop = true

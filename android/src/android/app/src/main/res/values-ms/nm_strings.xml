@@ -1645,4 +1645,10 @@
     <string name="nm_drink_request_too_poor">Syiling permainan tidak mencukupi. Tiada syiling ditolak.</string>
     <string name="nm_drink_request_changed">Tawaran minuman telah berubah. Tiada syiling ditolak.</string>
     <string name="nm_drink_request_error">Minuman tidak dapat dihidangkan. Tiada syiling ditolak.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Buka interaksi pantas dengan Mera</string>
+    <string name="nm_quick_pet_title">Interaksi pantas dengan Mera</string>
+    <string name="nm_quick_pet_close">Tutup interaksi pantas dengan Mera</string>
+    <string name="nm_quick_pet_full">Buka halaman penjagaan penuh</string>
 </resources>

@@ -540,7 +540,9 @@ fun NanoMuseHome(
                                 },
                                 onModelGroupsClick = { navController.safeNavigate(Routes.MODEL_GROUPS) },
                                 nmHome = NmHomeChrome(isMainChat = isMainChat, onOpenDrawer = { openDrawer() }),
-                                // nanoMuse: the capsule's face and name open the full Mera pet page.
+                                // nanoMuse: the drawer and entry phase are not quick-pet hosts.
+                                nmQuickPetAvailable = homeShown && !drawerActive,
+                                // The name and the quick layer's icon use the original full page.
                                 nmOpenPet = {
                                     navController.safeNavigate(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) {
                                         launchSingleTop = true

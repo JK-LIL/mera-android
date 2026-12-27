@@ -1657,4 +1657,10 @@
     <string name="nm_drink_request_too_poor">Za mało monet w grze. Nie pobrano opłaty.</string>
     <string name="nm_drink_request_changed">Oferta napoju się zmieniła. Nie pobrano opłaty.</string>
     <string name="nm_drink_request_error">Nie udało się podać napoju. Nie pobrano opłaty.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Otwórz szybką interakcję z Merą</string>
+    <string name="nm_quick_pet_title">Szybka interakcja z Merą</string>
+    <string name="nm_quick_pet_close">Zamknij szybką interakcję z Merą</string>
+    <string name="nm_quick_pet_full">Otwórz pełny ekran opieki</string>
 </resources>

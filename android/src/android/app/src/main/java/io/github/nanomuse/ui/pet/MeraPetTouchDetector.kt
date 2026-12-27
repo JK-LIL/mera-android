@@ -29,6 +29,8 @@ internal class MeraPetHeadTouchDetector(
     private var cachedHeight = -1
     private var cachedGeometry: MeraPetTouchGeometry? = null
 
+    fun reset() = tracker.reset()
+
     override fun onTouch(view: View, event: MotionEvent): Boolean {
         val action = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> MeraPetTouchAction.DOWN

@@ -538,9 +538,10 @@ fun ChatScreen(
     nmBottomOverlay: androidx.compose.ui.unit.Dp = 0.dp,
     // nanoMuse: retained Muse tabs must not mark their hidden conversation as read.
     nmConversationVisible: Boolean = true,
-    // nanoMuse: the capsule's face and name open the full Mera pet page when the host
-    // offers a route; without one it keeps the old profile shortcut.
+    // nanoMuse: the face opens quick interaction; the name and modal icon use this full route.
+    // Without a full route, retain the existing profile shortcut.
     nmOpenPet: (() -> Unit)? = null,
+    nmQuickPetAvailable: Boolean = true,
 ) {
     // nanoMuse: every entry route authenticates before reading conversation content.
     if (!io.github.nanomuse.ui.guard.SessionAccessGate(sessionId, nmConversationVisible)) return
@@ -570,6 +571,12 @@ fun ChatScreen(
     // nanoMuse: a retained draft route must also gate its promoted, persisted identity.
     if (nmDisplayedSessionId != sessionId && !io.github.nanomuse.ui.guard.SessionAccessGate(nmDisplayedSessionId, nmConversationVisible)) return
     io.github.nanomuse.ui.chat.ReplyPresenceEffect(nmDisplayedSessionId, nmConversationVisible)
+    // nanoMuse: keep the conversation composed under the independent quick-pet window.
+    val nmQuickPet = if (nmOpenPet != null && nmQuickPetAvailable && nmConversationVisible) {
+        io.github.nanomuse.ui.chat.rememberChatQuickPet(nmDisplayedSessionId)
+    } else {
+        null
+    }
     // nanoMuse: the replay belongs to the persisted chat, including a draft promoted during this turn.
     var handsReplay by remember(nmDisplayedSessionId, nmConversationVisible) { mutableStateOf<io.github.nanomuse.ui.hands.ChatReplaySelection?>(null) }
     handsReplay?.let { replay -> io.github.nanomuse.ui.hands.ChatReplayDialog(replay) { handsReplay = null } }
@@ -2544,7 +2551,15 @@ fun ChatScreen(
                                 working = isStreaming,
                                 mainChat = nmHome?.isMainChat == true,
                                 scale = nmScale,
-                                onAvatarClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
+                                // nanoMuse: only the avatar opts into the anchored quick layer.
+                                onAvatarClick = if (nmOpenPet == null) {
+                                    { io.github.nanomuse.ui.header.openAgentProfile(context) }
+                                } else nmQuickPet?.onAvatarClick,
+                                onNameClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
+                                avatarTransitionLayer = nmQuickPet?.capturePortrait,
+                                avatarTransitionActive = nmQuickPet?.avatarTaken == true,
+                                onAvatarPositioned = nmQuickPet?.onAvatarPositioned,
+                                avatarClickDescription = if (nmQuickPet != null) stringResource(R.string.nm_quick_pet_open) else null,
                                 runEnd = nmMoodState.runEnd,
                                 // nanoMuse: hidden retained tabs stop every SVG tick; scrolling and
                                 // IME transitions stop only the idle redraw.
@@ -7228,6 +7243,10 @@ fun ChatScreen(
         )
     }
     } // CompositionLocalProvider
+    // nanoMuse: give quick interaction a modal window above chat popups and home navigation.
+    if (nmQuickPet != null && nmOpenPet != null) {
+        io.github.nanomuse.ui.chat.ChatQuickPetDialog(nmQuickPet, nmOpenPet)
+    }
 }
 
 // [T-android-split-chat] UserMessageBubble / UserAttachmentList /

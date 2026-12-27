@@ -2,23 +2,31 @@ package io.github.nanomuse.perf
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -51,7 +59,9 @@ import io.github.nanomuse.ui.avatar.WORKING_CAPSULE_SCALE
 import io.github.nanomuse.ui.chat.NmHomeChrome
 import io.github.nanomuse.ui.home.MuseHeader
 import io.github.nanomuse.ui.ideas.IdeasTab
+import io.github.nanomuse.ui.pet.MeraPetTouchGeometry
 import java.util.UUID
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -73,7 +83,7 @@ class ChatAvatarRenderingTest {
     private val context = instrumentation.targetContext
     private val avatarDescription get() = compose.activity.getString(R.string.nm_avatar_content_description)
 
-    @Test fun chatKeepsTheVisibleAvatarWithoutAWebViewThroughHistoryAndBack() {
+    @Test fun chatAvatarRetainsHistoryAndOpensAModalQuickPet() {
         val sessionId = "chat-avatar-${UUID.randomUUID()}"
         val prefs = getAppearancePrefs(context)
         val oldSize = prefs.getString(AvatarSize.KEY, null)
@@ -95,20 +105,24 @@ class ChatAvatarRenderingTest {
             val repo = ChatRepository(db.chatDao())
             val providers = ProviderRepository(context)
             var opens = 0
+            var chatBacks = 0
+            val chatVisible = mutableStateOf(true)
             compose.setContent {
                 MinisTheme {
+                    BackHandler { chatBacks++ }
                     ChatScreen(
                         sessionId, repo, providers,
                         onBack = {},
                         nmHome = NmHomeChrome(isMainChat = false, onOpenDrawer = {}),
                         nmOpenPet = { opens++ },
+                        nmConversationVisible = chatVisible.value,
                     )
                 }
             }
             compose.waitUntil(30_000) {
                 compose.onAllNodesWithText("Local reply ${TURNS - 1}").fetchSemanticsNodes().isNotEmpty()
             }
-            val avatar = compose.onNodeWithContentDescription(avatarDescription)
+            val avatar = compose.onNodeWithContentDescription(activity.getString(R.string.nm_quick_pet_open))
             val list = compose.onNode(hasScrollToIndexAction())
             for (turn in listOf(TURNS - 1, 0, TURNS - 1)) {
                 list.performScrollToKey("user:user-$turn")
@@ -117,14 +131,92 @@ class ChatAvatarRenderingTest {
                 compose.onNodeWithText(CHAT_NAME).assertIsDisplayed()
                 assertNoWebView(root)
             }
-            avatar.performTouchInput { click() }
+            val layer = compose.onNodeWithTag(QUICK_PET_LAYER, useUnmergedTree = true)
+            val scene = compose.onNodeWithTag(QUICK_PET_SCENE, useUnmergedTree = true)
+            val full = compose.onNodeWithTag(QUICK_PET_FULL, useUnmergedTree = true)
+            val avatarCenter = activityScreenCenter(avatar)
+            val avatarWidth = avatar.fetchSemanticsNode().size.width
+            val composer = compose.onNode(hasSetTextAction())
+            composer.assertIsNotFocused()
+            val composerCenter = activityScreenCenter(composer)
+            fun openQuickPet() {
+                avatar.performTouchInput { click() }
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag(QUICK_PET_FULL, useUnmergedTree = true)
+                        .fetchSemanticsNodes().size == 1
+                }
+                full.assertIsDisplayed()
+            }
+            fun assertClosed() {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag(QUICK_PET_LAYER, useUnmergedTree = true)
+                        .fetchSemanticsNodes().isEmpty()
+                }
+                layer.assertDoesNotExist()
+                compose.onNodeWithTag(QUICK_PET_NATIVE, useUnmergedTree = true).assertDoesNotExist()
+            }
+
+            openQuickPet()
+            compose.runOnIdle { assertEquals("Touching the avatar must not navigate", 0, opens) }
+            val bounds = layer.fetchSemanticsNode().boundsInRoot
+            val petBounds = scene.fetchSemanticsNode().boundsInRoot
+            val fullBounds = full.fetchSemanticsNode().boundsInRoot
+            assertTrue("The scene must expand beyond the avatar", petBounds.width > avatarWidth)
+            assertTrue("The scene must not fill the modal", petBounds.height < bounds.height)
+            assertTrue("The scene must be horizontally centered", abs(petBounds.center.x - bounds.center.x) < bounds.width * 0.05f)
+            assertTrue("The scene must be vertically centered", abs(petBounds.center.y - bounds.center.y) < bounds.height * 0.05f)
+            assertTrue("The full-page action must be to the right of the scene center", fullBounds.center.x > petBounds.center.x)
+            assertTrue("The full-page action must be above the scene center", fullBounds.center.y < petBounds.center.y)
+
+            // Use absolute screen input at the obscured avatar, not its direct semantics action.
+            tapOnScreen(avatarCenter)
+            assertClosed()
+            avatar.assertIsDisplayed()
+            compose.runOnIdle { assertEquals(0, opens) }
+
+            openQuickPet()
+            val sceneSize = scene.fetchSemanticsNode().size
+            val geometry = checkNotNull(MeraPetTouchGeometry.forNative(sceneSize.width, sceneSize.height))
+            // The chest-ruff sample is a BODY hit, not an award-triggering head hit.
+            val body = Offset(
+                (geometry.translateX + 264.0 * geometry.scale).toFloat(),
+                (geometry.translateY + 672.0 * geometry.scale).toFloat(),
+            )
+            scene.performTouchInput { click(body) }
+            layer.assertIsDisplayed()
+            compose.runOnIdle { assertEquals(0, opens) }
+            tapOnScreen(composerCenter)
+            assertClosed()
+            composer.assertIsNotFocused()
+            compose.onNodeWithText(question(TURNS - 1)).assertIsDisplayed()
+
+            openQuickPet()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            assertClosed()
+            compose.runOnIdle {
+                assertEquals("The first Back must not reach the Activity's chat handler", 0, chatBacks)
+                assertEquals(0, opens)
+            }
+
+            openQuickPet()
+            compose.runOnIdle { chatVisible.value = false }
+            assertClosed()
+            compose.runOnIdle { chatVisible.value = true }
+            layer.assertDoesNotExist()
+
+            openQuickPet()
+            full.performTouchInput { click() }
+            assertClosed()
+            compose.waitUntil(5_000) { compose.runOnUiThread { opens == 1 } }
             compose.runOnIdle { assertEquals(1, opens) }
+            assertNoWebView(root)
 
             // The real preference is observed without a relaunch. Hiding only removes the artwork.
             compose.runOnUiThread { AvatarSize.save(context, AvatarSize.HIDDEN) }
             avatar.assertDoesNotExist()
             compose.onNodeWithText(CHAT_NAME).assertIsDisplayed().performTouchInput { click() }
             compose.runOnIdle { assertEquals(2, opens) }
+            layer.assertDoesNotExist()
             compose.runOnUiThread { AvatarSize.save(context, AvatarSize.EXTRA_LARGE) }
             avatar.assertIsDisplayed()
             assertNoWebView(root)
@@ -262,6 +354,31 @@ class ChatAvatarRenderingTest {
         assertNoWebView(root)
     }
 
+    private fun activityScreenCenter(node: SemanticsNodeInteraction): Offset {
+        val info = node.fetchSemanticsNode()
+        return compose.runOnUiThread {
+            val decor = compose.activity.window.decorView
+            val screen = IntArray(2).also(decor::getLocationOnScreen)
+            val window = IntArray(2).also(decor::getLocationInWindow)
+            info.boundsInWindow.center + Offset(
+                (screen[0] - window[0]).toFloat(),
+                (screen[1] - window[1]).toFloat(),
+            )
+        }
+    }
+
+    private fun tapOnScreen(point: Offset) {
+        val downTime = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, point.x, point.y, 0)
+            try {
+                instrumentation.sendPointerSync(event)
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+
     private fun advanceWorkTime() {
         // The animator delays in the Compose coroutine but samples real uptime.
         compose.mainClock.advanceTimeBy(500)
@@ -291,6 +408,10 @@ class ChatAvatarRenderingTest {
     private companion object {
         const val CHAT_NAME = "Avatar fixture chat"
         const val RENDER_SLOT = "avatar-render-slot"
+        const val QUICK_PET_LAYER = "nm_quick_pet_layer"
+        const val QUICK_PET_SCENE = "nm_quick_pet_scene"
+        const val QUICK_PET_FULL = "nm_quick_pet_full"
+        const val QUICK_PET_NATIVE = "quick_pet_native"
         const val TURNS = 24
     }
 }

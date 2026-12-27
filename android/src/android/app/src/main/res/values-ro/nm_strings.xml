@@ -1653,4 +1653,10 @@
     <string name="nm_drink_request_too_poor">Nu ai suficiente monede. Nu s-a perceput nicio taxă.</string>
     <string name="nm_drink_request_changed">Oferta pentru băutură s-a schimbat. Nu s-a perceput nicio taxă.</string>
     <string name="nm_drink_request_error">Băutura nu a putut fi servită. Nu s-a perceput nicio taxă.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Deschide interacțiunea rapidă cu Mera</string>
+    <string name="nm_quick_pet_title">Interacțiune rapidă cu Mera</string>
+    <string name="nm_quick_pet_close">Închide interacțiunea rapidă cu Mera</string>
+    <string name="nm_quick_pet_full">Deschide ecranul complet de îngrijire</string>
 </resources>

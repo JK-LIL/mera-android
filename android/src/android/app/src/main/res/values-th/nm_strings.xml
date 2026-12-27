@@ -1645,4 +1645,10 @@
     <string name="nm_drink_request_too_poor">เหรียญในเกมไม่พอ ไม่มีการหักเหรียญ</string>
     <string name="nm_drink_request_changed">ข้อเสนอเครื่องดื่มเปลี่ยนไป ไม่มีการหักเหรียญ</string>
     <string name="nm_drink_request_error">ให้เครื่องดื่มไม่สำเร็จ ไม่มีการหักเหรียญ</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">เปิดโหมดโต้ตอบด่วนกับ Mera</string>
+    <string name="nm_quick_pet_title">โหมดโต้ตอบด่วนกับ Mera</string>
+    <string name="nm_quick_pet_close">ปิดโหมดโต้ตอบด่วนกับ Mera</string>
+    <string name="nm_quick_pet_full">เปิดหน้าดูแลสัตว์เลี้ยงแบบเต็ม</string>
 </resources>

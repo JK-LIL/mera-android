@@ -1649,4 +1649,10 @@
     <string name="nm_drink_request_too_poor">Kulang ang barya sa laro. Walang ibinawas.</string>
     <string name="nm_drink_request_changed">Nagbago ang alok na inumin. Walang ibinawas.</string>
     <string name="nm_drink_request_error">Hindi naihain ang inumin. Walang ibinawas.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Buksan ang mabilis na pakikipaglaro kay Mera</string>
+    <string name="nm_quick_pet_title">Mabilis na pakikipaglaro kay Mera</string>
+    <string name="nm_quick_pet_close">Isara ang mabilis na pakikipaglaro kay Mera</string>
+    <string name="nm_quick_pet_full">Buksan ang buong pahina ng pag-aalaga</string>
 </resources>

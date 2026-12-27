@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -423,6 +425,7 @@ internal fun MeraCareDiscInteraction(
     scale: Float,
     onClick: (() -> Unit)?,
     contentDescription: String?,
+    onPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val layerScale = scale / WORKING_CAPSULE_SCALE
     val interaction = if (onClick != null) {
@@ -445,6 +448,7 @@ internal fun MeraCareDiscInteraction(
                 transformOrigin = TransformOrigin.Center
             }
             .clip(CircleShape)
+            .then(if (onPositioned != null) Modifier.onGloballyPositioned(onPositioned) else Modifier)
             .then(interaction)
             .then(
                 if (contentDescription != null) {

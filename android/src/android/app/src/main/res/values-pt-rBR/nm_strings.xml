@@ -1650,4 +1650,10 @@
     <string name="nm_drink_request_too_poor">Não há moedas suficientes. Nada foi cobrado.</string>
     <string name="nm_drink_request_changed">A oferta da bebida mudou. Nada foi cobrado.</string>
     <string name="nm_drink_request_error">Não foi possível servir a bebida. Nada foi cobrado.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Abrir a interação rápida com Mera</string>
+    <string name="nm_quick_pet_title">Interação rápida com Mera</string>
+    <string name="nm_quick_pet_close">Fechar a interação rápida com Mera</string>
+    <string name="nm_quick_pet_full">Abrir a tela completa de cuidados</string>
 </resources>

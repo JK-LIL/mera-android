@@ -1649,4 +1649,10 @@
     <string name="nm_drink_request_too_poor">Yeterli oyun paran yok. Ücret alınmadı.</string>
     <string name="nm_drink_request_changed">İçecek teklifi değişti. Ücret alınmadı.</string>
     <string name="nm_drink_request_error">İçecek verilemedi. Ücret alınmadı.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Mera ile hızlı etkileşimi aç</string>
+    <string name="nm_quick_pet_title">Mera ile hızlı etkileşim</string>
+    <string name="nm_quick_pet_close">Mera ile hızlı etkileşimi kapat</string>
+    <string name="nm_quick_pet_full">Tam bakım sayfasını aç</string>
 </resources>

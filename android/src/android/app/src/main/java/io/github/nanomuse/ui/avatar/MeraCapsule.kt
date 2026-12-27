@@ -15,7 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -207,6 +209,11 @@ fun MeraCapsule(
     runEnd: AgentRunEnd = AgentRunEnd.Completed,
     avatarVisible: Boolean = true,
     deferAvatarIdleMotion: Boolean = false,
+    // Only chat opts into the shared avatar transition; ordinary headers keep their tap guard.
+    avatarTransitionLayer: GraphicsLayer? = null,
+    avatarTransitionActive: Boolean = false,
+    onAvatarPositioned: ((LayoutCoordinates) -> Unit)? = null,
+    avatarClickDescription: String? = null,
 ) {
     val capsule = if (mainChat) mainCapsule else remember { CapsuleState() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -241,8 +248,13 @@ fun MeraCapsule(
             }
         }
     }
-    val avatarDescription = if (onAvatarClick != null) {
-        stringResource(R.string.nm_avatar_content_description)
+    val discClick = when {
+        avatarTransitionActive -> null
+        onAvatarPositioned != null -> onAvatarClick
+        else -> guarded(onAvatarClick)
+    }
+    val avatarDescription = if (discClick != null) {
+        avatarClickDescription ?: stringResource(R.string.nm_avatar_content_description)
     } else {
         null
     }
@@ -260,12 +272,15 @@ fun MeraCapsule(
                         scale = scale,
                         state = visualState,
                         drink = todayDrink,
-                        onClick = guarded(onAvatarClick),
+                        onClick = discClick,
                         contentDescription = avatarDescription,
                         avatarVisible = avatarVisible,
                         deferIdleMotion = deferAvatarIdleMotion,
                         lifecycleResumed = lifecycleResumed,
                         modifier = Modifier.matchParentSize(),
+                        transitionLayer = avatarTransitionLayer,
+                        transitionOwnsAvatar = avatarTransitionActive,
+                        onDiscPositioned = onAvatarPositioned,
                     )
                 }
             }

@@ -1628,4 +1628,10 @@
     <string name="nm_drink_request_too_poor">Not enough game coins. Nothing was charged.</string>
     <string name="nm_drink_request_changed">The drink option changed. Nothing was charged.</string>
     <string name="nm_drink_request_error">Could not serve the drink. Nothing was charged.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Open Mera’s quick interaction</string>
+    <string name="nm_quick_pet_title">Quick interaction with Mera</string>
+    <string name="nm_quick_pet_close">Close Mera’s quick interaction</string>
+    <string name="nm_quick_pet_full">Open full pet page</string>
 </resources>

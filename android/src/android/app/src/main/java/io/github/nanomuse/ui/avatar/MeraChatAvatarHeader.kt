@@ -24,10 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,8 +58,11 @@ internal fun MeraChatAvatarHeader(
     deferIdleMotion: Boolean,
     lifecycleResumed: Boolean,
     modifier: Modifier = Modifier,
+    transitionLayer: GraphicsLayer? = null,
+    transitionOwnsAvatar: Boolean = false,
+    onDiscPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
-    val active = avatarVisible && lifecycleResumed
+    val active = avatarVisible && lifecycleResumed && !transitionOwnsAvatar
     val idle = active && state == MeraAvatarVisualState.IDLE
     val cup = rememberMeraHeaderBitmap(drink?.artRes)
     val workArt = if (state == MeraAvatarVisualState.WORKING) rememberMeraCareWorkArt() else null
@@ -123,33 +130,41 @@ internal fun MeraChatAvatarHeader(
                 scaleY = scaleX
             },
         ) {
+            if (transitionOwnsAvatar || size.width <= 0f || size.height <= 0f) return@Canvas
             val diameter = size.height
-            if (size.width <= 0f || diameter <= 0f) return@Canvas
             val center = Offset(size.width / 2f, diameter / 2f)
-            drawCircle(backdrop, radius = diameter / 2f, center = center)
-            if (work != null) {
-                // The 30 Hz clock invalidates only this draw, not the capsule or transcript.
-                val elapsed = tick.longValue
-                drawIntoCanvas { work.draw(it.nativeCanvas, size.width, diameter, elapsed, workActive) }
-            } else {
-                val image = if (blinkActive && blink.value) blinkFrame else frame
-                if (image != null) {
-                    square.set(center.x - center.y, 0f, center.x + center.y, diameter)
-                    circle.reset()
-                    circle.addOval(Rect(square.left, square.top, square.right, square.bottom))
-                    clipPath(circle) {
-                        drawIntoCanvas { it.nativeCanvas.drawBitmap(image, null, square, paint) }
+            fun DrawScope.drawPortrait() {
+                if (work != null) {
+                    // The 30 Hz clock invalidates only this draw, not the capsule or transcript.
+                    val elapsed = tick.longValue
+                    drawIntoCanvas { work.draw(it.nativeCanvas, size.width, diameter, elapsed, workActive) }
+                } else {
+                    val image = if (blinkActive && blink.value) blinkFrame else frame
+                    if (image != null) {
+                        square.set(center.x - center.y, 0f, center.x + center.y, diameter)
+                        circle.reset()
+                        circle.addOval(Rect(square.left, square.top, square.right, square.bottom))
+                        clipPath(circle) {
+                            drawIntoCanvas { it.nativeCanvas.drawBitmap(image, null, square, paint) }
+                        }
+                    }
+                    if (cup != null) {
+                        val pad = (diameter * 0.01f).coerceIn(1.dp.toPx(), 3.dp.toPx())
+                        val frame = meraCupFrame(size.width, diameter, pad)
+                        square.set(frame.restX, frame.restY, frame.restX + frame.cupSize, frame.restY + frame.cupSize)
+                        drawIntoCanvas { it.nativeCanvas.drawBitmap(cup, null, square, paint) }
                     }
                 }
-                if (cup != null) {
-                    val pad = (diameter * 0.01f).coerceIn(1.dp.toPx(), 3.dp.toPx())
-                    val frame = meraCupFrame(size.width, diameter, pad)
-                    square.set(frame.restX, frame.restY, frame.restX + frame.cupSize, frame.restY + frame.cupSize)
-                    drawIntoCanvas { it.nativeCanvas.drawBitmap(cup, null, square, paint) }
-                }
+            }
+            drawCircle(backdrop, radius = diameter / 2f, center = center)
+            if (transitionLayer != null) {
+                transitionLayer.record { drawPortrait() }
+                drawLayer(transitionLayer)
+            } else {
+                drawPortrait()
             }
         }
-        MeraCareDiscInteraction(viewport, scale, onClick, contentDescription)
+        MeraCareDiscInteraction(viewport, scale, onClick, contentDescription, onDiscPositioned)
         if (active) MeraCelebration(state, discSize * scale, sipBubble)
     }
 }

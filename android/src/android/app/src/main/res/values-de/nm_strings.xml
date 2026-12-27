@@ -1649,4 +1649,10 @@
     <string name="nm_drink_request_too_poor">Nicht genug Spielmünzen. Es wurde nichts abgebucht.</string>
     <string name="nm_drink_request_changed">Das Getränkeangebot hat sich geändert. Es wurde nichts abgebucht.</string>
     <string name="nm_drink_request_error">Das Getränk konnte nicht serviert werden. Es wurde nichts abgebucht.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Schnellinteraktion mit Mera öffnen</string>
+    <string name="nm_quick_pet_title">Schnellinteraktion mit Mera</string>
+    <string name="nm_quick_pet_close">Schnellinteraktion mit Mera schließen</string>
+    <string name="nm_quick_pet_full">Vollständige Haustierseite öffnen</string>
 </resources>

@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added quick interaction to the avatar in ordinary Android chat. Mera moves to the center over the dimmed conversation. Tapping outside or pressing Back returns her to the avatar, and the upper-right icon opens the existing full pet page.
+
+  在 Android 普通聊天的头像上加入快捷互动。点头像后，Mera 移到屏幕中央，聊天背景略微变暗。点空白处或按返回键，她会缩回头像；点右上角图标可进入原有的完整互动页。
+
 - Added drink request cards to ordinary Android chat. The card shows the specific drink and either the price in game coins or that a stored cup will be used. Only approving the displayed action serves the drink. Added the current drink, mood and coin balance to the end of the ordinary chat system prompt.
 
   在 Android 普通聊天中加入饮品申请卡。卡片标明具体饮品、游戏金币价格或从背包取用，只有同意卡面操作才会给 Mera 喝。在普通聊天的系统提示词末尾加入她当前的饮品、心情和金币余额。

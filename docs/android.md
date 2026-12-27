@@ -8,17 +8,24 @@ links from other apps use `mera://`; links inside the app keep `minis://`. Build
 and licence notes are in [README.md](../README.md), and the bundled Mera Lab page
 is described in [MERALAB.md](../MERALAB.md).
 
-- **Header capsule.** At rest, tapping Mera's face or name opens the full pet page.
-  While the agent works, the face keeps its working size, a short random line
-  appears beside it now and then, and a tap does not leave the page. When the work
-  finishes successfully, the completion line stays beside the face until the first tap: that
-  tap plays the shy mood with a single particle burst, and the next tap opens the
-  pet page. Without a tap, the capsule returns to its resting entry after 60
-  seconds, so the next tap opens the page directly. A running 60-second
-  completion timer is not restarted by recomposition.
+- **Quick interaction in chat.** Tap Mera's round avatar in ordinary chat,
+  whether she is idle or working. She moves from the avatar to the center over
+  the dimmed chat, where you can pet her without leaving the conversation. Tap
+  the empty area or press Back to send her back to the avatar. The daily head
+  pat reward is shared with the full pet page. To open that page from here,
+  use the icon in the upper right.
+- **Header capsule.** Outside quick interaction, tapping Mera's name in chat
+  or her face or name in other main tabs still opens the full pet page when
+  she is at rest. While the agent works, the face keeps its working size, a
+  short random line appears beside it now and then, and those taps do not leave
+  the page. When the work finishes successfully, the completion line stays
+  beside the face until the first tap: that tap plays the shy mood with a single
+  particle burst, and the next tap opens the pet page. Without a tap, the
+  capsule returns to its resting entry after 60 seconds. A running completion
+  timer is not restarted by recomposition.
 - **Header avatar.** Chat and other tab headers draw Mera from local artwork
-  without loading a WebView. The round avatar, name, status and tap behavior are
-  unchanged. Mera blinks occasionally at rest and still types or sips her served
+  without loading a WebView. The round avatar, name and status keep the same
+  layout. Mera blinks occasionally at rest and still types or sips her served
   drink while working. The avatar animation pauses when the header is hidden or
   the app goes into the background. You can still hide her face in Appearance
   settings. The character profile, Studio and full-screen pet are unchanged.

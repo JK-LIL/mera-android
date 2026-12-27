@@ -281,37 +281,7 @@ private fun MeraPetStage(
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val window = remember(context) { context.findActivity()?.window }
-    val scope = rememberCoroutineScope()
-    val petting = remember { AtomicBoolean(false) }
-    val petContext = remember(context) { context.applicationContext ?: context }
-    val petHead: () -> Unit = remember(scope, context) {
-        {
-            if (petting.compareAndSet(false, true)) {
-                scope.launch {
-                    try {
-                        when (meraPetTouchFeedback(MeraCare.pet(context))) {
-                            MeraPetTouchFeedback.REWARD -> showPetToast(
-                                petContext,
-                                petContext.getString(R.string.nm_care_pet_reward, PET_REWARD),
-                            )
-                            MeraPetTouchFeedback.ERROR -> showPetToast(
-                                petContext,
-                                petContext.getString(R.string.nm_care_error),
-                            )
-                            null -> Unit
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        showPetToast(petContext, petContext.getString(R.string.nm_care_error))
-                    } finally {
-                        petting.set(false)
-                    }
-                }
-            }
-        }
-    }
-    val currentPetHead by rememberUpdatedState(petHead)
+    val currentPetHead by rememberUpdatedState(rememberPetHeadAction())
     var useWebView by remember(lifecycleOwner) { mutableStateOf(false) }
     var nativeView by remember(lifecycleOwner) { mutableStateOf<MeraNativePetView?>(null) }
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -337,15 +307,7 @@ private fun MeraPetStage(
                         MeraNativePetView(viewContext, lifecycleOwner, window).also { view ->
                             view.onFailed = { useWebView = true }
                             view.setDiagnosticsVisible(diagnosticsVisible)
-                            view.setOnTouchListener(
-                                MeraPetHeadTouchDetector(
-                                    ready = { view.touchReady },
-                                    geometry = { width, height ->
-                                        MeraPetTouchGeometry.forNative(width, height)
-                                    },
-                                    onHeadPet = { currentPetHead() },
-                                ),
-                            )
+                            view.observeHeadPet { currentPetHead() }
                             nativeView = view
                         }
                     },
@@ -374,6 +336,41 @@ private fun MeraPetStage(
                         .padding(10.dp)
                         .fillMaxWidth(0.94f),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberPetHeadAction(): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val petting = remember { AtomicBoolean(false) }
+    val petContext = remember(context) { context.applicationContext ?: context }
+    return remember(scope, context) {
+        {
+            if (petting.compareAndSet(false, true)) {
+                scope.launch {
+                    try {
+                        when (meraPetTouchFeedback(MeraCare.pet(context))) {
+                            MeraPetTouchFeedback.REWARD -> showPetToast(
+                                petContext,
+                                petContext.getString(R.string.nm_care_pet_reward, PET_REWARD),
+                            )
+                            MeraPetTouchFeedback.ERROR -> showPetToast(
+                                petContext,
+                                petContext.getString(R.string.nm_care_error),
+                            )
+                            null -> Unit
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        showPetToast(petContext, petContext.getString(R.string.nm_care_error))
+                    } finally {
+                        petting.set(false)
+                    }
+                }
             }
         }
     }

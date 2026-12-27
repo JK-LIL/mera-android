@@ -1645,4 +1645,10 @@
     <string name="nm_drink_request_too_poor">Koin permainan tidak cukup. Tidak ada koin yang dipotong.</string>
     <string name="nm_drink_request_changed">Penawaran minuman berubah. Tidak ada koin yang dipotong.</string>
     <string name="nm_drink_request_error">Minuman tidak dapat disajikan. Tidak ada koin yang dipotong.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Buka interaksi cepat dengan Mera</string>
+    <string name="nm_quick_pet_title">Interaksi cepat dengan Mera</string>
+    <string name="nm_quick_pet_close">Tutup interaksi cepat dengan Mera</string>
+    <string name="nm_quick_pet_full">Buka halaman perawatan lengkap</string>
 </resources>

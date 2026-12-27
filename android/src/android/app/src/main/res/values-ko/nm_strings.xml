@@ -1645,4 +1645,10 @@
     <string name="nm_drink_request_too_poor">게임 코인이 부족합니다. 코인은 차감되지 않았습니다.</string>
     <string name="nm_drink_request_changed">음료 제공 조건이 바뀌었습니다. 코인은 차감되지 않았습니다.</string>
     <string name="nm_drink_request_error">음료를 주지 못했습니다. 코인은 차감되지 않았습니다.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Mera와 빠른 교감 열기</string>
+    <string name="nm_quick_pet_title">Mera와 빠른 교감</string>
+    <string name="nm_quick_pet_close">Mera와 빠른 교감 닫기</string>
+    <string name="nm_quick_pet_full">전체 돌봄 화면 열기</string>
 </resources>

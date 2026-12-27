@@ -1650,4 +1650,10 @@
     <string name="nm_drink_request_too_poor">Pas assez de pièces. Rien n’a été débité.</string>
     <string name="nm_drink_request_changed">L’offre de boisson a changé. Rien n’a été débité.</string>
     <string name="nm_drink_request_error">Impossible de servir la boisson. Rien n’a été débité.</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">Ouvrir l’interaction rapide avec Mera</string>
+    <string name="nm_quick_pet_title">Interaction rapide avec Mera</string>
+    <string name="nm_quick_pet_close">Fermer l’interaction rapide avec Mera</string>
+    <string name="nm_quick_pet_full">Ouvrir la page complète de soins</string>
 </resources>

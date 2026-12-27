@@ -1615,4 +1615,10 @@
     <string name="nm_drink_request_too_poor">遊戲金幣不足，未扣款。</string>
     <string name="nm_drink_request_changed">飲料報價已失效，未扣款。</string>
     <string name="nm_drink_request_error">未能送出飲料，未扣款。</string>
+
+    <!-- Mera quick interaction -->
+    <string name="nm_quick_pet_open">開啟 Mera 快捷互動</string>
+    <string name="nm_quick_pet_title">Mera 快捷互動</string>
+    <string name="nm_quick_pet_close">關閉 Mera 快捷互動</string>
+    <string name="nm_quick_pet_full">開啟完整養成介面</string>
 </resources>
