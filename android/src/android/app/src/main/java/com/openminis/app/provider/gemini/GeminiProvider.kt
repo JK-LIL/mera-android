@@ -160,6 +160,7 @@ class GeminiProvider(
         try {
             var started = false
             var receivedAnyOutput = false
+            var refused = false // nanoMuse: preserve a buffered refusal during empty-output handling.
             var lastFinishReason: String? = null
             var line: String?
             while (reader.readLine().also { line = it } != null) {
@@ -211,12 +212,20 @@ class GeminiProvider(
                 val blockReason = json.optJSONObject("promptFeedback")
                     ?.safeOptString("blockReason", "").orEmpty()
                 if (blockReason.isNotEmpty() && blockReason != "BLOCK_REASON_UNSPECIFIED") {
+                    refused = true
                     send(LLMStreamChunk.Refused)
                 }
                 extractFinishReason(json)?.let { reason -> lastFinishReason = reason }
             }
             if (!started || (!receivedAnyOutput && lastFinishReason == null)) {
-                throw LLMError.TransientError("Empty stream from Gemini")
+                val empty = LLMError.TransientError("Empty stream from Gemini")
+                if (refused) {
+                    // nanoMuse: close drains the refusal before delivering the legacy chat error.
+                    // Cancelling the flow can discard the buffered refusal before compaction sees it.
+                    channel.close(empty)
+                    return@callbackFlow
+                }
+                throw empty
             }
             send(LLMStreamChunk.Finished(lastFinishReason ?: "end_turn", explicit = lastFinishReason != null))
         } catch (e: Exception) {

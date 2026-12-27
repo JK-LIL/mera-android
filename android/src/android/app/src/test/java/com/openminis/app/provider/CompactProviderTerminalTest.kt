@@ -1,5 +1,6 @@
 package com.openminis.app.provider
 
+import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.LLMModel
 import com.openminis.app.data.model.LLMStreamChunk
@@ -77,8 +78,25 @@ class CompactProviderTerminalTest {
             assertRejected(provider, CompactSummaryOutputException.Reason.MISSING_TERMINAL)
             server.enqueueEvents(text, """{"candidates":[{"finishReason":"STOP"}]}""")
             assertEquals("checkpoint", CompactSummary.collect(provider.streamMessage(messages, null, 1024)))
-            server.enqueueEvents("""{"promptFeedback":{"blockReason":"SAFETY"}}""")
+            val refusal = """{"promptFeedback":{"blockReason":"SAFETY"}}"""
+            server.enqueueEvents(refusal)
             assertRejected(provider, CompactSummaryOutputException.Reason.REFUSED)
+
+            val fragmentedRefusal = MockResponse().setHeader("Content-Type", "text/event-stream")
+                .setChunkedBody("data: $refusal\r\n\r\n", 7)
+            server.enqueue(fragmentedRefusal)
+            assertRejected(provider, CompactSummaryOutputException.Reason.REFUSED)
+
+            server.enqueue(fragmentedRefusal)
+            val chunks = mutableListOf<LLMStreamChunk>()
+            val failure = try {
+                provider.streamMessage(messages, null, 1024).toList(chunks)
+                error("Expected Gemini's empty-stream error")
+            } catch (error: LLMError.TransientError) {
+                error
+            }
+            assertEquals("Empty stream from Gemini", failure.detail)
+            assertEquals(listOf(LLMStreamChunk.Started, LLMStreamChunk.Refused), chunks)
         }
     }
 

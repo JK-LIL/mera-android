@@ -126,7 +126,9 @@ class CompactRecoveryTest {
         val disconnected = summarize { _, call ->
             if (call == 1) callbackFlow {
                 send(text(saved))
-                cancel("Stream error", LLMError.NetworkError(IOException("synthetic disconnect")))
+                // Also model the extra wrapper produced by stacktrace recovery when JVM assertions are off.
+                val failure = CancellationException("Stream error", LLMError.NetworkError(IOException("synthetic disconnect")))
+                cancel("Stream error", failure)
             } else flowOf(text("$anchor resumed."), complete)
         }
         assertEquals("$saved resumed.", disconnected)
@@ -149,7 +151,9 @@ class CompactRecoveryTest {
             returned = true
         }
         runCurrent()
-        job.cancelAndJoin()
+        job.cancel(CancellationException("user stopped", LLMError.NetworkError(IOException("cancelled socket"))))
+        job.join()
+        assertTrue(job.isCancelled)
         assertTrue(stopped)
         assertFalse(returned)
         assertEquals(1, attempts)

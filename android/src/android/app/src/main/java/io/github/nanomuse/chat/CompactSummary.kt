@@ -1,6 +1,7 @@
 package io.github.nanomuse.chat
 
 import com.openminis.app.data.model.AgentContentPart
+import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.LLMStreamChunk
 import kotlinx.coroutines.channels.Channel
@@ -77,12 +78,10 @@ object CompactSummary {
                 val received = withTimeoutOrNull(idleTimeoutMs) { chunks.receiveCatching() }
                     ?: throw CompactSummaryIdleTimeoutException(idleTimeoutMs)
                 received.exceptionOrNull()?.let { error ->
-                    // Legacy callbackFlow providers wrap transport errors in a cancellation.
-                    // The parent coroutine is authoritative for user/deadline cancellation.
+                    // The parent job owns user/deadline cancellation. While it is active,
+                    // recover provider errors wrapped by callbackFlow and coroutine stack recovery.
                     coroutineContext.ensureActive()
-                    val cause = (error as? CancellationException)?.cause
-                    throw if (cause is com.openminis.app.data.model.LLMError &&
-                        cause !is com.openminis.app.data.model.LLMError.Cancelled) cause else error
+                    throw providerFailure(error)
                 }
                 when (val chunk = received.getOrNull() ?: break) {
                     LLMStreamChunk.Refused -> fail(CompactSummaryOutputException.Reason.REFUSED)
@@ -112,6 +111,19 @@ object CompactSummary {
             chunks.cancel()
             reader.cancel()
         }
+    }
+
+    private fun providerFailure(error: Throwable): Throwable {
+        var cause = error
+        // Bound the walk in case a provider exposes a cyclic cause chain. Only plain
+        // cancellation wrappers match the legacy callbackFlow error convention.
+        repeat(8) {
+            if (cause.javaClass != CancellationException::class.java) {
+                return if (cause is LLMError && cause !is LLMError.Cancelled) cause else error
+            }
+            cause = cause.cause ?: return error
+        }
+        return error
     }
 
     internal const val MAX_TEXT_CHARS = 96 * 1024
