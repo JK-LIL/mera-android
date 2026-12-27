@@ -1,0 +1,173 @@
+name: Mera Compose emulator experiment
+
+# Temporary, isolated chat-only experiment. Never signs or publishes a release.
+on:
+  push:
+    branches: [perf/mera-frame-emulator-20261226]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mera-frame-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+  MOBILE_VERSION: v0.0.0-20260813181013-1960c775504c
+  TEST_CLASS: io.github.nanomuse.perf.ChatComposeFrameLoadTest
+
+jobs:
+  compose-baseline:
+    name: Chat-only Compose baseline, API 35 x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018 emulator system-images;android-35;default;x86_64
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Build the required rclone AAR for this emulator only
+        working-directory: android/deps/rclone-mobile
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          # Pin the tools to the module version already recorded in go.sum.
+          go install "golang.org/x/mobile/cmd/gomobile@$MOBILE_VERSION"
+          go install "golang.org/x/mobile/cmd/gobind@$MOBILE_VERSION"
+          gomobile init
+          mkdir -p ../../src/android/app/libs
+          # Same binding and linker flags as deps/build_rclone_android.sh, x86_64 only.
+          gomobile bind -v -target=android/amd64 -androidapi 24 \
+            -javapkg=com.openminis.rclone \
+            -ldflags="-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+            -o ../../src/android/app/libs/rclone.aar ./gomobile
+
+      - name: Compile chat-only app and instrumentation with a temporary debug key
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pnm.abi=x86_64 \
+            --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8"
+
+      - name: Boot a bounded, hardware-accelerated emulator
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          printf 'no\n' | avdmanager create avd --force --name mera-frame \
+            --package 'system-images;android-35;default;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd mera-frame -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+            -gpu swiftshader_indirect -memory 2048 -cores 2 \
+            > "$RUNNER_TEMP/mera-emulator.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/mera-emulator.pid"
+          timeout 300 bash -c '
+            until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done
+          '
+          adb -s emulator-5554 shell input keyevent 82
+          # Only this new emulator is offline; host dependency downloads stay available.
+          adb -s emulator-5554 shell cmd connectivity airplane-mode enable
+          adb -s emulator-5554 shell svc wifi disable
+          adb -s emulator-5554 shell svc data disable
+          # Fail before install if the requested airplane mode was not applied.
+          test "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb -s emulator-5554 shell cmd connectivity airplane-mode
+          adb -s emulator-5554 shell wm size
+          adb -s emulator-5554 shell wm density
+          adb -s emulator-5554 shell getprop ro.build.fingerprint
+          adb -s emulator-5554 logcat -c
+
+      - name: Install only into the isolated emulator
+        timeout-minutes: 5
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_SERIAL=emulator-5554
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:installDebug :app:installDebugAndroidTest -Pnm.abi=x86_64 \
+            --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
+
+      - name: Run the exact Compose fixture three times
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          for trial in 1 2 3; do
+            echo "::group::baseline trial $trial, source $GITHUB_SHA"
+            output="$RUNNER_TEMP/mera-instrumentation-$trial.txt"
+            metrics="$RUNNER_TEMP/mera-frame-metrics-$trial.txt"
+            adb -s emulator-5554 logcat -c
+            timeout 150 adb -s emulator-5554 shell am instrument -w -r \
+              -e class "$TEST_CLASS" -e runLabel "baseline-$trial" \
+              io.github.jklil.mpet.test/io.github.nanomuse.testing.AccessibilityPreservingRunner \
+              | tee "$output"
+            # am instrument can return shell status 0 when the JUnit run failed.
+            adb -s emulator-5554 logcat -d -v brief -s ChatComposeFrameLoad:I '*:S' | tee "$metrics"
+            python3 - "$output" "$metrics" "baseline-$trial" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text()
+          if not re.search(r"OK \([1-9][0-9]* tests?\)", text):
+              raise SystemExit("Instrumentation did not report a successful nonempty test run")
+          if re.search(r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed", text):
+              raise SystemExit("Instrumentation reported a failure")
+          metrics = Path(sys.argv[2]).read_text()
+          for phase in ('scroll_to_history', 'scroll_to_latest'):
+              lines = [line for line in metrics.splitlines()
+                       if f'run={sys.argv[3]} phase={phase} ' in line]
+              if len(lines) != 1 or not re.search(r' count=[1-9][0-9]* ', lines[0]):
+                  raise SystemExit(f"Missing valid window samples for {phase}")
+              if ' valid=true' not in lines[0]:
+                  raise SystemExit(f"Invalid window samples for {phase}")
+          PY
+            echo '::endgroup::'
+          done
+
+      - name: Print bounded instrumentation diagnostics
+        if: always()
+        run: |
+          if adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            adb -s emulator-5554 logcat -d -v threadtime -t 3000
+          fi
+          if [[ -f "$RUNNER_TEMP/mera-emulator.log" ]]; then
+            tail -n 100 "$RUNNER_TEMP/mera-emulator.log"
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root = Path('android/src/android/app/build/outputs/androidTest-results')
+          for path in sorted(root.rglob('*.xml')):
+              print(f'--- {path}')
+              print(ET.tostring(ET.parse(path).getroot(), encoding='unicode')[:60000])
+          PY
+
+      - name: Stop the isolated emulator
+        if: always()
+        run: adb -s emulator-5554 emu kill || true
