@@ -745,8 +745,6 @@ fun ChatScreen(
             nmStarNudge = ask
         }
     }
-    // [T-android-compact-progress] null when no compaction is running.
-    val compactProgress by viewModel.compactProgress.collectAsState()
     val error by viewModel.error.collectAsState()
     val modelName by viewModel.modelName.collectAsState()
     val sessionTitle by viewModel.sessionTitle.collectAsState()
@@ -2959,7 +2957,7 @@ fun ChatScreen(
                                                 enabled = !isStreaming && !isCompactingNow,
                                                 onClick = {
                                                     showChatMenu = false
-                                                    viewModel.compactConversation()
+                                                    viewModel.runCompactNow()
                                                 },
                                                 leadingIcon = {
                                                     Icon(Icons.Default.Compress, contentDescription = null)
@@ -3978,18 +3976,6 @@ fun ChatScreen(
                         .lastOrNull { it.role == "assistant" }
                         ?.error
                         ?.isNotBlank() == true
-                    // [T-android-compact-progress] Live compaction status, so a
-                    // long-running compact reads as "working" rather than
-                    // "hung". Sits above the resume banner because the two are
-                    // mutually exclusive in practice (compaction blocks sends).
-                    compactProgress?.let { progress ->
-                        item(key = "__compact_progress__", contentType = "compact_progress") {
-                            CompactProgressIndicator(
-                                progress = progress,
-                                onCancel = { viewModel.cancelCompact() },
-                            )
-                        }
-                    }
                     // nanoMuse: the last line came from another device (C9) — never this phone's
                     // turn to resume; while that device works, say so in the banner's place.
                     val nmLastId = messages.lastOrNull()?.id
@@ -4918,6 +4904,22 @@ fun ChatScreen(
                         viewModel.updateTitleAndCategory(newTitle, newCategory)
                         editingSession = null
                     },
+                )
+            }
+
+            // nanoMuse: compaction controls stay reachable while reading older messages.
+            if (nmConversationVisible) {
+                io.github.nanomuse.ui.chat.ChatCompactionHost(
+                    sessionId = nmDisplayedSessionId,
+                    progress = viewModel.compactProgress,
+                    interruption = viewModel.compactInterruption,
+                    onStop = { viewModel.cancelCompact() },
+                    onResume = { viewModel.resumeCompaction() },
+                    onDismiss = { viewModel.dismissCompactInterruption() },
+                    modifier = Modifier
+                        .widthIn(max = CHAT_MAX_CONTENT_WIDTH)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = nmComposerHorizontalInset, vertical = 4.dp),
                 )
             }
 
@@ -6805,33 +6807,9 @@ fun ChatScreen(
                 )
             }
 
-            // Pre-send context gate (iOS "Context Near Capacity" alert).
-            // Raised when the compact threshold is crossed and auto-compact is
-            // OFF; with it on the ViewModel compacts silently and never gets
-            // here. Three actions, matching iOS:
-            //   Send Anyway                  — skip compaction entirely
-            //   Compact & Send               — compact this once, pref untouched
-            //   Compact & Enable Auto-Compact— compact AND opt in, so the
-            //                                  threshold stops prompting from
-            //                                  now on (iOS T-chat-auto-compact-opt-in)
-            val showCompactBeforeSend by viewModel.showCompactBeforeSendPrompt.collectAsState()
-            if (showCompactBeforeSend) {
-                MinisAlertDialog(
-                    // Back-gesture / scrim dismissal must NOT silently drop the
-                    // user's text — cancelCompactBeforeSend puts it back in the
-                    // composer.
-                    onDismissRequest = { viewModel.cancelCompactBeforeSend() },
-                    title = stringResource(R.string.context_near_capacity_title),
-                    text = stringResource(R.string.context_near_capacity_message),
-                    confirmText = stringResource(R.string.context_compact_and_send),
-                    onConfirm = { viewModel.compactAndSendPending() },
-                    dismissText = stringResource(R.string.context_send_anyway),
-                    onDismiss = { viewModel.sendPendingWithoutCompacting() },
-                    neutralText = stringResource(R.string.context_compact_and_enable_auto),
-                    onNeutral = {
-                        viewModel.compactAndSendPending(alsoEnableAutoCompact = true)
-                    },
-                )
+            // nanoMuse: retained tabs may have a pending send; only the visible tab owns a dialog.
+            if (nmConversationVisible) {
+                io.github.nanomuse.ui.chat.ChatCompactBeforeSendHost(viewModel)
             }
 
             // T137: Clear Chat confirmation. Wipes messages + agent history +
