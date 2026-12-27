@@ -33,8 +33,10 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toIntSize
 import com.openminis.app.R
 import io.github.nanomuse.care.Drink
 import io.github.nanomuse.care.artRes
@@ -158,7 +160,13 @@ internal fun MeraChatAvatarHeader(
             }
             drawCircle(backdrop, radius = diameter / 2f, center = center)
             if (transitionLayer != null) {
-                transitionLayer.record { drawPortrait() }
+                // Compose 1.9.1's DrawScope.record reuses the source scope as its Density,
+                // creating a self-reference when the recorded portrait converts dp to px.
+                transitionLayer.record(
+                    density = Density(density, fontScale),
+                    layoutDirection = layoutDirection,
+                    size = size.toIntSize(),
+                ) { drawPortrait() }
                 drawLayer(transitionLayer)
             } else {
                 drawPortrait()
