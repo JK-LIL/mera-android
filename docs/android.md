@@ -14,12 +14,14 @@ is described in [MERALAB.md](../MERALAB.md).
   finishes successfully, the completion line stays beside the face until the first tap: that
   tap plays the shy mood with a single particle burst, and the next tap opens the
   pet page. Without a tap, the capsule returns to its resting entry after 60
-  seconds, so the next tap opens the page directly. The idle face stops its SVG
-  redraw once continuous scrolling or keyboard motion lasts past 120 ms, and keeps the current
-  frame visible without interrupting the page on brief touch stops; while the chat is kept
-  composed under another tab the avatar stops all frame work. Working, happy
-  and shy playback keep their cadence while the chat is visible. A running
-  60-second completion timer is no longer restarted by recomposition.
+  seconds, so the next tap opens the page directly. A running 60-second
+  completion timer is not restarted by recomposition.
+- **Header avatar.** Chat and other tab headers draw Mera from local artwork
+  without loading a WebView. The round avatar, name, status and tap behavior are
+  unchanged. Mera blinks occasionally at rest and still types or sips her served
+  drink while working. The avatar animation pauses when the header is hidden or
+  the app goes into the background. You can still hide her face in Appearance
+  settings. The character profile, Studio and full-screen pet are unchanged.
 - **Interaction refresh requests.** One main-window coordinator requests the highest
   supported refresh rate at the current display's physical resolution during touch and
   key input, navigation, tab changes and drawer transitions, with a 900 ms tail. Chat
@@ -109,11 +111,7 @@ is described in [MERALAB.md](../MERALAB.md).
   ends, pauses or stops, or the avatar or served drink is no longer available,
   it stops and the avatar returns to its normal pose for that state instead of
   holding a partial gesture. The cup is decorative and does not use stock or
-  change coins, today's drink or mood. On Android 16, a header with a drink draws
-  typing, work expressions and sips directly on Android Canvas. In other states
-  it uses a software WebView and keeps a tappable still image and cup if the
-  character fails to appear.
-  The full-screen pet and the header without a drink keep their usual renderers.
+  change coins, today's drink or mood.
 - **Performance details.** Tap *Character settings* for the character profile.
   Hold the same button to show or hide the native timing panel. Compare the display
   rate reported by Android with the TextureView update rate and the renderer
@@ -127,14 +125,12 @@ is described in [MERALAB.md](../MERALAB.md).
   fixed-step simulation and the existing counters keep their meaning. If the
   native renderer cannot start, the bundled offline WebGL2 page takes over and
   can fall back to SVG.
-- **Working avatar.** The avatar embed (`?embed=avatar&renderer=svg`) keeps its
-  own SVG renderer and shows the typing paws and the lit laptop screen while the
-  agent streams. The two typing paws have rounded toes and soft, pearl-white
-  fur at the wrists, and the same paws reach for the cup during the sip. Her
-  hind paws stay hidden while she works. The resting paws keep their original
-  art; they are hidden in that pose and return when work ends or the state
-  becomes happy, shy or idle. The full-screen pet is unchanged. Both wrists stay
-  clear of the screen through the typing cycle.
+- **Working avatar.** The header avatar shows the typing paws and the lit laptop
+  screen while the agent streams. The two typing paws have rounded toes and soft,
+  pearl-white fur at the wrists, and the same paws reach for the cup during the
+  sip. Her hind paws stay hidden while she works. The resting paws keep their
+  original art; they are hidden in the working pose and return when work ends.
+  Both wrists stay clear of the screen through the typing cycle.
 - **Chat character.** The chat system prompt adds Mera's baseline after the name,
   style and personality from `SOUL.md`: a pearl-white, violet-eyed, fox-eared
   female virtual pet companion who types on a small computer, is earnest and
@@ -167,13 +163,25 @@ is described in [MERALAB.md](../MERALAB.md).
   checks count skipped geometry reads. These are correctness and operation-count
   checks, not Android frame-rate measurements.
   `node --test scripts/mera/avatar-frame-gate.test.mjs scripts/mera/avatar-sip.test.mjs`
-  covers the avatar frame gate, the header sip animation and the working
+  checks the bundled SVG page, not the native header renderer. It covers the
+  avatar frame gate, the sip animation and the working
   avatar's typing-paw art, including the sip's reuse of the same two paws;
   desktop Chromium sampling of the packaged page confirms that parked idle
   frames stop their SVG callbacks and mutations with identical frozen pixels.
   Those checks do not measure Android WebView, keyboard-open time, dropped
   frames or presented frames. The native C++ and offscreen EGL suites are in
   [MERALAB.md](../MERALAB.md).
+
+  To check the native header in chat and on the Ideas tab, run from
+  `android/src/android` on a disposable x86_64 emulator (API 26 or newer):
+
+  ```sh
+  ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 \
+    -Pandroid.testInstrumentationRunnerArguments.class=io.github.nanomuse.perf.ChatAvatarRenderingTest
+  ```
+
+  This checks that the visible header does not mount a WebView, and covers
+  scrolling, taps, avatar visibility and animation pausing. It does not measure frame rates.
 
   On a fresh, disposable x86_64 emulator (API 26 or newer), run the real Compose
   chat fixture from `android/src/android`:

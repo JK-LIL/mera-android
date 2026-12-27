@@ -77,7 +77,7 @@ internal fun MeraCareWorkScene(
     active: Boolean,
 ): Boolean {
     val cup = ImageBitmap.imageResource(drink.artRes).asAndroidBitmap()
-    val scene = remember(art, cup) { WorkPainter(art, cup) }
+    val scene = remember(art, cup) { MeraCareWorkPainter(art, cup) }
     val tick = remember(scene, active) { mutableLongStateOf(0L) }
     val bubble = remember(scene, active) { mutableStateOf(false) }
     LaunchedEffect(scene, active) {
@@ -118,7 +118,7 @@ internal fun MeraCareWorkScene(
 private fun x(world: Int) = (3.313865f + world * 0.54773006f) / 512f
 private fun y(world: Int) = (-0.337669f + world * 0.54773006f) / 512f
 
-private class WorkPainter(private val art: MeraCareWorkArt, private val cup: Bitmap) {
+internal class MeraCareWorkPainter(private val art: MeraCareWorkArt, private val cup: Bitmap?) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val square = RectF(0f, 0f, 1f, 1f)
     private val circle = Path().apply { addOval(square, Path.Direction.CW) }
@@ -128,8 +128,9 @@ private class WorkPainter(private val art: MeraCareWorkArt, private val cup: Bit
 
     fun draw(canvas: Canvas, width: Float, height: Float, elapsed: Long, active: Boolean) {
         if (height <= 0f || width <= 0f) return
-        val time = if (active) sip else -1L
-        art.motion.sample(time, width / height, pose)
+        val time = if (active && cup != null) sip else -1L
+        // No cup also means no cup-specific resting offset for the laptop.
+        if (cup == null) pose.fill(0f) else art.motion.sample(time, width / height, pose)
         val save = canvas.save()
         canvas.clipRect(0f, 0f, width, height)
         canvas.translate((width - height) / 2f, 0f)
@@ -145,14 +146,16 @@ private class WorkPainter(private val art: MeraCareWorkArt, private val cup: Bit
         canvas.rotate(pose[2], x(330), y(710))
         canvas.drawBitmap(art.laptop, null, square, paint)
         canvas.restore()
-        val size = MERA_CUP_SIZE_RATIO * meraCupScale(width, height)
-        canvas.save()
-        canvas.translate(pose[3], pose[4])
-        canvas.rotate(pose[5])
-        canvas.scale(size, size)
-        canvas.translate(-0.5f, -0.5f)
-        canvas.drawBitmap(cup, null, square, paint)
-        canvas.restore()
+        if (cup != null) {
+            val size = MERA_CUP_SIZE_RATIO * meraCupScale(width, height)
+            canvas.save()
+            canvas.translate(pose[3], pose[4])
+            canvas.rotate(pose[5])
+            canvas.scale(size, size)
+            canvas.translate(-0.5f, -0.5f)
+            canvas.drawBitmap(cup, null, square, paint)
+            canvas.restore()
+        }
         val blend = when {
             time < 0 -> 0f
             time < 160 -> time / 160f

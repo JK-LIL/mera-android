@@ -418,7 +418,7 @@ private fun BoxScope.MeraCareCupLayer(
  * A null click keeps the old decorative touch block on the disc.
  */
 @Composable
-private fun MeraCareDiscInteraction(
+internal fun MeraCareDiscInteraction(
     viewport: MeraCareSceneViewport,
     scale: Float,
     onClick: (() -> Unit)?,

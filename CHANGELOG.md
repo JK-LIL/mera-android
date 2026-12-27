@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Replaced the WebView avatar in the chat and other tab headers with local artwork and native drawing. Kept the round layout, name, status and tap behavior, as well as typing and sipping. Left the character profile, Studio and full-screen pet unchanged.
+
+  将聊天和其他普通标签页的顶栏头像改为本地图像和原生绘制，不再加载 WebView。保留圆形布局、名字、状态和点按交互，工作时仍会打字和喝饮品。角色档案、Studio 和全屏互动页不变。
+
 - Grouped Mera's chat menu into collapsible Tools, Conversation and More options sections. Preserved existing custom flat orders and added controls for reordering entries, moving them between groups and the main menu, and choosing which groups open collapsed.
 
 - Stopped streaming auto-scroll from pulling the chat or Coding transcript back to the bottom while a finger is on the list or the user scrolls or flings away, cancelling pending settle pins on touch and resuming follow only after returning to the bottom or explicitly sending/jumping to latest.

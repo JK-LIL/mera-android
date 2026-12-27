@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -194,7 +193,7 @@ fun meraCapsuleScale(working: Boolean): Float {
  */
 @Composable
 fun MeraCapsule(
-    mood: AgentMood,
+    @Suppress("UNUSED_PARAMETER") mood: AgentMood,
     discSize: Dp?,
     name: String,
     statusLine: String?,
@@ -233,13 +232,6 @@ fun MeraCapsule(
     // The care record is read even in a retained/hidden header so its presentation follows
     // midnight and serve changes; only the visible, resumed header's work schedules a sip.
     val todayDrink = MeraCare.state().todayDrink
-    val careSipEnabled = meraSipEnabled(
-        todayDrink = todayDrink,
-        working = working,
-        avatarVisible = avatarVisible,
-        lifecycleResumed = lifecycleResumed,
-        hasDisc = discSize != null,
-    )
     fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
         {
             if (!working) {
@@ -263,43 +255,18 @@ fun MeraCapsule(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (todayDrink != null) {
-                        // With a drink the unified scene owns the resting cup, the original drawing
-                        // paws and the sip, in a rectangular WebView around the same round disc.
-                        MeraCareHeader(
-                            mood = mood,
-                            discSize = discSize,
-                            scale = scale,
-                            avatarState = visualState,
-                            drink = todayDrink,
-                            onClick = guarded(onAvatarClick),
-                            contentDescription = avatarDescription,
-                            avatarVisible = avatarVisible,
-                            deferAvatarIdleMotion = deferAvatarIdleMotion,
-                            sipRequested = careSipEnabled,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                    } else {
-                        // No drink: keep the original round header path unchanged.
-                        AgentAvatarDisc(
-                            mood = mood,
-                            discSize = discSize,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            },
-                            avatarState = visualState,
-                            contentDescription = avatarDescription,
-                            onClick = guarded(onAvatarClick),
-                            avatarVisible = avatarVisible,
-                            deferAvatarIdleMotion = deferAvatarIdleMotion,
-                        )
-                        MeraCelebration(
-                            state = visualState,
-                            discSize = discSize * scale,
-                            sipBubble = false,
-                        )
-                    }
+                    MeraChatAvatarHeader(
+                        discSize = discSize,
+                        scale = scale,
+                        state = visualState,
+                        drink = todayDrink,
+                        onClick = guarded(onAvatarClick),
+                        contentDescription = avatarDescription,
+                        avatarVisible = avatarVisible,
+                        deferIdleMotion = deferAvatarIdleMotion,
+                        lifecycleResumed = lifecycleResumed,
+                        modifier = Modifier.matchParentSize(),
+                    )
                 }
             }
             MuseNamePill(name, statusLine, statusColor, onClick = guarded(onNameClick ?: onAvatarClick))
