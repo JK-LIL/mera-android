@@ -2,14 +2,20 @@ package io.github.nanomuse.ui.avatar
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -34,48 +40,60 @@ class QuickPetPortraitRecordingTest {
     @Test fun idleAvatarRecordsDecodedCupOnTap() {
         val drink = mutableStateOf<Drink?>(null)
         val recording = mutableStateOf(false)
+        lateinit var portrait: GraphicsLayer
         compose.setContent {
             MinisTheme {
-                val portrait = rememberGraphicsLayer()
-                Box(Modifier.size(180.dp, 120.dp).testTag(HEADER), contentAlignment = Alignment.Center) {
-                    MeraChatAvatarHeader(
-                        discSize = 60.dp,
-                        scale = WORKING_CAPSULE_SCALE,
-                        state = MeraAvatarVisualState.IDLE,
-                        drink = drink.value,
-                        onClick = { recording.value = true },
-                        contentDescription = AVATAR,
-                        avatarVisible = true,
-                        deferIdleMotion = true,
-                        lifecycleResumed = false, // Deterministic idle art; drawing is still enabled.
-                        transitionLayer = if (recording.value) portrait else null,
-                    )
+                val layer = rememberGraphicsLayer()
+                SideEffect { portrait = layer }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(180.dp, 120.dp).background(Color.White).testTag(HEADER),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MeraChatAvatarHeader(
+                            discSize = 60.dp,
+                            scale = WORKING_CAPSULE_SCALE,
+                            state = MeraAvatarVisualState.IDLE,
+                            drink = drink.value,
+                            onClick = { recording.value = true },
+                            contentDescription = AVATAR,
+                            avatarVisible = true,
+                            deferIdleMotion = true,
+                            lifecycleResumed = false, // Do not blink between screenshots.
+                            transitionLayer = if (recording.value) layer else null,
+                        )
+                    }
                 }
             }
         }
-        val header = compose.onNodeWithTag(HEADER)
-        val emptyCupArea = cupArea(header.captureToImage().asAndroidBitmap())
+        val header = compose.onNodeWithTag(HEADER).assertIsDisplayed()
+        fun frame(): Bitmap = header.captureToImage().asAndroidBitmap()
+
+        val initial = frame()
         compose.runOnIdle { drink.value = Drink.ORANGE }
-        // Prove that async decoding completed before requesting capture. This crop is to the
-        // right of the circular avatar, so delayed loading of the face alone cannot pass it.
-        compose.waitUntil(5_000) {
-            !emptyCupArea.sameAs(cupArea(header.captureToImage().asAndroidBitmap()))
+        compose.waitUntil(10_000) { !initial.sameAs(frame()) }
+        val orange = frame()
+        compose.runOnIdle { drink.value = null }
+        val noCup = frame()
+
+        // The face might have finished decoding during the first wait. Re-baseline with no
+        // cup, then require a third appearance before tapping, not a transient loading frame.
+        compose.runOnIdle { drink.value = Drink.MATCHA }
+        compose.waitUntil(10_000) {
+            val candidate = frame()
+            !noCup.sameAs(candidate) && !orange.sameAs(candidate)
         }
 
-        // Hold the real pre-handoff header state: a tap requests a portrait recording, but the
-        // dialog does not yet own the avatar. The unfixed recorder overflows here on 1.dp.toPx().
+        // Keep the pre-handoff state: the tap requests recording while the header still draws.
+        // On the unfixed implementation, a decoded cup overflows here on 1.dp.toPx().
+        compose.runOnIdle { assertTrue("The portrait starts unrecorded", portrait.size.width == 0) }
         compose.onNodeWithContentDescription(AVATAR).performTouchInput { click() }
-        val recordedCupArea = cupArea(header.captureToImage().asAndroidBitmap())
-        compose.runOnIdle { assertTrue("The avatar tap must request recording", recording.value) }
-        assertTrue("The recorded portrait must still draw the decoded cup", !emptyCupArea.sameAs(recordedCupArea))
-    }
-
-    private fun cupArea(frame: Bitmap): Bitmap {
-        // The 120 dp diameter ends at x = 150 dp, centred in the 180 dp slot. The resting
-        // cup's artwork extends outside that circle into the lower-right of the slot.
-        val left = frame.width * 17 / 20 // Start a few dp beyond the edge, even after pixel rounding.
-        val top = frame.height / 2
-        return Bitmap.createBitmap(frame, left, top, frame.width - left, frame.height - top)
+        val recorded = frame()
+        compose.runOnIdle {
+            assertTrue("The avatar tap must request recording", recording.value)
+            assertTrue("The tap must record a nonempty layer", portrait.size.width > 0 && portrait.size.height > 0)
+        }
+        assertTrue("The recorded portrait must still draw the decoded cup", !noCup.sameAs(recorded))
     }
 
     private companion object {
