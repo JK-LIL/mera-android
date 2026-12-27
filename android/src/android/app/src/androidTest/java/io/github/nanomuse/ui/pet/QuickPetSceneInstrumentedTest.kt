@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +35,7 @@ class QuickPetSceneInstrumentedTest {
     fun hiddenStageAcquiresFrameThenShowsTransparentPetAndReleasesTexture() {
         val mounted = mutableStateOf(true)
         val visible = mutableStateOf(false)
+        val interactive = mutableStateOf(false)
         val ready = AtomicBoolean(false)
         val failed = AtomicBoolean(false)
         compose.setContent {
@@ -41,8 +43,8 @@ class QuickPetSceneInstrumentedTest {
                 if (mounted.value) {
                     QuickPetScene(
                         modifier = Modifier.fillMaxSize(),
-                        interactive = false,
-                        visible = visible.value,
+                        interactive = interactive.value,
+                        transitionAlpha = { if (visible.value) 1f else 0f },
                         onFirstFrame = { ready.set(true) },
                         onFailure = { failed.set(true) },
                     )
@@ -52,9 +54,10 @@ class QuickPetSceneInstrumentedTest {
         compose.waitUntil(15_000) { ready.get() || failed.get() }
         assertTrue("Hidden stage never acquired a usable native frame", ready.get())
         assertFalse(failed.get())
+        val stage = compose.runOnIdle { checkNotNull(compose.activity.window.decorView.findNativePet()) }
         val texture = compose.runOnIdle {
-            val view = checkNotNull(compose.activity.window.decorView.findNativePet())
-            checkNotNull(view.surfaceTexture).also { check(it.timestamp != 0L) }
+            assertFalse("The hidden stage must not accept touches", stage.touchReady)
+            checkNotNull(stage.surfaceTexture).also { check(it.timestamp != 0L) }
         }
 
         val fixture = compose.onNodeWithTag("quick_pet_fixture")
@@ -71,8 +74,19 @@ class QuickPetSceneInstrumentedTest {
             for (x in 0 until shown.width step 4) if (shown[x, y] != Color.Magenta) changedPixels++
         }
         assertTrue("The ready stage did not paint the pet", changedPixels > shown.width * shown.height / 160)
-
-        compose.runOnIdle { mounted.value = false }
+        compose.runOnIdle {
+            assertFalse("A visible opening frame must not accept touches", stage.touchReady)
+            interactive.value = true
+        }
+        compose.runOnIdle {
+            assertTrue("The settled native stage must accept touches", stage.touchReady)
+            assertSame("Enabling touch must not replace the surface", texture, stage.surfaceTexture)
+            interactive.value = false
+        }
+        compose.runOnIdle {
+            assertFalse("A visible closing frame must not accept touches", stage.touchReady)
+            mounted.value = false
+        }
         compose.onNodeWithTag("quick_pet_native").assertDoesNotExist()
         compose.waitUntil(5_000) { texture.isReleased }
     }

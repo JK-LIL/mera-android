@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,6 +27,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.openminis.app.ui.theme.MinisTheme
 import io.github.nanomuse.care.Drink
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -37,14 +40,15 @@ import org.junit.runner.RunWith
 class QuickPetPortraitRecordingTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun idleAvatarRecordsDecodedCupOnTap() {
+    @Test fun idleAvatarRecordsPortraitAndDetachedCupPoseOnTap() {
         val drink = mutableStateOf<Drink?>(null)
         val recording = mutableStateOf(false)
-        lateinit var portrait: GraphicsLayer
+        lateinit var capture: MeraAvatarTransitionCapture
         compose.setContent {
             MinisTheme {
                 val layer = rememberGraphicsLayer()
-                SideEffect { portrait = layer }
+                val transition = remember(layer) { MeraAvatarTransitionCapture(layer) }
+                SideEffect { capture = transition }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.size(180.dp, 120.dp).background(Color.White).testTag(HEADER),
@@ -60,7 +64,7 @@ class QuickPetPortraitRecordingTest {
                             avatarVisible = true,
                             deferIdleMotion = true,
                             lifecycleResumed = false, // Do not blink between screenshots.
-                            transitionLayer = if (recording.value) layer else null,
+                            transitionCapture = if (recording.value) transition else null,
                         )
                     }
                 }
@@ -84,16 +88,27 @@ class QuickPetPortraitRecordingTest {
             !noCup.sameAs(candidate) && !orange.sameAs(candidate)
         }
 
-        // Keep the pre-handoff state: the tap requests recording while the header still draws.
-        // On the unfixed implementation, a decoded cup overflows here on 1.dp.toPx().
-        compose.runOnIdle { assertTrue("The portrait starts unrecorded", portrait.size.width == 0) }
+        val matcha = frame()
+        compose.runOnIdle {
+            assertFalse("The portrait starts unrecorded", capture.recorded)
+            assertNull(capture.cupPose)
+        }
+        // Record while the header still draws. The decoded cup must not recurse on 1.dp.toPx().
         compose.onNodeWithContentDescription(AVATAR).performTouchInput { click() }
-        val recorded = frame()
+        val headerDuringCapture = frame()
         compose.runOnIdle {
             assertTrue("The avatar tap must request recording", recording.value)
-            assertTrue("The tap must record a nonempty layer", portrait.size.width > 0 && portrait.size.height > 0)
+            assertTrue("The tap must finish recording", capture.recorded)
+            val size = capture.portrait.size
+            assertTrue("The tap must record a nonempty layer", size.width > 0 && size.height > 0)
+            val pad = with(compose.density) { (size.height * 0.01f).coerceIn(1.dp.toPx(), 3.dp.toPx()) }
+            val expected = meraCupFrame(size.width.toFloat(), size.height.toFloat(), pad)
+            val cup = checkNotNull(capture.cupPose) { "The decoded drink needs a separate pose" }
+            assertEquals(expected.restX + expected.cupSize / 2f, cup.x, 0.01f)
+            assertEquals(expected.restY + expected.cupSize / 2f, cup.y, 0.01f)
+            assertEquals(expected.cupSize, cup.size, 0.01f)
         }
-        assertTrue("The recorded portrait must still draw the decoded cup", !noCup.sameAs(recorded))
+        assertTrue("Recording must leave the visible header and drink unchanged", matcha.sameAs(headerDuringCapture))
     }
 
     private companion object {
