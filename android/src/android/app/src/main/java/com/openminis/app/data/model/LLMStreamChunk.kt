@@ -6,7 +6,15 @@ sealed class LLMStreamChunk {
     data object Started : LLMStreamChunk()
     data class Text(val text: String) : LLMStreamChunk()
     data class Usage(val usage: LLMUsage) : LLMStreamChunk()
-    data class Finished(val stopReason: String?) : LLMStreamChunk()
+    // nanoMuse: legacy chat may accept an inferred end. Compaction requires provider confirmation.
+    data class Finished(
+        val stopReason: String?,
+        val explicit: Boolean = true,
+        val compactionReason: String? = stopReason,
+    ) : LLMStreamChunk()
+
+    /** A structured provider refusal; its raw text is never forwarded. */
+    data object Refused : LLMStreamChunk()
 
     /** Thinking/reasoning streaming event */
     data class ThinkingDelta(val text: String) : LLMStreamChunk()

@@ -956,6 +956,8 @@ class OpenAIProvider private constructor(
         // the stream tail can emit Finished for streams that end WITHOUT a
         // `data: [DONE]` sentinel — see the emission site after the read loop.
         var finishReason: String? = null
+        // nanoMuse: keep the legacy chat reason for incomplete Responses while retaining the wire cause.
+        var compactionReason: String? = null
         // True once the [DONE] branch has emitted Finished, so the tail below
         // does not send a second one.
         var sentFinished = false
@@ -999,7 +1001,7 @@ class OpenAIProvider private constructor(
                     if (sawReasoningField || reasoningAccum.isNotEmpty()) {
                         send(LLMStreamChunk.ReasoningContent(reasoningAccum.toString()))
                     }
-                    send(LLMStreamChunk.Finished(finishReason))
+                    send(LLMStreamChunk.Finished(finishReason, compactionReason = compactionReason ?: finishReason))
                     sentFinished = true
                     break
                 }
@@ -1082,6 +1084,14 @@ class OpenAIProvider private constructor(
                                     sawReasoningDelta = true
                                 }
                                 send(LLMStreamChunk.ThinkingDelta(delta))
+                            }
+                        }
+                        type == "response.refusal.delta" || type == "response.refusal.done" -> {
+                            send(LLMStreamChunk.Refused)
+                        }
+                        type == "response.content_part.added" || type == "response.content_part.done" -> {
+                            if (event.optJSONObject("part")?.optString("type") == "refusal") {
+                                send(LLMStreamChunk.Refused)
                             }
                         }
                         type == "response.output_text.delta" -> {
@@ -1174,6 +1184,13 @@ class OpenAIProvider private constructor(
                                 ?.optJSONObject("incomplete_details")
                                 ?.optString("reason")?.takeIf { it.isNotEmpty() }
                                 ?: "unknown"
+
+                            // nanoMuse: keep the wire status for compaction without changing the chat reason.
+                            compactionReason = when (reason) {
+                                "content_filter", "max_output_tokens" -> reason
+                                else -> "incomplete"
+                            }
+                            if (reason == "content_filter" && !sawNonBlankText) send(LLMStreamChunk.Refused)
 
                             // [T-android-incomplete-keep-partial] Only fail the
                             // turn when there is genuinely nothing to show.
@@ -1335,6 +1352,11 @@ class OpenAIProvider private constructor(
                             }
                         }
 
+                        // nanoMuse: refusal text is not checkpoint content.
+                        if (delta?.safeOptString("refusal", "")?.isNotEmpty() == true) {
+                            send(LLMStreamChunk.Refused)
+                        }
+
                         // [T-android-think-prefix-stream] Text content. Models that
                         // embed reasoning as a `<think>…</think>` PREFIX of
                         // `content` (MiniMax M3, some Qwen/DeepSeek deployments)
@@ -1486,7 +1508,7 @@ class OpenAIProvider private constructor(
                 if (sawReasoningField || reasoningAccum.isNotEmpty()) {
                     send(LLMStreamChunk.ReasoningContent(reasoningAccum.toString()))
                 }
-                send(LLMStreamChunk.Finished(finishReason))
+                send(LLMStreamChunk.Finished(finishReason, compactionReason = compactionReason ?: finishReason))
                 sentFinished = true
                 com.openminis.app.logging.AppLogger.info(
                     "OpenAIProvider",

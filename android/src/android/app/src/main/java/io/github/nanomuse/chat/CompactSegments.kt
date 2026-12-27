@@ -2,11 +2,13 @@ package io.github.nanomuse.chat
 
 import com.openminis.app.data.model.LLMError
 import com.openminis.app.data.model.LLMMessage
+import com.openminis.app.data.model.LLMStreamChunk
 import com.openminis.app.provider.LLMProvider
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -133,6 +135,188 @@ internal class CompactSegments {
             checkpoint = result
         }
         rememberProgress()
+        throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.INCOMPLETE)
+    }
+
+    /** Stream recovery uses the same transcript cursor, never a new conversation turn. */
+    suspend fun summarizeStream(
+        messages: List<LLMMessage>,
+        previousSummary: String?,
+        activeTask: String?,
+        @Suppress("UNUSED_PARAMETER") route: String, // included in the VM's exact source identity
+        window: Int,
+        maxOutput: Int,
+        maxCalls: Int,
+        retryable: (Throwable) -> Boolean,
+        checkpoint: CompactCheckpoint? = null,
+        checkpointIdentity: CompactCheckpointMetadata? = null,
+        onCheckpoint: suspend (CompactCheckpoint) -> Unit = {},
+        onProgress: (CompactStreamProgress) -> Unit = {},
+        send: suspend (message: LLMMessage, prompt: String, output: Int, call: Int, split: Boolean) -> Flow<LLMStreamChunk>,
+    ): String {
+        require(messages.isNotEmpty() && maxCalls > 0)
+        val prompt = CompactSummary.systemPrompt(activeTask != null)
+        fun request(text: String, prior: String?, tail: String = "") =
+            LLMMessage(LLMMessage.Role.USER, CompactSummary.userMessage(text, prior, activeTask) + tail)
+        fun cost(message: LLMMessage) = ContextEstimate.request(listOf(message), prompt)
+        val output = CompactSummaryBudget.outputTokens(0, window, maxOutput)
+        val inputLimit = window - output
+        val records = ArrayList<Record>(messages.size)
+        var complete = previousSummary
+        if (!previousSummary.isNullOrBlank() && cost(request("", previousSummary)) > inputLimit / 2) {
+            records += Record("previous_checkpoint", JSONObject()
+                .put("previous_checkpoint", previousSummary).toString() + "\n")
+            complete = null
+        }
+        for (message in messages) {
+            currentCoroutineContext().ensureActive()
+            records += Record(message.role.value, CompactSummary.transcript(listOf(message)))
+        }
+
+        var cursor = Cursor()
+        var ceiling = inputLimit
+        var number = 1
+        var continuations = 0
+        var retries = 0
+        var partial: String? = null
+        if (checkpoint != null) {
+            val identity = checkpointIdentity
+            val index = checkpoint.recordIndex
+            val offset = checkpoint.recordOffset
+            val record = records.getOrNull(index)?.json
+            if (identity == null || checkpoint.key != identity.key || checkpoint.anchorId != identity.anchorId ||
+                checkpoint.active != identity.active || record == null || offset !in record.indices ||
+                record[offset].isLowSurrogate() || checkpoint.segment < 1 || checkpoint.ceiling !in 1..inputLimit ||
+                checkpoint.continuationCount !in 0..CompactRecovery.MAX_CONTINUATIONS || checkpoint.retryCount !in 0..3 ||
+                (checkpoint.completedSummary?.length ?: 0) > CompactSummary.MAX_TEXT_CHARS ||
+                (checkpoint.partialText?.length ?: 0) > CompactSummary.MAX_TEXT_CHARS ||
+                (index + offset > 0 && checkpoint.completedSummary.isNullOrBlank())
+            ) {
+                throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.MERGE_MISMATCH)
+            }
+            cursor = Cursor(index, offset)
+            if (cursor != Cursor()) complete = checkpoint.completedSummary
+            ceiling = checkpoint.ceiling
+            number = checkpoint.segment
+            continuations = checkpoint.continuationCount
+            retries = checkpoint.retryCount
+            partial = checkpoint.partialText
+        }
+
+        suspend fun save(text: String?) {
+            val identity = checkpointIdentity ?: return
+            if (cursor == Cursor() && text.isNullOrBlank()) return
+            currentCoroutineContext().ensureActive()
+            onCheckpoint(CompactCheckpoint(identity.key, identity.anchorId, identity.active,
+                cursor.index, cursor.offset, complete?.takeIf { cursor != Cursor() }, text,
+                ceiling, number, continuations, retries))
+        }
+
+        var lastChars = partial?.length ?: 0
+        var lastDeltaAt: Long? = null
+        var lastProgressNs: Long? = null
+        var lastSaveNs: Long? = null
+        var phase = if (checkpoint == null) CompactStreamPhase.WAITING else CompactStreamPhase.RESUMING
+        var knownCount: Int? = null
+        fun progress() {
+            onProgress(CompactStreamProgress(phase, lastChars, lastDeltaAt, number,
+                continuations, knownCount, retries))
+            lastProgressNs = System.nanoTime()
+        }
+        progress()
+        for (call in 1..maxCalls) {
+            currentCoroutineContext().ensureActive()
+            val inputBudget = inputLimit - cost(request("", complete))
+            // Reserve space for a short, quoted overlap without shrinking a resumed segment.
+            val reserve = minOf(768, (inputBudget / 8).coerceAtLeast(0))
+            val budget = minOf(ceiling, inputBudget - reserve)
+            val segment = take(records, cursor, budget)
+            val isContinuation = partial != null
+            if (isContinuation && continuations >= CompactRecovery.MAX_CONTINUATIONS) {
+                throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.TRUNCATED)
+            }
+            val anchor = partial?.let(CompactRecovery::anchor)
+            val prefix = if (anchor == null) "" else checkNotNull(partial)
+            val message = request(segment.text, complete, anchor?.let(CompactRecovery::requestTail).orEmpty())
+            val allowed = CompactSummaryBudget.outputTokens(cost(message), window, maxOutput)
+            if (isContinuation) {
+                continuations++
+                // Charge the attempt before sending, including a process stop before its first delta.
+                save(partial)
+            }
+            knownCount = number.takeIf { segment.next.index == records.size }
+            phase = if (isContinuation || (checkpoint != null && call == 1) || retries > 0 && lastChars == 0)
+                CompactStreamPhase.RESUMING else CompactStreamPhase.WAITING
+            lastChars = prefix.length
+            lastDeltaAt = null
+            progress()
+            val split = cursor != Cursor() || segment.next.index < records.size
+            var incoming: CharSequence? = null
+            var acceptedLength = 0
+            fun savedTail(): String? = incoming?.let {
+                CompactRecovery.combine(prefix, anchor, it.subSequence(0, acceptedLength))
+            } ?: partial
+            val result = try {
+                val collected = CompactSummary.collectText(send(message, prompt, allowed, call, split)) { text ->
+                    val novelChars = CompactRecovery.novelLength(prefix, anchor, text)
+                    if (novelChars > 0 && (acceptedLength > 0 ||
+                            (text.length - novelChars until text.length).any { !text[it].isWhitespace() })) {
+                        incoming = text
+                        acceptedLength = text.length
+                        lastChars = prefix.length + novelChars
+                        lastDeltaAt = System.currentTimeMillis()
+                        val now = System.nanoTime()
+                        if (phase != CompactStreamPhase.STREAMING || lastProgressNs?.let {
+                                now - it >= CompactRecovery.NOTIFY_INTERVAL_MS * 1_000_000
+                            } != false) {
+                            phase = CompactStreamPhase.STREAMING
+                            progress()
+                        }
+                        if (lastSaveNs?.let { now - it >= CompactRecovery.SAVE_INTERVAL_MS * 1_000_000 } != false) {
+                            save(savedTail())
+                            lastSaveNs = now
+                        }
+                    }
+                }
+                if (CompactRecovery.novelLength(prefix, anchor, collected) == 0 ||
+                    (anchor != null && collected.substring(anchor.length).isBlank())) {
+                    throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.MERGE_MISMATCH)
+                }
+                CompactRecovery.combine(prefix, anchor, collected).trim()
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (error is CancellationException || error is LLMError.Cancelled) throw error
+                progress()
+                if (CompactRecovery.canContinue(error)) {
+                    val tail = savedTail()?.takeUnless(String::isBlank)
+                    // No identical follow-up if the attempt made no progress. A user can still
+                    // resume at the most recent complete segment, if one exists.
+                    val advanced = incoming != null && tail != partial
+                    partial = tail
+                    save(tail)
+                    if (advanced && call < maxCalls && continuations < CompactRecovery.MAX_CONTINUATIONS) continue
+                } else if (incoming == null && !isContinuation && retryable(error) && retries < 3) {
+                    val shrunk = ContextEstimate.text(segment.text) / 2
+                    if (shrunk in 1 until ceiling) {
+                        ceiling = shrunk
+                        retries++
+                        save(null)
+                        if (call < maxCalls) continue
+                    }
+                }
+                throw error
+            }
+            currentCoroutineContext().ensureActive()
+            progress()
+            if (segment.next.index == records.size) return result
+            cursor = segment.next
+            complete = result
+            partial = null
+            continuations = 0
+            number++
+            save(null)
+            lastSaveNs = System.nanoTime()
+        }
         throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.INCOMPLETE)
     }
 

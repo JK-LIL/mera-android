@@ -207,14 +207,18 @@ class GeminiProvider(
                     send(LLMStreamChunk.Usage(usage))
                 }
 
-                extractFinishReason(json)?.let { reason ->
-                    lastFinishReason = reason
+                // nanoMuse: keep prompt blocking separate from the legacy chat finish reason.
+                val blockReason = json.optJSONObject("promptFeedback")
+                    ?.safeOptString("blockReason", "").orEmpty()
+                if (blockReason.isNotEmpty() && blockReason != "BLOCK_REASON_UNSPECIFIED") {
+                    send(LLMStreamChunk.Refused)
                 }
+                extractFinishReason(json)?.let { reason -> lastFinishReason = reason }
             }
             if (!started || (!receivedAnyOutput && lastFinishReason == null)) {
                 throw LLMError.TransientError("Empty stream from Gemini")
             }
-            send(LLMStreamChunk.Finished(lastFinishReason ?: "end_turn"))
+            send(LLMStreamChunk.Finished(lastFinishReason ?: "end_turn", explicit = lastFinishReason != null))
         } catch (e: Exception) {
             cancel("Stream error", mapError(e))
         } finally {

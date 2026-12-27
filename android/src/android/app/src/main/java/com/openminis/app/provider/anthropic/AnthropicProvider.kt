@@ -196,6 +196,10 @@ class AnthropicProvider(
         var currentToolId: String? = null
         var currentToolName: String? = null
         val toolInputBuffer = StringBuilder()
+        // nanoMuse: compaction requires the message_stop frame as well as a stop reason.
+        var stopReason: String? = null
+        var sawMessageDelta = false
+        var sawMessageStop = false
 
         try {
             var line: String?
@@ -265,14 +269,22 @@ class AnthropicProvider(
                         event.optJSONObject("usage")?.let { usage ->
                             send(LLMStreamChunk.Usage(parseUsage(usage)))
                         }
-                        val stopReason = event.optJSONObject("delta")
-                            ?.safeOptString("stop_reason", "")?.ifEmpty { null }
+                        sawMessageDelta = true
+                        event.optJSONObject("delta")?.safeOptString("stop_reason", "")
+                            ?.takeIf(String::isNotEmpty)?.let { stopReason = it }
+                    }
+                    "message_stop" -> {
+                        sawMessageStop = true
                         send(LLMStreamChunk.Finished(stopReason))
                     }
                     "error" -> {
                         throw mapHttpError(0, event.toString())
                     }
                 }
+            }
+            if (!sawMessageStop && sawMessageDelta) {
+                // Preserve the legacy reason for chat without certifying this EOF to compaction.
+                send(LLMStreamChunk.Finished(stopReason, explicit = false))
             }
         } catch (e: Exception) {
             cancel("Stream error", mapError(e))

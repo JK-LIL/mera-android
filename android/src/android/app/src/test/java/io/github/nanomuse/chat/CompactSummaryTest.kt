@@ -20,7 +20,6 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -157,12 +156,18 @@ class CompactSummaryTest {
         } catch (error: CompactSummaryOutputException) {
             error
         }
-        assertEquals(CompactSummaryOutputException.Reason.INCOMPLETE, failure.reason)
+        assertEquals(CompactSummaryOutputException.Reason.MISSING_TERMINAL, failure.reason)
     }
 
     @Test
     fun `filtered or tool calling output cannot commit its partial text as a summary`() = runTest {
-        for (stop in listOf("content_filter", "CONTENT_FILTER", "tool_calls", "tool_use")) {
+        val reasons = mapOf(
+            "content_filter" to CompactSummaryOutputException.Reason.REFUSED,
+            "CONTENT_FILTER" to CompactSummaryOutputException.Reason.REFUSED,
+            "tool_calls" to CompactSummaryOutputException.Reason.NON_TEXT,
+            "tool_use" to CompactSummaryOutputException.Reason.NON_TEXT,
+        )
+        for ((stop, expected) in reasons) {
             val failure = try {
                 CompactSummary.collect(flowOf(
                     LLMStreamChunk.Text("only a partial summary"), LLMStreamChunk.Finished(stop),
@@ -171,7 +176,34 @@ class CompactSummaryTest {
             } catch (error: CompactSummaryOutputException) {
                 error
             }
-            assertEquals(CompactSummaryOutputException.Reason.INCOMPLETE, failure.reason)
+            assertEquals(expected, failure.reason)
+        }
+    }
+
+    @Test
+    fun `inferred unknown duplicate and out of order terminal events fail closed`() = runTest {
+        val draft = LLMStreamChunk.Text("synthetic summary")
+        val stop = LLMStreamChunk.Finished("stop")
+        val missing = CompactSummaryOutputException.Reason.MISSING_TERMINAL
+        val invalid = CompactSummaryOutputException.Reason.INVALID_TERMINAL
+        val cases = listOf(
+            listOf(draft, LLMStreamChunk.Finished("end_turn", explicit = false)) to missing,
+            listOf(draft, LLMStreamChunk.Finished(null)) to missing,
+            listOf(draft, LLMStreamChunk.Finished("unknown")) to invalid,
+            listOf(draft, stop, stop) to invalid,
+            listOf(draft, stop, draft) to invalid,
+            listOf(draft, LLMStreamChunk.Refused, stop) to CompactSummaryOutputException.Reason.REFUSED,
+            listOf(draft, LLMStreamChunk.ToolUseStart("call", "tool"), stop) to
+                CompactSummaryOutputException.Reason.NON_TEXT,
+        )
+        for ((chunks, expected) in cases) {
+            val failure = try {
+                CompactSummary.collect(flowOf(*chunks.toTypedArray()))
+                error("Expected a terminal validation failure")
+            } catch (error: CompactSummaryOutputException) {
+                error
+            }
+            assertEquals(expected, failure.reason)
         }
     }
 
@@ -196,7 +228,7 @@ class CompactSummaryTest {
             } catch (error: CompactSummaryOutputException) {
                 error
             }
-            assertEquals(CompactSummaryOutputException.Reason.INCOMPLETE, incomplete.reason)
+            assertEquals(CompactSummaryOutputException.Reason.TRUNCATED, incomplete.reason)
         }
     }
 
@@ -214,6 +246,25 @@ class CompactSummaryTest {
         assertEquals(1, record.getJSONArray("parts").length())
         assertEquals(text, record.getJSONArray("parts").getJSONObject(0).getString("text"))
         assertEquals(text, message.content)
+    }
+
+    @Test
+    fun `an image mirrored in structured parts is described once and never copied as bytes`() {
+        val bytes = byteArrayOf(1, 2, 3)
+        val image = LLMMessage.ImagePart(bytes, "image/png", "/saved/photo.png")
+        val message = LLMMessage(LLMMessage.Role.USER, "photo", imageParts = listOf(image),
+            contentParts = listOf(AgentContentPart.Text("photo"),
+                AgentContentPart.ImageData(bytes, image.mimeType, image.linuxPath)))
+        for (source in listOf(message, message.copy(contentParts = emptyList()))) {
+            val parts = JSONObject(CompactSummary.transcript(listOf(source))).getJSONArray("parts")
+            assertEquals(2, parts.length())
+            assertEquals("photo", parts.getJSONObject(0).getString("text"))
+            val descriptor = parts.getJSONObject(1)
+            assertEquals(setOf("type", "mime_type", "path"), descriptor.keySet())
+            assertEquals("image", descriptor.getString("type"))
+            assertEquals("image/png", descriptor.getString("mime_type"))
+            assertEquals("/saved/photo.png", descriptor.getString("path"))
+        }
     }
 
     @Test

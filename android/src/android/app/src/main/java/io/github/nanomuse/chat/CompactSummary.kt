@@ -4,10 +4,11 @@ import com.openminis.app.data.model.AgentContentPart
 import com.openminis.app.data.model.LLMMessage
 import com.openminis.app.data.model.LLMStreamChunk
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,10 +24,18 @@ class CompactSummaryIdleTimeoutException(val timeoutMs: Long) :
 class CompactSummaryOutputException(val reason: Reason) : Exception(
     when (reason) {
         Reason.EMPTY -> "Compaction produced no summary text"
-        Reason.INCOMPLETE -> "Compaction summary reached its output limit"
+        Reason.INCOMPLETE -> "Compaction could not cover the complete history"
+        Reason.MISSING_TERMINAL -> "Compaction stream ended without an explicit completion"
+        Reason.TRUNCATED -> "Compaction summary reached its output limit"
+        Reason.REFUSED -> "Compaction output was refused or filtered"
+        Reason.NON_TEXT -> "Compaction attempted to produce a tool call or attachment"
+        Reason.INVALID_TERMINAL -> "Compaction received an invalid completion signal"
+        Reason.MERGE_MISMATCH -> "Compaction continuation did not match the checkpoint"
+        Reason.OUTPUT_LIMIT -> "Compaction exceeded its summary size limit"
     },
 ) {
-    enum class Reason { EMPTY, INCOMPLETE }
+    enum class Reason { EMPTY, INCOMPLETE, MISSING_TERMINAL, TRUNCATED, REFUSED, NON_TEXT,
+        INVALID_TERMINAL, MERGE_MISMATCH, OUTPUT_LIMIT }
 }
 
 /** Streaming summary collection and prompts shared by whole and segmented compaction. */
@@ -41,45 +50,92 @@ object CompactSummary {
     suspend fun collect(
         stream: Flow<LLMStreamChunk>,
         idleTimeoutMs: Long = IDLE_TIMEOUT_MS,
+    ): String = collectText(stream, idleTimeoutMs).trim()
+
+    internal suspend fun collectText(
+        stream: Flow<LLMStreamChunk>,
+        idleTimeoutMs: Long = IDLE_TIMEOUT_MS,
+        onText: suspend (CharSequence) -> Unit = {},
     ): String = coroutineScope {
         require(idleTimeoutMs > 0) { "Summary idle timeout must be positive" }
-        val chunks = stream.buffer(Channel.RENDEZVOUS).produceIn(this)
+        val chunks = Channel<LLMStreamChunk>(Channel.RENDEZVOUS)
+        // Deliver an upstream failure after all preceding deltas. A failing child launched
+        // via produceIn can cancel its parent before the partial tail is flushed.
+        val reader = launch {
+            try {
+                stream.collect { chunks.send(it) }
+                chunks.close()
+            } catch (error: Exception) {
+                chunks.close(error)
+                if (error is CancellationException) throw error
+            }
+        }
         val text = StringBuilder()
         var finished = false
         try {
             while (true) {
                 val received = withTimeoutOrNull(idleTimeoutMs) { chunks.receiveCatching() }
                     ?: throw CompactSummaryIdleTimeoutException(idleTimeoutMs)
-                received.exceptionOrNull()?.let { throw it }
-                val chunk = received.getOrNull() ?: break
-                when (chunk) {
-                    is LLMStreamChunk.Text -> text.append(chunk.text)
-                    is LLMStreamChunk.Finished -> {
-                        finished = true
-                        if (chunk.stopReason?.lowercase(java.util.Locale.ROOT) in setOf(
-                            "length", "max_tokens", "max_output_tokens", "incomplete",
-                            "content_filter", "tool_calls", "tool_use",
-                        )) {
-                            throw CompactSummaryOutputException(
-                                CompactSummaryOutputException.Reason.INCOMPLETE,
-                            )
+                received.exceptionOrNull()?.let { error ->
+                    // Legacy callbackFlow providers wrap transport errors in a cancellation.
+                    // The parent coroutine is authoritative for user/deadline cancellation.
+                    coroutineContext.ensureActive()
+                    val cause = (error as? CancellationException)?.cause
+                    throw if (cause is com.openminis.app.data.model.LLMError &&
+                        cause !is com.openminis.app.data.model.LLMError.Cancelled) cause else error
+                }
+                when (val chunk = received.getOrNull() ?: break) {
+                    LLMStreamChunk.Refused -> fail(CompactSummaryOutputException.Reason.REFUSED)
+                    is LLMStreamChunk.Text -> if (chunk.text.isNotEmpty()) {
+                        if (finished) fail(CompactSummaryOutputException.Reason.INVALID_TERMINAL)
+                        if (chunk.text.length > MAX_TEXT_CHARS - text.length) {
+                            fail(CompactSummaryOutputException.Reason.OUTPUT_LIMIT)
                         }
+                        text.append(chunk.text)
+                        onText(text)
                     }
+                    is LLMStreamChunk.Finished -> {
+                        if (finished) fail(CompactSummaryOutputException.Reason.INVALID_TERMINAL)
+                        checkTerminal(chunk)
+                        finished = true
+                    }
+                    is LLMStreamChunk.ToolUseStart, is LLMStreamChunk.ToolInputDelta,
+                    is LLMStreamChunk.ToolCallComplete, is LLMStreamChunk.MediaAttachment ->
+                        fail(CompactSummaryOutputException.Reason.NON_TEXT)
                     else -> Unit
                 }
             }
-            text.toString().trim().also {
-                if (it.isEmpty()) {
-                    throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.EMPTY)
-                }
-                if (!finished) {
-                    throw CompactSummaryOutputException(CompactSummaryOutputException.Reason.INCOMPLETE)
-                }
-            }
+            if (!finished) fail(CompactSummaryOutputException.Reason.MISSING_TERMINAL)
+            if (text.isBlank()) fail(CompactSummaryOutputException.Reason.EMPTY)
+            text.toString()
         } finally {
             chunks.cancel()
+            reader.cancel()
         }
     }
+
+    internal const val MAX_TEXT_CHARS = 96 * 1024
+
+    private fun checkTerminal(chunk: LLMStreamChunk.Finished) {
+        val reason = chunk.compactionReason?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf(String::isNotEmpty)
+        when (reason) {
+            "length", "max_tokens", "max_output_tokens", "incomplete" ->
+                fail(CompactSummaryOutputException.Reason.TRUNCATED)
+            "content_filter", "safety", "recitation", "refusal", "blocked", "blocklist",
+            "prohibited_content", "spii", "image_safety", "image_prohibited_content" ->
+                fail(CompactSummaryOutputException.Reason.REFUSED)
+            "tool_calls", "tool_use", "function_call", "malformed_function_call", "unexpected_tool_call" ->
+                fail(CompactSummaryOutputException.Reason.NON_TEXT)
+            null -> fail(CompactSummaryOutputException.Reason.MISSING_TERMINAL)
+            "stop", "end_turn", "stop_sequence", "completed" -> {
+                if (!chunk.explicit) fail(CompactSummaryOutputException.Reason.MISSING_TERMINAL)
+            }
+            else -> fail(CompactSummaryOutputException.Reason.INVALID_TERMINAL)
+        }
+    }
+
+    private fun fail(reason: CompactSummaryOutputException.Reason): Nothing =
+        throw CompactSummaryOutputException(reason)
 
     /**
      * JSON lines keep role labels and tool results inside quoted source records. Structured
@@ -93,6 +149,10 @@ object CompactSummary {
             val parts = JSONArray()
             if (message.contentParts.isEmpty()) {
                 parts.put(JSONObject().put("type", "text").put("text", message.content))
+                for (image in message.imageParts) {
+                    parts.put(JSONObject().put("type", "image").put("mime_type", image.mimeType)
+                        .put("path", image.linuxPath))
+                }
             } else {
                 for (part in message.contentParts) {
                     parts.put(when (part) {
@@ -112,10 +172,6 @@ object CompactSummary {
                             .put("path", part.linuxPath)
                     })
                 }
-            }
-            for (image in message.imageParts) {
-                parts.put(JSONObject().put("type", "image").put("mime_type", image.mimeType)
-                    .put("path", image.linuxPath))
             }
             for (audio in message.audioParts) {
                 parts.put(JSONObject().put("type", "audio").put("format", audio.format))
