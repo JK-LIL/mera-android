@@ -80,16 +80,41 @@ jobs:
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          printf 'no\n' | avdmanager create avd --force --name mera-frame \
-            --package 'system-images;android-35;default;x86_64'
+          # Use one fresh location for both avdmanager and emulator discovery.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mera-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 45 avdmanager create avd --force --name mera-frame \
+            --package 'system-images;android-35;default;x86_64' \
+            --path "$ANDROID_AVD_HOME/mera-frame.avd"
+          test -s "$ANDROID_AVD_HOME/mera-frame.ini"
+          test -s "$ANDROID_AVD_HOME/mera-frame.avd/config.ini"
+          avds="$("$ANDROID_HOME/emulator/emulator" -list-avds)"
+          printf 'Available AVDs:\n%s\n' "$avds"
+          grep -Fxq mera-frame <<< "$avds"
+          adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd mera-frame -port 5554 \
             -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
             -gpu swiftshader_indirect -memory 2048 -cores 2 \
             > "$RUNNER_TEMP/mera-emulator.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/mera-emulator.pid"
-          timeout 300 bash -c '
-            until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 2; done
-          '
+          emulator_pid=$!
+          deadline=$((SECONDS + 300))
+          until [[ "$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              status=0
+              wait "$emulator_pid" || status=$?
+              echo "::error::Emulator exited before Android boot completed (status $status)"
+              exit 1
+            fi
+            if (( SECONDS >= deadline )); then
+              echo '::error::emulator-5554 did not report sys.boot_completed=1 within 300 seconds'
+              exit 124
+            fi
+            sleep 2
+          done
+          adb devices -l
+          echo 'emulator-5554: sys.boot_completed=1'
           adb -s emulator-5554 shell input keyevent 82
           # Only this new emulator is offline; host dependency downloads stay available.
           adb -s emulator-5554 shell cmd connectivity airplane-mode enable
@@ -101,6 +126,11 @@ jobs:
           adb -s emulator-5554 shell wm size
           adb -s emulator-5554 shell wm density
           adb -s emulator-5554 shell getprop ro.build.fingerprint
+          sed -n '/^Pkg.Revision[[:space:]]*=/p' "$ANDROID_HOME/system-images/android-35/default/x86_64/source.properties"
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            printf '%s=' "$scale"
+            adb -s emulator-5554 shell settings get global "$scale"
+          done
           adb -s emulator-5554 logcat -c
 
       - name: Install only into the isolated emulator
@@ -153,11 +183,12 @@ jobs:
       - name: Print bounded instrumentation diagnostics
         if: always()
         run: |
-          if adb -s emulator-5554 get-state >/dev/null 2>&1; then
-            adb -s emulator-5554 logcat -d -v threadtime -t 3000
-          fi
+          timeout 10 adb devices -l || true
           if [[ -f "$RUNNER_TEMP/mera-emulator.log" ]]; then
             tail -n 100 "$RUNNER_TEMP/mera-emulator.log"
+          fi
+          if timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            timeout 15 adb -s emulator-5554 logcat -d -v threadtime -t 3000 || true
           fi
           python3 - <<'PY'
           from pathlib import Path
