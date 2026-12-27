@@ -19,10 +19,14 @@ is described in [MERALAB.md](../MERALAB.md).
   she is at rest. While the agent works, the face keeps its working size, a
   short random line appears beside it now and then, and those taps do not leave
   the page. When the work finishes successfully, the completion line stays
-  beside the face until the first tap: that tap plays the shy mood with a single
-  particle burst, and the next tap opens the pet page. Without a tap, the
-  capsule returns to its resting entry after 60 seconds. A running completion
-  timer is not restarted by recomposition.
+  beside the face, and the name and status are replaced by a “Got it” button.
+  Tap that button to play the existing shy reaction and one particle burst, without
+  opening the full page. Repeated taps during playback do not restart it or navigate.
+  The chat avatar still opens quick interaction without acknowledging the result;
+  closing quick interaction leaves the receipt available within its original window.
+  Without confirmation, the name returns after 60 seconds. A running completion
+  timer is not restarted by recomposition. If the avatar is hidden in Appearance,
+  the name remains a navigation target and does not play the celebration.
 - **Header avatar.** Chat and other tab headers draw Mera from local artwork
   without loading a WebView. The round avatar, name and status keep the same
   layout. Mera blinks occasionally at rest and still types or sips her served

@@ -19,12 +19,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.openminis.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,11 +52,16 @@ class MeraCapsuleHeaderTest {
     fun extraLargeAvatarKeepsTitleVisibleThroughWorkAndReturnToIdle() {
         val working = mutableStateOf(false)
         var renderedScale = Float.NaN
+        var receipt = ""
         val clock = compose.mainClock
         clock.autoAdvance = false
         compose.setContent {
             val scale = meraCapsuleScale(working.value)
-            SideEffect { renderedScale = scale }
+            val localizedReceipt = stringResource(R.string.nm_mera_task_received)
+            SideEffect {
+                renderedScale = scale
+                receipt = localizedReceipt
+            }
             Header(discSize = 76.dp, working = working.value, scale = scale)
         }
         clock.advanceTimeByFrame()
@@ -68,18 +78,66 @@ class MeraCapsuleHeaderTest {
         compose.runOnIdle { working.value = false }
         clock.advanceTimeBy(96)
         assertInTransition("shrinking", compose.runOnIdle { renderedScale })
-        assertLabels("shrinking", working = false)
+        assertLabels("shrinking", working = false, title = receipt)
         clock.advanceTimeBy(300)
         assertEquals(NORMAL_CAPSULE_SCALE, compose.runOnIdle { renderedScale }, 0.001f)
-        assertLabels("after work", working = false)
+        assertLabels("after work", working = false, title = receipt)
     }
 
     @Test
-    fun hiddenAvatarStillShowsBothWorkingLabels() {
+    fun chatAvatarDoesNotSpendReceiptAndNameAcknowledgesWithoutNavigating() {
+        val working = mutableStateOf(true)
+        var quickOpens = 0
+        var nameOpens = 0
+        var receipt = ""
         compose.setContent {
-            Header(discSize = null, working = true, scale = WORKING_CAPSULE_SCALE)
+            val localizedReceipt = stringResource(R.string.nm_mera_task_received)
+            SideEffect { receipt = localizedReceipt }
+            Header(
+                discSize = 76.dp,
+                working = working.value,
+                scale = if (working.value) WORKING_CAPSULE_SCALE else NORMAL_CAPSULE_SCALE,
+                statusLine = STATUS,
+                onAvatarClick = { quickOpens++ },
+                onNameClick = { nameOpens++ },
+                chatAvatar = true,
+            )
         }
-        assertLabels("hidden avatar", working = true)
+        compose.onNodeWithText(STATUS).assertIsDisplayed()
+        compose.runOnIdle { working.value = false }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(NAME).assertDoesNotExist()
+        compose.onNodeWithText(STATUS).assertDoesNotExist()
+        compose.onNodeWithText(receipt).assertHasClickAction().assertIsDisplayed()
+        compose.onNodeWithContentDescription(AVATAR).performClick()
+        compose.onNodeWithText(receipt).assertIsDisplayed().performClick()
+        compose.onNodeWithText(receipt).assertDoesNotExist()
+        compose.onNodeWithText(NAME).assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, quickOpens)
+            assertEquals(0, nameOpens)
+        }
+    }
+
+    @Test
+    fun hiddenAvatarKeepsNameNavigationAfterWork() {
+        val working = mutableStateOf(true)
+        var nameOpens = 0
+        compose.setContent {
+            Header(
+                discSize = null,
+                working = working.value,
+                scale = if (working.value) WORKING_CAPSULE_SCALE else NORMAL_CAPSULE_SCALE,
+                onNameClick = { nameOpens++ },
+            )
+        }
+        assertLabels("hidden avatar during work", working = true)
+        compose.runOnIdle { working.value = false }
+        compose.waitForIdle()
+        assertLabels("hidden avatar after work", working = false)
+        compose.onNodeWithText(NAME).performClick()
+        compose.runOnIdle { assertEquals(1, nameOpens) }
     }
 
     private fun assertInTransition(phase: String, scale: Float) {
@@ -87,9 +145,9 @@ class MeraCapsuleHeaderTest {
             scale > NORMAL_CAPSULE_SCALE && scale < WORKING_CAPSULE_SCALE)
     }
 
-    private fun assertLabels(phase: String, working: Boolean) {
+    private fun assertLabels(phase: String, working: Boolean, title: String = NAME) {
         val bar = compose.onNodeWithTag(BAR_TAG).getBoundsInRoot()
-        val name = assertEntireLabelInBar(phase, NAME, bar)
+        val name = assertEntireLabelInBar(phase, title, bar)
         if (working) {
             val status = assertEntireLabelInBar(phase, STATUS, bar)
             assertTrue("$phase: status overlaps the name: $status / $name", status.top >= name.bottom)
@@ -118,7 +176,15 @@ class MeraCapsuleHeaderTest {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun Header(discSize: Dp?, working: Boolean, scale: Float) {
+    private fun Header(
+        discSize: Dp?,
+        working: Boolean,
+        scale: Float,
+        statusLine: String? = if (working) STATUS else null,
+        onAvatarClick: () -> Unit = {},
+        onNameClick: (() -> Unit)? = null,
+        chatAvatar: Boolean = false,
+    ) {
         // Match ChatScreen's constrained title slot and padding with model rows hidden.
         // The test Activity needs no account or MainActivity; the avatar uses local assets.
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
@@ -138,13 +204,16 @@ class MeraCapsuleHeaderTest {
                                 mood = if (working) AgentMood.WORKING else AgentMood.IDLE,
                                 discSize = discSize,
                                 name = NAME,
-                                statusLine = if (working) STATUS else null,
+                                statusLine = statusLine,
                                 statusColor = Color.DarkGray,
                                 working = working,
-                                onAvatarClick = {},
+                                onAvatarClick = onAvatarClick,
+                                onNameClick = onNameClick,
                                 mainChat = false,
                                 scale = scale,
                                 avatarVisible = false,
+                                onAvatarPositioned = if (chatAvatar) ({ _ -> }) else null,
+                                avatarClickDescription = AVATAR,
                             )
                         }
                     },
@@ -155,6 +224,7 @@ class MeraCapsuleHeaderTest {
 
     private companion object {
         const val BAR_TAG = "chat title app bar"
+        const val AVATAR = "Mera avatar"
         const val NAME = "Mera"
         const val STATUS = "Writing the reply"
     }

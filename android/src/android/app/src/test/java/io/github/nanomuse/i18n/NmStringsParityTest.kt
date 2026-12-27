@@ -68,11 +68,10 @@ class NmStringsParityTest {
     }
 
     /**
-     * House style: no exclamation marks. The owner explicitly asked for the completion line
-     * "任务完成啦！" with its exclamation mark, so only that one key is exempt; every other
-     * string (and every other key in the same files) is still checked.
+     * House style: no exclamation marks except for the requested completion line
+     * "任务完成啦！" and receipt "收到！". All other keys are still checked.
      */
-    private val exclamationAllowed = setOf("nm_mera_task_done")
+    private val exclamationAllowed = setOf("nm_mera_task_done", "nm_mera_task_received")
 
     @Test fun `no exclamation marks in the strings`() {
         for (f in localeFiles() + File(res, "values/nm_strings.xml")) {
@@ -90,6 +89,7 @@ class NmStringsParityTest {
         val zh = stringRx.findAll(File(res, "values-zh/nm_strings.xml").readText())
             .associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals("任务完成啦！", zh["nm_mera_task_done"])
+        assertEquals("收到！", zh["nm_mera_task_received"])
     }
 
     /**

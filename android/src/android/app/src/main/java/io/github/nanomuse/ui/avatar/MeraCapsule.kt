@@ -100,8 +100,8 @@ internal class CapsuleState(
     }
 
     /**
-     * The first tap on the happy face spends the bubble and plays the shy reaction in place;
-     * only a tap when idle opens the page. A stale happy/shy window expires on this same read.
+     * Acknowledging the happy state plays the shy reaction in place. A stale happy or shy
+     * window expires on this same read before dispatching an idle action.
      */
     fun tap(open: () -> Unit) {
         if (closed) return
@@ -114,6 +114,26 @@ internal class CapsuleState(
             }
             MeraAvatarVisualState.WORKING, MeraAvatarVisualState.SHY -> Unit
         }
+    }
+
+    /** Only the name acknowledges a finish; an old receipt callback can never navigate. */
+    fun tapName(receiptShown: Boolean, open: () -> Unit) {
+        if (receiptShown) {
+            // Reuse the original HAPPY → SHY reaction and its one-shot playback guard.
+            // Even if this callback outlives the happy deadline, it must not open a page.
+            tap { }
+        } else {
+            openWhenIdle(open)
+        }
+    }
+
+    /** Non-chat faces keep their idle navigation, but never spend the name's receipt. */
+    fun tapAvatar(open: () -> Unit) = openWhenIdle(open)
+
+    private fun openWhenIdle(open: () -> Unit) {
+        if (closed) return
+        refreshExpiry(reschedule = false)
+        if (state == MeraAvatarVisualState.IDLE) open()
     }
 
     /**
@@ -185,10 +205,10 @@ fun meraCapsuleScale(working: Boolean): Float {
 
 /**
  * The header's Mera capsule. Only the face grows when the agent works; the name pill keeps its
- * size and normal text and moves below the enlarged face. A successfully finished run keeps its
- * happy face and bubble for at most [MERA_HAPPY_WINDOW_MS]; its first tap plays the shy reaction
- * in place, and only a later tap (or a tap after the window) opens the pet page through
- * [onAvatarClick]. A failed, timed-out or cancelled [runEnd] returns straight to idle.
+ * size and moves below the enlarged face. A successful finish replaces the name and status with
+ * a receipt for at most [MERA_HAPPY_WINDOW_MS]. Tapping that name plays the existing shy reaction;
+ * repeated taps during playback cannot navigate or replay it. Chat faces still open quick
+ * interaction without spending the receipt. A failed or cancelled [runEnd] returns to idle.
  * [avatarVisible] stops frame work when the chat is kept alive under another tab.
  * [deferAvatarIdleMotion] holds the idle face during a scroll or IME transition.
  */
@@ -238,19 +258,22 @@ internal fun MeraCapsule(
     // The care record is read even in a retained/hidden header so its presentation follows
     // midnight and serve changes; only the visible, resumed header's work schedules a sip.
     val todayDrink = MeraCare.state().todayDrink
-    fun guarded(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
+    val receiptShown = !working && discSize != null && visualState == MeraAvatarVisualState.HAPPY
+    val receipt = if (receiptShown) stringResource(R.string.nm_mera_task_received) else null
+    val nameRoute = onNameClick ?: onAvatarClick
+    val nameClick: (() -> Unit)? = if (working || (nameRoute == null && !receiptShown)) null else {
         {
-            if (!working) {
-                // With the avatar hidden there is no bubble or shy face to show, so the work-end
-                // reaction must not eat a tap that has no visual feedback.
-                if (discSize == null) callback() else capsule.tap(callback)
-            }
+            if (discSize == null) nameRoute?.invoke()
+            else capsule.tapName(receiptShown) { nameRoute?.invoke() }
         }
+    }
+    fun guardedAvatar(open: (() -> Unit)?): (() -> Unit)? = open?.let { callback ->
+        { if (!working) capsule.tapAvatar(callback) }
     }
     val discClick = when {
         avatarTransitionActive -> null
         onAvatarPositioned != null -> onAvatarClick
-        else -> guarded(onAvatarClick)
+        else -> guardedAvatar(onAvatarClick)
     }
     val avatarDescription = if (discClick != null) {
         avatarClickDescription ?: stringResource(R.string.nm_avatar_content_description)
@@ -283,7 +306,13 @@ internal fun MeraCapsule(
                     )
                 }
             }
-            MuseNamePill(name, statusLine, statusColor, onClick = guarded(onNameClick ?: onAvatarClick))
+            MuseNamePill(
+                name = receipt ?: name,
+                statusLine = if (receiptShown) null else statusLine,
+                statusColor = statusColor,
+                onClick = nameClick,
+                onClickLabel = if (receiptShown) stringResource(R.string.nm_mera_task_receive_action) else null,
+            )
         },
     ) { measurables, constraints ->
         val reservedPillTop = meraCapsuleReservedPillTop(discSize, working, scale).roundToPx()

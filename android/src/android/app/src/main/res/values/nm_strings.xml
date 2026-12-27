@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">One step at a time</string>
     <string name="nm_mera_work_progress">Making progress</string>
     <string name="nm_mera_task_done">Task done.</string>
+    <string name="nm_mera_task_received">Got it</string>
+    <string name="nm_mera_task_receive_action">Acknowledge completion and play the celebration</string>
     <string name="nm_status_waiting">Waiting for you</string>
     <string name="nm_status_replying">Writing the reply</string>
     <string name="nm_status_on">On it: %1$s</string>

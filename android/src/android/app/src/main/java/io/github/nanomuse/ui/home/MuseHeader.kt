@@ -111,6 +111,7 @@ fun MuseNamePill(
     statusColor: Color = ChatColors.secondaryText,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     val base = modifier
@@ -119,7 +120,11 @@ fun MuseNamePill(
         .background(MuseTones.surface)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = (if (onClick != null) base.clickable(onClick = onClick) else base)
+        modifier = (if (onClick != null) base.clickable(
+            role = androidx.compose.ui.semantics.Role.Button,
+            onClickLabel = onClickLabel,
+            onClick = onClick,
+        ) else base)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Text(

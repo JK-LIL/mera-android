@@ -16,6 +16,8 @@
     <string name="nm_mera_work_next_step">一步一步来~</string>
     <string name="nm_mera_work_progress">有进展啦~</string>
     <string name="nm_mera_task_done">任务完成啦！</string>
+    <string name="nm_mera_task_received">收到！</string>
+    <string name="nm_mera_task_receive_action">确认任务完成并播放庆祝</string>
     <string name="nm_status_waiting">等你确认</string>
     <string name="nm_status_replying">正在回复</string>
     <string name="nm_status_on">正在处理：%1$s</string>

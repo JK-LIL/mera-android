@@ -284,11 +284,16 @@ Set up in this order:
   full pet page. Opening and closing without petting changes no coins, stock,
   petting task or mood.
 - [ ] **A6 Header tap behavior.** While the agent works, the round chat avatar
-  still opens quick interaction. The chat name and non-chat header keep their
-  existing working and completion behavior as described in the
-  [Android guide](../../docs/android.md). The resting cup and laptop outside
-  the circle and the transparent space around them are not new click targets.
-  The part of the cup that overlaps the circle does not block the avatar.
+   still opens quick interaction. After successful work, the name and status become
+   “Got it” (“收到！” in Simplified Chinese). Open and close quick interaction and check
+   that the receipt stays available for the rest of the original 60-second window.
+   Double-tap the receipt and confirm that only the original shy reaction and one
+   particle burst play, without navigation. Check that the original name and status
+   return, other tabs share the confirmation, and a hidden avatar preserves name-only
+   navigation. Working, failed and cancelled runs do not show a receipt. See the
+   [Android guide](../../docs/android.md). The resting cup and laptop outside the
+   circle and transparent space around them are not new click targets. The part of
+   the cup that overlaps the circle does not block the avatar.
 - [ ] **A7 Today's drink in both headers.** A served drink rests across the
   lower-right rim of the avatar circle in the Chat header and in the shared
   header on Ideas and Goals. They are separate header implementations; one

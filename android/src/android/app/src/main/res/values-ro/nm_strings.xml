@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Pas cu pas</string>
     <string name="nm_mera_work_progress">Fac progrese</string>
     <string name="nm_mera_task_done">Sarcină încheiată.</string>
+    <string name="nm_mera_task_received">Am înțeles</string>
+    <string name="nm_mera_task_receive_action">Confirmă finalizarea și pornește celebrarea</string>
     <string name="nm_status_waiting">Te așteaptă</string>
     <string name="nm_status_replying">Scrie răspunsul</string>
     <string name="nm_status_on">Se ocupă: %1$s</string>

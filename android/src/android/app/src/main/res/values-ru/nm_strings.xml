@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Шаг за шагом</string>
     <string name="nm_mera_work_progress">Дело движется</string>
     <string name="nm_mera_task_done">Задача готова.</string>
+    <string name="nm_mera_task_received">Понятно</string>
+    <string name="nm_mera_task_receive_action">Подтвердить завершение и показать праздничную анимацию</string>
     <string name="nm_status_waiting">Ждёт вас</string>
     <string name="nm_status_replying">Пишет ответ</string>
     <string name="nm_status_on">Работает: %1$s</string>

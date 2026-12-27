@@ -88,6 +88,50 @@ class MeraCapsuleStateTest {
         capsule.close()
     }
 
+    @Test fun `name receipt acknowledges once while avatar and repeated receipt taps never navigate`() =
+        runTest(dispatcher) {
+            val capsule = capsule()
+            var opened = 0
+            capsule.observeWorking(true)
+            capsule.observeWorking(false)
+
+            capsule.tapAvatar { opened++ }
+            assertEquals(0, opened)
+            assertEquals(MeraAvatarVisualState.HAPPY, capsule.state)
+
+            capsule.tapName(receiptShown = true) { opened++ }
+            assertEquals(0, opened)
+            assertEquals(MeraAvatarVisualState.SHY, capsule.state)
+            advanceTimeBy(MERA_SHY_PLAYBACK_MS - 1)
+            runCurrent()
+            capsule.tapName(receiptShown = true) { opened++ }
+            capsule.tapName(receiptShown = false) { opened++ }
+            assertEquals(0, opened)
+            assertEquals(MeraAvatarVisualState.SHY, capsule.state)
+
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+            capsule.tapName(receiptShown = false) { opened++ }
+            assertEquals(1, opened)
+            capsule.close()
+        }
+
+    @Test fun `a stale receipt callback after its deadline cannot navigate`() = runTest(dispatcher) {
+        val capsule = capsule()
+        var opened = 0
+        capsule.observeWorking(true)
+        capsule.observeWorking(false)
+        advanceTimeBy(MERA_HAPPY_WINDOW_MS)
+        runCurrent()
+
+        // The UI callback was composed while the receipt was visible, before its deadline.
+        capsule.tapName(receiptShown = true) { opened++ }
+        assertEquals(0, opened)
+        assertEquals(MeraAvatarVisualState.IDLE, capsule.state)
+        capsule.close()
+    }
+
     @Test fun `an expired happy window opens directly instead of spending the tap on shy`() = runTest(dispatcher) {
         val capsule = capsule()
         var opened = 0

@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Setapak demi setapak</string>
     <string name="nm_mera_work_progress">Ada kemajuan</string>
     <string name="nm_mera_task_done">Tugas selesai.</string>
+    <string name="nm_mera_task_received">Baiklah</string>
+    <string name="nm_mera_task_receive_action">Sahkan tugas selesai dan mainkan perayaan</string>
     <string name="nm_status_waiting">Menunggu anda</string>
     <string name="nm_status_replying">Sedang menulis balasan</string>
     <string name="nm_status_on">Sedang buat: %1$s</string>

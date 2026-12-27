@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Adım adım</string>
     <string name="nm_mera_work_progress">İş ilerliyor</string>
     <string name="nm_mera_task_done">Görev tamam.</string>
+    <string name="nm_mera_task_received">Anladım</string>
+    <string name="nm_mera_task_receive_action">Tamamlandığını onayla ve kutlamayı oynat</string>
     <string name="nm_status_waiting">Seni bekliyor</string>
     <string name="nm_status_replying">Yanıtı yazıyor</string>
     <string name="nm_status_on">Üzerinde: %1$s</string>

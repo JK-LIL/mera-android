@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Petit à petit</string>
     <string name="nm_mera_work_progress">Ça avance</string>
     <string name="nm_mera_task_done">Tâche terminée.</string>
+    <string name="nm_mera_task_received">Bien reçu</string>
+    <string name="nm_mera_task_receive_action">Confirmer la fin de la tâche et lancer la célébration</string>
     <string name="nm_status_waiting">Vous attend</string>
     <string name="nm_status_replying">Rédige la réponse</string>
     <string name="nm_status_on">En cours : %1$s</string>

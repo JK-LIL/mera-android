@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Um passo de cada vez</string>
     <string name="nm_mera_work_progress">Tá avançando</string>
     <string name="nm_mera_task_done">Tarefa concluída.</string>
+    <string name="nm_mera_task_received">Entendido</string>
+    <string name="nm_mera_task_receive_action">Confirmar a conclusão e reproduzir a celebração</string>
     <string name="nm_status_waiting">Esperando você</string>
     <string name="nm_status_replying">Escrevendo a resposta</string>
     <string name="nm_status_on">Cuidando disso: %1$s</string>

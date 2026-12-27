@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Moved task completion confirmation to the name tag. “Got it” replaced the name and status until confirmation or timeout; tapping it played the existing celebration once while the chat avatar kept opening quick interaction.
+
+  将任务完成确认移到名字标签。「收到！」暂时代替原名和状态，确认或超时后恢复；点它播放一次原有庆祝，聊天头像仍可正常打开快捷互动。
+
 - Added quick interaction to the avatar in ordinary Android chat. Mera moves to the center over the dimmed conversation. Tapping outside or pressing Back returns her to the avatar, and the upper-right icon opens the existing full pet page.
 
   在 Android 普通聊天的头像上加入快捷互动。点头像后，Mera 移到屏幕中央，聊天背景略微变暗。点空白处或按返回键，她会缩回头像；点右上角图标可进入原有的完整互动页。

@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Paisang hakbang</string>
     <string name="nm_mera_work_progress">Umaandar na</string>
     <string name="nm_mera_task_done">Tapos na ang gawain.</string>
+    <string name="nm_mera_task_received">Nakuha ko</string>
+    <string name="nm_mera_task_receive_action">Kumpirmahin ang pagkumpleto at ipakita ang selebrasyon</string>
     <string name="nm_status_waiting">Naghihintay sa iyo</string>
     <string name="nm_status_replying">Sinusulat ang sagot</string>
     <string name="nm_status_on">Ginagawa: %1$s</string>

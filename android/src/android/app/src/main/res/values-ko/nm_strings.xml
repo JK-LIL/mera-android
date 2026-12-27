@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">한 걸음씩</string>
     <string name="nm_mera_work_progress">조금씩 되는 중</string>
     <string name="nm_mera_task_done">작업 끝났어요.</string>
+    <string name="nm_mera_task_received">확인했어요</string>
+    <string name="nm_mera_task_receive_action">작업 완료를 확인하고 축하 효과 재생</string>
     <string name="nm_status_waiting">기다리는 중</string>
     <string name="nm_status_replying">답장 쓰는 중</string>
     <string name="nm_status_on">진행 중: %1$s</string>

@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Schritt für Schritt</string>
     <string name="nm_mera_work_progress">Es geht voran</string>
     <string name="nm_mera_task_done">Aufgabe erledigt.</string>
+    <string name="nm_mera_task_received">Verstanden</string>
+    <string name="nm_mera_task_receive_action">Abschluss bestätigen und Feier abspielen</string>
     <string name="nm_status_waiting">Wartet auf dich</string>
     <string name="nm_status_replying">Schreibt die Antwort</string>
     <string name="nm_status_on">Dran: %1$s</string>

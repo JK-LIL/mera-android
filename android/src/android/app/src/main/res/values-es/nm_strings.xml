@@ -17,6 +17,8 @@
     <string name="nm_mera_work_next_step">Paso a paso</string>
     <string name="nm_mera_work_progress">Ya va tomando forma</string>
     <string name="nm_mera_task_done">Tarea lista.</string>
+    <string name="nm_mera_task_received">Entendido</string>
+    <string name="nm_mera_task_receive_action">Confirmar la finalización y reproducir la celebración</string>
     <string name="nm_status_waiting">Esperándote</string>
     <string name="nm_status_replying">Escribiendo la respuesta</string>
     <string name="nm_status_on">En ello: %1$s</string>
