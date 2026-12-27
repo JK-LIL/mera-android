@@ -7,11 +7,13 @@ import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.provider.LLMProvider
 import com.openminis.app.ui.chat.ChatMessage
 import com.openminis.app.ui.chat.ChatViewModel
+import io.github.nanomuse.chat.CompactCheckpointStore
 import io.github.nanomuse.hub.HeadlessTurn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
@@ -35,6 +37,12 @@ class ScheduledRerunTest {
         field("currentProvider", Mockito.mock(LLMProvider::class.java))
         field("sessionLoaded", MutableStateFlow(true))
         field("_isCompacting", MutableStateFlow(false))
+        // The constructor does not run on this mock. Supply the state that starting a stream resets.
+        field("_compactInterruption", MutableStateFlow<ChatViewModel.CompactInterruption?>(null))
+        field("_compactProgress", MutableStateFlow<ChatViewModel.CompactProgress?>(null))
+        field("_lastTurnContextTokens", MutableStateFlow(0))
+        field("nmCheckpointWrites", Mutex())
+        field("nmCompactStore\$delegate", lazyOf(Mockito.mock(CompactCheckpointStore::class.java)))
         field("_editingMessageId", MutableStateFlow<String?>(null))
         for (name in listOf("_attachments", "_pastedTexts", "_promptQueue")) {
             field(name, MutableStateFlow(emptyList<Any>()))
