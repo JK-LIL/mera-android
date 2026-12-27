@@ -156,11 +156,38 @@ class ChatAvatarRenderingTest {
                 compose.onNodeWithTag(QUICK_PET_NATIVE, useUnmergedTree = true).assertDoesNotExist()
             }
 
+            // Interrupt the flight before the full-page action can appear. The first Back must
+            // reverse the current animation, not finish opening or reach the Activity.
+            val clock = compose.mainClock
+            clock.autoAdvance = false
+            val openingSceneWidth = try {
+                avatar.performTouchInput { click() }
+                clock.advanceTimeBy(128)
+                layer.assertIsDisplayed()
+                val width = scene.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
+                full.assertDoesNotExist()
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                clock.advanceTimeByFrame()
+                layer.assertIsDisplayed()
+                full.assertDoesNotExist()
+                width
+            } finally {
+                clock.autoAdvance = true
+            }
+            assertClosed()
+            avatar.assertIsDisplayed()
+            compose.runOnIdle {
+                assertEquals("Back during opening must stay in the modal", 0, chatBacks)
+                assertEquals("Interrupted opening must not navigate", 0, opens)
+            }
+
             openQuickPet()
             compose.runOnIdle { assertEquals("Touching the avatar must not navigate", 0, opens) }
             val bounds = layer.fetchSemanticsNode().boundsInRoot
             val petBounds = scene.fetchSemanticsNode().boundsInRoot
             val fullBounds = full.fetchSemanticsNode().boundsInRoot
+            assertTrue("The full-body scene must still be growing during the flight",
+                openingSceneWidth > 0f && openingSceneWidth < petBounds.width)
             assertTrue("The scene must expand beyond the avatar", petBounds.width > avatarWidth)
             assertTrue("The scene must not fill the modal", petBounds.height < bounds.height)
             assertTrue("The scene must be horizontally centered", abs(petBounds.center.x - bounds.center.x) < bounds.width * 0.05f)

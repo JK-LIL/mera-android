@@ -1,7 +1,9 @@
 package io.github.nanomuse.ui.chat
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickPetMotionTest {
@@ -79,6 +81,52 @@ class QuickPetMotionTest {
         )
         assertSame(avatar, interruption.interpolateTo(avatar, 1f))
         assertSame(target, interruption.interpolateTo(target, 1f))
+    }
+
+    @Test
+    fun recordedAvatarHandsOffOnlyNearTheChatAnchor() {
+        // An opening and a closing frame at the same progress use the same mix.
+        val progress = listOf(0f, 0.04f, 0.08f, 0.12f, 0.16f, 0.5f, 1f)
+        val mix = progress.map(::quickPetHandoffMix)
+        assertEquals(0f, mix.first(), 0f)
+        assertTrue("The sources should overlap only near the anchor", mix[1] in 0.01f..0.99f)
+        assertTrue(mix.zipWithNext().all { (previous, next) -> previous <= next })
+        assertEquals(listOf(1f, 1f, 1f), mix.takeLast(3))
+    }
+
+    @Test
+    fun lateFirstFrameSwitchesWhileOpeningButNotAfterDismiss() {
+        assertFalse(quickPetUsesNativeFrame(frameReady = false, failed = false, closing = false, hadNativeAtClose = false))
+        assertTrue(quickPetUsesNativeFrame(frameReady = true, failed = false, closing = false, hadNativeAtClose = false))
+        assertFalse(quickPetUsesNativeFrame(frameReady = true, failed = false, closing = true, hadNativeAtClose = false))
+    }
+
+    @Test
+    fun closingKeepsTheLiveFrameUnlessTheRendererFails() {
+        assertTrue(quickPetUsesNativeFrame(frameReady = true, failed = false, closing = true, hadNativeAtClose = true))
+        assertFalse(quickPetUsesNativeFrame(frameReady = true, failed = true, closing = true, hadNativeAtClose = true))
+        assertFalse(quickPetUsesNativeFrame(frameReady = true, failed = true, closing = false, hadNativeAtClose = false))
+    }
+
+    @Test
+    fun fullBodyStartsAtAvatarEyesAndReachesTheUnchangedStageWithoutStretching() {
+        val target = quickPetTarget(439f, 787f)
+        val avatarEyes = QuickPetBounds(10f, 16f, 17f, 2f)
+        val stageEyes = QuickPetBounds(141f, 84f, 91f, 5f)
+        val start = quickPetSceneBounds(avatar, target, 0f, avatarEyes, stageEyes)
+        val scale = start.width / target.width
+
+        assertEquals(avatarEyes.width, stageEyes.width * scale, 0.001f)
+        assertEquals(avatar.left + avatarEyes.left + avatarEyes.width / 2f,
+            start.left + (stageEyes.left + stageEyes.width / 2f) * scale, 0.001f)
+        assertEquals(avatar.top + avatarEyes.top + avatarEyes.height / 2f,
+            start.top + (stageEyes.top + stageEyes.height / 2f) * scale, 0.001f)
+        for (progress in listOf(0f, 0.16f, 0.5f, 0.97f, 1f)) {
+            val bounds = quickPetSceneBounds(avatar, target, progress, avatarEyes, stageEyes)
+            assertEquals("The scene and its cup must scale uniformly at progress=$progress",
+                target.width / target.height, bounds.width / bounds.height, 0.001f)
+        }
+        assertBounds(target, quickPetSceneBounds(avatar, target, 1f, avatarEyes, stageEyes))
     }
 
     private fun assertCentered(bounds: QuickPetBounds, width: Float, height: Float) {
