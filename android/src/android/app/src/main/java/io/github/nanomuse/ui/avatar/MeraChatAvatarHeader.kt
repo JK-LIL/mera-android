@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
@@ -40,12 +39,25 @@ import androidx.compose.ui.unit.toIntSize
 import com.openminis.app.R
 import io.github.nanomuse.care.Drink
 import io.github.nanomuse.care.artRes
+import io.github.nanomuse.ui.chat.QuickPetCupPose
 import io.github.nanomuse.ui.home.avatarDiscColor
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+internal data class MeraPortraitEyes(val leftX: Float, val rightX: Float, val y: Float) {
+    val centerX: Float get() = (leftX + rightX) / 2f
+    val width: Float get() = rightX - leftX
+    companion object { val Idle = MeraPortraitEyes(.2804f, .5217f, .475f) }
+}
+
+internal class MeraAvatarTransitionCapture(val portrait: GraphicsLayer) {
+    @Volatile var recorded = false
+    @Volatile var cupPose: QuickPetCupPose? = null
+    @Volatile var eyes: MeraPortraitEyes = MeraPortraitEyes.Idle
+}
 
 /** The shared lightweight renderer for chat and ordinary Muse page headers. */
 @Composable
@@ -60,7 +72,7 @@ internal fun MeraChatAvatarHeader(
     deferIdleMotion: Boolean,
     lifecycleResumed: Boolean,
     modifier: Modifier = Modifier,
-    transitionLayer: GraphicsLayer? = null,
+    transitionCapture: MeraAvatarTransitionCapture? = null,
     transitionOwnsAvatar: Boolean = false,
     onDiscPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
@@ -135,11 +147,20 @@ internal fun MeraChatAvatarHeader(
             if (transitionOwnsAvatar || size.width <= 0f || size.height <= 0f) return@Canvas
             val diameter = size.height
             val center = Offset(size.width / 2f, diameter / 2f)
-            fun DrawScope.drawPortrait() {
+            var recordedCup: QuickPetCupPose? = null
+            fun DrawScope.drawPortrait(captureCup: Boolean = false) {
                 if (work != null) {
                     // The 30 Hz clock invalidates only this draw, not the capsule or transcript.
                     val elapsed = tick.longValue
-                    drawIntoCanvas { work.draw(it.nativeCanvas, size.width, diameter, elapsed, workActive) }
+                    drawIntoCanvas { canvas ->
+                        if (captureCup) {
+                            work.draw(canvas.nativeCanvas, size.width, diameter, elapsed, workActive) { x, y, s, a ->
+                                recordedCup = QuickPetCupPose(x, y, s, a)
+                            }
+                        } else {
+                            work.draw(canvas.nativeCanvas, size.width, diameter, elapsed, workActive)
+                        }
+                    }
                 } else {
                     val image = if (blinkActive && blink.value) blinkFrame else frame
                     if (image != null) {
@@ -153,24 +174,39 @@ internal fun MeraChatAvatarHeader(
                     if (cup != null) {
                         val pad = (diameter * 0.01f).coerceIn(1.dp.toPx(), 3.dp.toPx())
                         val frame = meraCupFrame(size.width, diameter, pad)
-                        square.set(frame.restX, frame.restY, frame.restX + frame.cupSize, frame.restY + frame.cupSize)
-                        drawIntoCanvas { it.nativeCanvas.drawBitmap(cup, null, square, paint) }
+                        if (captureCup) {
+                            recordedCup = QuickPetCupPose(
+                                frame.restX + frame.cupSize / 2f, frame.restY + frame.cupSize / 2f, frame.cupSize,
+                            )
+                        } else {
+                            square.set(frame.restX, frame.restY, frame.restX + frame.cupSize, frame.restY + frame.cupSize)
+                            drawIntoCanvas { it.nativeCanvas.drawBitmap(cup, null, square, paint) }
+                        }
                     }
                 }
             }
             drawCircle(backdrop, radius = diameter / 2f, center = center)
-            if (transitionLayer != null) {
-                // Compose 1.9.1's DrawScope.record reuses the source scope as its Density,
-                // creating a self-reference when the recorded portrait converts dp to px.
-                transitionLayer.record(
+            if (transitionCapture != null) {
+                // Record the same live header pose once; the quick layer can then keep the
+                // lightweight header out of the way while it owns the transition.
+                transitionCapture.portrait.record(
                     density = Density(density, fontScale),
                     layoutDirection = layoutDirection,
                     size = size.toIntSize(),
-                ) { drawPortrait() }
-                drawLayer(transitionLayer)
-            } else {
-                drawPortrait()
+                ) { drawPortrait(captureCup = true) }
+                transitionCapture.cupPose = recordedCup
+                transitionCapture.eyes = when (work?.face) {
+                    0 -> MeraPortraitEyes(.278f, .524f, .483f)
+                    1 -> MeraPortraitEyes(.262f, .530f, .484f)
+                    2 -> MeraPortraitEyes(.281f, .521f, .475f)
+                    3 -> MeraPortraitEyes(.276f, .525f, .480f)
+                    4 -> MeraPortraitEyes(.267f, .525f, .470f)
+                    else -> MeraPortraitEyes.Idle
+                }
+                transitionCapture.recorded = true
             }
+            // Preserve paint order (especially the working paws over the cup) until ownership moves.
+            drawPortrait()
         }
         MeraCareDiscInteraction(viewport, scale, onClick, contentDescription, onDiscPositioned)
         if (active) MeraCelebration(state, discSize * scale, sipBubble)

@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.res.stringResource
@@ -194,7 +193,7 @@ fun meraCapsuleScale(working: Boolean): Float {
  * [deferAvatarIdleMotion] holds the idle face during a scroll or IME transition.
  */
 @Composable
-fun MeraCapsule(
+internal fun MeraCapsule(
     @Suppress("UNUSED_PARAMETER") mood: AgentMood,
     discSize: Dp?,
     name: String,
@@ -210,7 +209,7 @@ fun MeraCapsule(
     avatarVisible: Boolean = true,
     deferAvatarIdleMotion: Boolean = false,
     // Only chat opts into the shared avatar transition; ordinary headers keep their tap guard.
-    avatarTransitionLayer: GraphicsLayer? = null,
+    avatarTransitionCapture: MeraAvatarTransitionCapture? = null,
     avatarTransitionActive: Boolean = false,
     onAvatarPositioned: ((LayoutCoordinates) -> Unit)? = null,
     avatarClickDescription: String? = null,
@@ -278,7 +277,7 @@ fun MeraCapsule(
                         deferIdleMotion = deferAvatarIdleMotion,
                         lifecycleResumed = lifecycleResumed,
                         modifier = Modifier.matchParentSize(),
-                        transitionLayer = avatarTransitionLayer,
+                        transitionCapture = avatarTransitionCapture,
                         transitionOwnsAvatar = avatarTransitionActive,
                         onDiscPositioned = onAvatarPositioned,
                     )

@@ -126,7 +126,14 @@ internal class MeraCareWorkPainter(private val art: MeraCareWorkArt, private val
     var face = 0
     var sip = -1L
 
-    fun draw(canvas: Canvas, width: Float, height: Float, elapsed: Long, active: Boolean) {
+    fun draw(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        elapsed: Long,
+        active: Boolean,
+        captureCup: ((x: Float, y: Float, size: Float, angle: Float) -> Unit)? = null,
+    ) {
         if (height <= 0f || width <= 0f) return
         val time = if (active && cup != null) sip else -1L
         // No cup also means no cup-specific resting offset for the laptop.
@@ -148,13 +155,17 @@ internal class MeraCareWorkPainter(private val art: MeraCareWorkArt, private val
         canvas.restore()
         if (cup != null) {
             val size = MERA_CUP_SIZE_RATIO * meraCupScale(width, height)
-            canvas.save()
-            canvas.translate(pose[3], pose[4])
-            canvas.rotate(pose[5])
-            canvas.scale(size, size)
-            canvas.translate(-0.5f, -0.5f)
-            canvas.drawBitmap(cup, null, square, paint)
-            canvas.restore()
+            if (captureCup != null) {
+                captureCup((width - height) / 2f + pose[3] * height, pose[4] * height, size * height, pose[5])
+            } else {
+                canvas.save()
+                canvas.translate(pose[3], pose[4])
+                canvas.rotate(pose[5])
+                canvas.scale(size, size)
+                canvas.translate(-0.5f, -0.5f)
+                canvas.drawBitmap(cup, null, square, paint)
+                canvas.restore()
+            }
         }
         val blend = when {
             time < 0 -> 0f

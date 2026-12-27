@@ -2556,7 +2556,7 @@ fun ChatScreen(
                                     { io.github.nanomuse.ui.header.openAgentProfile(context) }
                                 } else nmQuickPet?.onAvatarClick,
                                 onNameClick = nmOpenPet ?: { io.github.nanomuse.ui.header.openAgentProfile(context) },
-                                avatarTransitionLayer = nmQuickPet?.capturePortrait,
+                                avatarTransitionCapture = nmQuickPet?.transitionCapture,
                                 avatarTransitionActive = nmQuickPet?.avatarTaken == true,
                                 onAvatarPositioned = nmQuickPet?.onAvatarPositioned,
                                 avatarClickDescription = if (nmQuickPet != null) stringResource(R.string.nm_quick_pet_open) else null,

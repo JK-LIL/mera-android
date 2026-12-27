@@ -54,7 +54,7 @@ internal class MeraNativePetView(
      * surface still has to present its own first frame before this becomes true again.
      */
     internal val touchReady: Boolean
-        get() = ready && interactionEnabled && textureVisible && hostResumed && !disposed && !failed
+        get() = ready && interactionEnabled && textureAlpha > 0 && hostResumed && !disposed && !failed
 
     var onReady: (() -> Unit)? = null
     var onFailed: ((String) -> Unit)? = null
@@ -68,8 +68,8 @@ internal class MeraNativePetView(
     private var textureUpdated = false
     private var previousTextureTimestamp = 0L
     private var interactionEnabled = true
-    private var textureVisible = true
-    private val hiddenTexturePaint by lazy { Paint().apply { alpha = 0 } }
+    private var textureAlpha = 255
+    private val transitionPaint by lazy { Paint() }
     private var headTouchDetector: MeraPetHeadTouchDetector? = null
 
     private var ownedSurface: SurfaceTexture? = null
@@ -113,12 +113,12 @@ internal class MeraNativePetView(
     }
 
     /** Keep acquiring buffers while only the transition image is visible. */
-    fun setTransitionVisibility(visible: Boolean) {
-        if (disposed || textureVisible == visible) return
-        textureVisible = visible
-        // View.alpha=0 can skip View.draw, where TextureView applies buffer updates.
-        // The layer paint controls compositing without hiding the view from the draw pass.
-        setLayerPaint(if (visible) null else hiddenTexturePaint)
+    fun setQuickPetTextureOpacity(fraction: Float) {
+        val alpha = (fraction.coerceIn(0f, 1f) * 255f + .5f).toInt()
+        if (disposed || textureAlpha == alpha) return
+        textureAlpha = alpha
+        // View.alpha=0 skips the draw pass that samples SurfaceTexture buffers.
+        setLayerPaint(if (alpha == 255) null else transitionPaint.apply { this.alpha = alpha })
     }
 
     fun setInteractionEnabled(enabled: Boolean) {
