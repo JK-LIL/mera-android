@@ -26,6 +26,9 @@ internal class MeraIdlePauseDebounce(private val delayMs: Long = MERAG_IDLE_PAUS
     private var generation: Long = 0L
     private var pending: Boolean = false
 
+    /** True when a previously scheduled callback still owns the current token. */
+    val hasPending: Boolean get() = pending
+
     fun request(
         appliedPause: Boolean?,
         wantPause: Boolean,
