@@ -1,0 +1,181 @@
+name: Mera quick avatar emulator regression
+
+# Temporary diagnostic branch. No release signing or published artifacts.
+on:
+  push:
+    branches: [perf/mera-quick-stack-emulator-20261227]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mera-quick-stack-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+  MOBILE_VERSION: v0.0.0-20260813181013-1960c775504c
+  TEST_CLASS: io.github.nanomuse.ui.avatar.QuickPetPortraitRecordingTest
+  TEST_METHOD: idleAvatarRecordsDecodedCupOnTap
+  CANDIDATE_SHA: 29eb5e98f6bd01c573be9fde6c17491214abccad
+
+jobs:
+  portrait-recording:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Verify the candidate is the only parent and only the workflow was added
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          head=$(git rev-parse HEAD)
+          test "$(git rev-list --parents -n 1 HEAD)" = "$head $CANDIDATE_SHA"
+          test "$(git diff --name-status "$CANDIDATE_SHA" HEAD)" = $'A\t.github/workflows/mera-quick-stack-emulator.yml'
+          fixture=android/src/android/app/src/androidTest/java/io/github/nanomuse/ui/avatar/QuickPetPortraitRecordingTest.kt
+          grep -F "fun $TEST_METHOD(" "$fixture"
+          printf 'Candidate source: %s\n' "$CANDIDATE_SHA"
+          sha256sum "$fixture"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018 emulator system-images;android-35;default;x86_64
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Build the x86_64 rclone AAR
+        working-directory: android/deps/rclone-mobile
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          go install "golang.org/x/mobile/cmd/gomobile@$MOBILE_VERSION"
+          go install "golang.org/x/mobile/cmd/gobind@$MOBILE_VERSION"
+          gomobile init
+          mkdir -p ../../src/android/app/libs
+          gomobile bind -v -target=android/amd64 -androidapi 24 \
+            -javapkg=com.openminis.rclone \
+            -ldflags="-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+            -o ../../src/android/app/libs/rclone.aar ./gomobile
+
+      - name: Build the debug app and instrumentation package
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pnm.abi=x86_64 \
+            --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8"
+
+      - name: Run the IDLE avatar and cup recording test on an offline emulator
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mera-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 45 avdmanager create avd --force --name mera-quick-stack \
+            --package 'system-images;android-35;default;x86_64' \
+            --path "$ANDROID_AVD_HOME/mera-quick-stack.avd"
+          test -s "$ANDROID_AVD_HOME/mera-quick-stack.ini"
+          test -s "$ANDROID_AVD_HOME/mera-quick-stack.avd/config.ini"
+          adb start-server
+          serial=emulator-5554
+          log="$RUNNER_TEMP/mera-quick-stack-emulator.log"
+          "$ANDROID_HOME/emulator/emulator" -avd mera-quick-stack -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+            -gpu swiftshader_indirect -memory 2048 -cores 2 > "$log" 2>&1 &
+          emulator_pid=$!
+          deadline=$((SECONDS + 300))
+          until [[ "$(timeout 5 adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            kill -0 "$emulator_pid" || { echo '::error::Emulator exited before boot'; exit 1; }
+            (( SECONDS < deadline )) || { echo '::error::Emulator boot timed out'; exit 124; }
+            sleep 2
+          done
+          adb -s "$serial" shell input keyevent 82
+          adb -s "$serial" shell cmd connectivity airplane-mode enable
+          adb -s "$serial" shell svc wifi disable
+          adb -s "$serial" shell svc data disable
+          test "$(adb -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          test "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb -s "$serial" shell getprop ro.build.fingerprint
+          adb -s "$serial" shell wm size
+          adb -s "$serial" shell wm density
+          grep -i 'Graphics API Version.*swiftshader' "$log"
+
+          apks=android/src/android/app/build/outputs/apk
+          timeout 75 adb -s "$serial" install "$apks/debug/app-debug.apk"
+          timeout 75 adb -s "$serial" install -t "$apks/androidTest/debug/app-debug-androidTest.apk"
+          result="$RUNNER_TEMP/mera-quick-stack-instrumentation.txt"
+          timeout 180 adb -s "$serial" shell am instrument -w -r \
+            -e class "$TEST_CLASS#$TEST_METHOD" \
+            io.github.jklil.mpet.test/io.github.nanomuse.testing.AccessibilityPreservingRunner \
+            | tee "$result"
+          # am instrument's shell status alone cannot distinguish test failures, skips or no tests.
+          python3 - "$result" "$TEST_CLASS" "$TEST_METHOD" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          result, class_name, method = sys.argv[1:]
+          text = Path(result).read_text()
+          events = []
+          status = {}
+          for line in text.splitlines():
+              if line.startswith("INSTRUMENTATION_STATUS: "):
+                  key, sep, value = line.removeprefix("INSTRUMENTATION_STATUS: ").partition("=")
+                  if sep:
+                      status[key] = value
+              elif line.startswith("INSTRUMENTATION_STATUS_CODE: "):
+                  code = int(line.removeprefix("INSTRUMENTATION_STATUS_CODE: "))
+                  events.append((code, status.get("class"), status.get("test")))
+                  status.clear()
+          if re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)|Process crashed", text):
+              raise SystemExit("Instrumentation reported a failure")
+          if not re.search(r"^OK \(1 test\)$", text, re.MULTILINE) or not re.search(
+              r"^INSTRUMENTATION_CODE: -1$", text, re.MULTILINE
+          ):
+              raise SystemExit("Instrumentation did not report one successful test")
+          if events != [(1, class_name, method), (0, class_name, method)]:
+              raise SystemExit(f"Unexpected instrumentation events: {events}")
+          print(f"Passed: {class_name}#{method}")
+          PY
+
+      - name: Print bounded failure diagnostics
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/mera-quick-stack-emulator.log"
+          if [[ -f "$log" ]]; then tail -n 100 "$log"; fi
+          if timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            timeout 15 adb -s emulator-5554 logcat -d -v threadtime -t 3000 || true
+          fi
+
+      - name: Stop the isolated emulator
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if ! timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then exit 0; fi
+          timeout 15 adb -s emulator-5554 emu kill
+          timeout 30 adb -s emulator-5554 wait-for-disconnect
