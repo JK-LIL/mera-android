@@ -207,6 +207,7 @@ data class QueuedPrompt(
     val attachments: List<InputAttachment> = emptyList(),
     val feedScope: String? = null, // nanoMuse: opt-in receipt for locally authored queued text.
     val localApproval: Boolean = false, // nanoMuse: only the native composer can mark a local instruction.
+    val compactIntent: io.github.nanomuse.chat.ContextCompactIntent = io.github.nanomuse.chat.ContextCompactIntent.DEFAULT, // nanoMuse: per-send decision.
 )
 
 /**
