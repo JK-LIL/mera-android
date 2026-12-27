@@ -146,6 +146,11 @@ is described in [MERALAB.md](../MERALAB.md).
   the phone, that files and photos come only from what the person chooses to share,
   that important steps are confirmed first, that conversations go to the configured
   model, and that nanoMuse Cloud sync can be switched off in Data controls.
+- **Chat identity.** In ordinary chat, the assistant introduces herself by the
+  current name in `SOUL.md`, or as Mera when no name is set. The model or service
+  behind the chat is not the character's name. If you explicitly ask which model
+  or service is answering, the assistant uses the information it has and says
+  when it does not know. Existing custom names and personalities are unchanged.
 - **App updates.** In-app update checks and update prompts are off for Mera. Settings and Settings → About show the installed Mera version and build details without checking `nanomuse.cn` or upstream nanoMuse releases, and never offer to download the stock nanoMuse APK (whose plain version tag sorts above `1.0.12-mera.N`). Install updates manually from this fork's GitHub Releases. Tapping the version block on About still copies its build details.
 - **First conversation.** The scripted opening still asks how to address the
   person. Once they confirm a name or nickname, or explicitly decline one, the

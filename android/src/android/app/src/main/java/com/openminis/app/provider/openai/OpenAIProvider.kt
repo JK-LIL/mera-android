@@ -745,12 +745,13 @@ class OpenAIProvider private constructor(
                     }
                     found
                 } ?: false)
+            val hasMeraPersona = io.github.nanomuse.provider.OpenAIPersonaDiagnostic.hasMeraPersona(body) // nanoMuse: wire presence, never prompt text.
             com.openminis.app.logging.AppLogger.info(
                 "OpenAIProvider",
                 "[T321] → REQ url=${request.url} model=${model.id} stream=${body.optBoolean("stream", false)} " +
                     "headerKeys=${request.headers.names()} authPresent=$authPresent " +
                     "messages=$msgsLen tools=$toolsLen temp=$temp maxTokens=$maxTok hasSystem=$hasSystem " +
-                    "useResponsesAPI=${!usesChatCompletionsAPI} bodyLen=${bodyStr.length}"
+                    "hasMeraPersona=$hasMeraPersona useResponsesAPI=${!usesChatCompletionsAPI} bodyLen=${bodyStr.length}" // nanoMuse
             )
         }
 

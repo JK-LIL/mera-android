@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Updated ordinary chat to introduce the assistant by the current `SOUL.md` name, or Mera by default, instead of the model or service name. Kept custom names and personalities, and distinguished explicit questions about the model or service from questions about the character.
+
+  普通聊天的自我介绍改用 `SOUL.md` 中当前的角色名，未设置时用 Mera，不再把模型或服务名当作角色名。保留自定义名字和人格，并区分询问角色与明确询问模型或服务的问题。
+
 - Replaced the WebView avatar in the chat and other tab headers with local artwork and native drawing. Kept the round layout, name, status and tap behavior, as well as typing and sipping. Left the character profile, Studio and full-screen pet unchanged.
 
   将聊天和其他普通标签页的顶栏头像改为本地图像和原生绘制，不再加载 WebView。保留圆形布局、名字、状态和点按交互，工作时仍会打字和喝饮品。角色档案、Studio 和全屏互动页不变。

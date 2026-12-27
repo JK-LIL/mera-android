@@ -29,6 +29,25 @@ class MeraPersonaTest {
         assertTrue(prompt.contains("豆丁"))
         assertTrue(prompt.contains("Use short sentences and never open with a greeting."))
         assertTrue(prompt.indexOf("豆丁") < prompt.indexOf("Character (Mera's baseline):"))
+        assertFalse(prompt.contains("You are Mera"))
+    }
+
+    @Test fun `a self introduction uses the identity section supplied by SOUL`() {
+        for (name in listOf("Mera", "Douding")) {
+            val identity = "You are $name, a capable AI assistant running on an Android device.\n\n"
+            val prompt = MeraPersona.withIdentity(identity)
+            assertTrue(prompt.startsWith(identity))
+            assertTrue(prompt.contains("When asked who you are or what your name is"))
+            assertTrue(prompt.contains("introduce yourself naturally as the in-app companion"))
+            assertTrue(prompt.contains("using the current name from your SOUL.md identity above"))
+        }
+    }
+
+    @Test fun `model provenance stays factual and separate from companion identity`() {
+        assertTrue(character.contains("Do not substitute the name of a model, provider, or tool for your companion name"))
+        assertTrue(character.contains("If asked what powers you, describe the underlying model or provider separately"))
+        assertTrue(character.contains("using only what you know. Say when you do not know."))
+        assertFalse(character.contains("Codex", ignoreCase = true))
     }
 
     @Test fun `the character covers Mera's form and changing moods`() {
