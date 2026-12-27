@@ -6,10 +6,10 @@ import android.os.HandlerThread
 import android.util.Log
 import android.view.Choreographer
 import android.view.FrameMetrics
+import android.view.ViewGroup
 import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -68,36 +68,40 @@ class ChatComposeFrameLoadTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val sessionId = "compose-frame-${UUID.randomUUID()}"
-    private val showChat = mutableStateOf(true)
     private val chatMounted = CountDownLatch(1)
     private val chatDisposed = CountDownLatch(1)
     private var changedAvatarPreference = false
     private var originalAvatarPreference: String? = null
-    private var contentInstalled = false
+    private var fixtureContent: ViewGroup? = null
     private var frames: WindowFrames? = null
 
     @After fun closeFixture() {
-        stage("teardown")
+        stage("teardown_recorder")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
             frames?.close()
         } finally {
             try {
-                if (contentInstalled) {
-                    // Wait only for this composition's disposal, not for global Espresso idle.
-                    instrumentation.runOnMainSync { showChat.value = false }
-                    if (chatMounted.count == 0L) {
-                        check(chatDisposed.await(10, TimeUnit.SECONDS)) { "Chat fixture disposal timed out" }
+                stage("teardown_composition")
+                fixtureContent?.let { root ->
+                    // Tear down this Activity's content without waiting for a new composition frame.
+                    instrumentation.runOnMainSync {
+                        root.removeAllViews()
                     }
+                }
+                check(chatMounted.count != 0L || chatDisposed.count == 0L) {
+                    "Mounted chat fixture was not disposed"
                 }
             } finally {
                 try {
+                    stage("teardown_store")
                     instrumentation.runOnMainSync { ChatViewModelStore.release(sessionId) }
                 } finally {
                     try {
                         db.close()
                     } finally {
                         if (changedAvatarPreference) {
+                            stage("teardown_preference")
                             val prefs = getAppearancePrefs(context).edit()
                             val original = originalAvatarPreference
                             if (original == null) prefs.remove(AvatarSize.KEY) else prefs.putString(AvatarSize.KEY, original)
@@ -129,9 +133,19 @@ class ChatComposeFrameLoadTest {
         val repo = ChatRepository(db.chatDao())
         val providers = ProviderRepository(context)
         stage("install_chat_content")
-        contentInstalled = true
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val activity = compose.activity
+        var root: ViewGroup? = null
+        var childCount: Int? = null
+        instrumentation.runOnMainSync {
+            root = activity.findViewById<ViewGroup>(android.R.id.content)
+            childCount = root?.childCount
+        }
+        val emptyRoot = checkNotNull(root) { "Fixture Activity has no content root" }
+        check(childCount == 0) { "Fixture Activity content was not empty" }
+        fixtureContent = emptyRoot
         compose.setContent {
-            if (showChat.value) MinisTheme {
+            MinisTheme {
                 DisposableEffect(Unit) {
                     chatMounted.countDown()
                     onDispose { chatDisposed.countDown() }
@@ -150,7 +164,6 @@ class ChatComposeFrameLoadTest {
         list.performScrollToKey("user:user-${TURNS - 1}")
         compose.onNodeWithText(userText(TURNS - 1)).assertIsDisplayed()
         stage("install_frame_listener")
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val recorder = WindowFrames(compose.activity.window)
         frames = recorder
         instrumentation.runOnMainSync { recorder.install() }
