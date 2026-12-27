@@ -25,6 +25,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -161,15 +162,45 @@ class ChatAvatarRenderingTest {
             val clock = compose.mainClock
             clock.autoAdvance = false
             val openingSceneWidth = try {
+                fun tick() {
+                    clock.advanceTimeByFrame()
+                    // Android's separate dialog window needs a real measure/layout between test frames.
+                    compose.waitForIdle()
+                }
+                fun sceneWidth() = scene.fetchSemanticsNode().boundsInRoot.width
+                fun geometry(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNodes().map { "size=${it.size}, bounds=${it.boundsInRoot}" }
+
                 avatar.performTouchInput { click() }
-                clock.advanceTimeBy(128)
+                var frames = 0
+                while (!scene.isDisplayed() && frames < 48) {
+                    tick()
+                    frames++
+                }
+                assertTrue("No visible opening scene after $frames frames: " +
+                    "layer=${geometry(QUICK_PET_LAYER)}, scene=${geometry(QUICK_PET_SCENE)}", scene.isDisplayed())
                 layer.assertIsDisplayed()
+                val initialWidth = sceneWidth()
+                repeat(7) { tick() }
+                full.assertDoesNotExist()
                 val width = scene.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
-                full.assertDoesNotExist()
+                assertTrue("Opening must grow before Back: $initialWidth -> $width", width > initialWidth)
+
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-                clock.advanceTimeByFrame()
+                var shrinkingWidth: Float? = null
+                repeat(8) {
+                    if (shrinkingWidth == null) {
+                        tick()
+                        full.assertDoesNotExist()
+                        if (scene.isDisplayed()) {
+                            shrinkingWidth = sceneWidth().takeIf { it < width }
+                        }
+                    }
+                }
+                assertNotNull("Back must visibly shrink the scene before teardown: " +
+                    "openingWidth=$width, layer=${geometry(QUICK_PET_LAYER)}, scene=${geometry(QUICK_PET_SCENE)}",
+                    shrinkingWidth)
                 layer.assertIsDisplayed()
-                full.assertDoesNotExist()
                 width
             } finally {
                 clock.autoAdvance = true

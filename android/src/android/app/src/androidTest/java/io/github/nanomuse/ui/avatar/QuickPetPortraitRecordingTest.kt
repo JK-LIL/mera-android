@@ -17,11 +17,10 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -93,8 +92,10 @@ class QuickPetPortraitRecordingTest {
             assertFalse("The portrait starts unrecorded", capture.recorded)
             assertNull(capture.cupPose)
         }
-        // Record while the header still draws. The decoded cup must not recurse on 1.dp.toPx().
-        compose.onNodeWithContentDescription(AVATAR).performTouchInput { click() }
+        // Trigger the same recording callback without the pointer ripple over the artwork.
+        // The chat integration test exercises real pointer input.
+        compose.onNodeWithContentDescription(AVATAR).performClick()
+        compose.waitUntil(5_000) { capture.recorded }
         val headerDuringCapture = frame()
         compose.runOnIdle {
             assertTrue("The avatar tap must request recording", recording.value)
