@@ -1,0 +1,245 @@
+name: Mera compaction diagnostics
+
+# Temporary diagnostic branch. No release signing or published artifacts.
+on:
+  push:
+    branches: [perf/mera-compact-emulator-20261227]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mera-compact-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+  MOBILE_VERSION: v0.0.0-20260813181013-1960c775504c
+  CANDIDATE_SHA: 7e0735def540d8108aab8dc17f8636de80a5a184
+  PANEL_CLASS: io.github.nanomuse.ui.chat.ChatCompactionPanelTest
+  PANEL_METHODS: |
+    streamingMetricsAreOptInAndExpansionDoesNotFollowTheConversation
+    stopAndResumeAreIndependentAndResumeRequiresAValidCheckpoint
+    optionalDirectSendDisappearsAtHardLimitWithoutChangingOtherChoices
+    backDismissalInvokesOnlyDraftCancellation
+
+jobs:
+  emulator-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Verify the candidate is the only parent and only the workflow was added
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          head=$(git rev-parse HEAD)
+          test "$(git rev-list --parents -n 1 HEAD)" = "$head $CANDIDATE_SHA"
+          test "$(git diff --name-status "$CANDIDATE_SHA" HEAD)" = $'A\t.github/workflows/mera-compact-emulator.yml'
+          printf 'Candidate source: %s\n' "$CANDIDATE_SHA"
+          fixture="android/src/android/app/src/androidTest/java/${PANEL_CLASS//./\/}.kt"
+          while IFS= read -r method; do
+            grep -F "fun $method(" "$fixture"
+          done <<< "${PANEL_METHODS%$'\n'}"
+          sha256sum "$fixture"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018 emulator system-images;android-35;default;x86_64
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Build the x86_64 rclone AAR
+        working-directory: android/deps/rclone-mobile
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          go install "golang.org/x/mobile/cmd/gomobile@$MOBILE_VERSION"
+          go install "golang.org/x/mobile/cmd/gobind@$MOBILE_VERSION"
+          gomobile init
+          mkdir -p ../../src/android/app/libs
+          gomobile bind -v -target=android/amd64 -androidapi 24 \
+            -javapkg=com.openminis.rclone \
+            -ldflags="-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+            -o ../../src/android/app/libs/rclone.aar ./gomobile
+
+      - name: Build the debug app and instrumentation package
+        id: build-packages
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pnm.abi=x86_64 \
+            --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8"
+
+      - name: Run and verify the Compact Gradle unit tests
+        timeout-minutes: 15
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          gradle_result=0
+          ./gradlew :app:testDebugUnitTest --tests 'com.openminis.app.data.Compact*' \
+            -Pnm.abi=x86_64 --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8" || gradle_result=$?
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          directory = Path("app/build/test-results/testDebugUnitTest")
+          package = "com.openminis.app.data."
+          expected = {"CompactBudgetTest", "CompactDividerPlacementTest", "CompactSplitPredicateTest", "CompactToolPairingTest"}
+          reports = sorted(directory.glob(f"TEST-{package}Compact*.xml"))
+          if not reports:
+              raise SystemExit(f"No matching Gradle test XML reports in {directory}")
+          seen = set()
+          totals = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+          rows = []
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              name = suite.attrib["name"].removeprefix(package)
+              seen.add(name)
+              counts = {key: int(suite.get(key, "0")) for key in totals}
+              for key, count in counts.items():
+                  totals[key] += count
+              print(f"Gradle {name}: {counts}")
+              rows.append(f"| `{name}` | " + " | ".join(str(value) for value in counts.values()) + " |\n")
+              if counts["tests"] <= 0:
+                  raise SystemExit(f"No tests reported by {name}")
+          print(f"Gradle Compact total: {totals}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("| Gradle suite | Tests | Failures | Errors | Skipped |\n| --- | ---: | ---: | ---: | ---: |\n")
+              summary.writelines(rows)
+          if expected - seen:
+              raise SystemExit(f"Missing Gradle suites: {sorted(expected - seen)}")
+          if any(totals[key] for key in ("failures", "errors", "skipped")):
+              raise SystemExit("Gradle did not report all tests passing")
+          PY
+          exit "$gradle_result"
+
+      - name: Run the full compaction panel class on an offline emulator
+        if: ${{ !cancelled() && steps.build-packages.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mera-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 45 avdmanager create avd --force --name mera-compact \
+            --package 'system-images;android-35;default;x86_64' \
+            --path "$ANDROID_AVD_HOME/mera-compact.avd"
+          test -s "$ANDROID_AVD_HOME/mera-compact.ini"
+          test -s "$ANDROID_AVD_HOME/mera-compact.avd/config.ini"
+          adb start-server
+          serial=emulator-5554
+          log="$RUNNER_TEMP/mera-compact-emulator.log"
+          "$ANDROID_HOME/emulator/emulator" -avd mera-compact -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+            -gpu swiftshader_indirect -memory 2048 -cores 2 > "$log" 2>&1 &
+          emulator_pid=$!
+          deadline=$((SECONDS + 300))
+          until [[ "$(timeout 5 adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            kill -0 "$emulator_pid" || { echo '::error::Emulator exited before boot'; exit 1; }
+            (( SECONDS < deadline )) || { echo '::error::Emulator boot timed out'; exit 124; }
+            sleep 2
+          done
+          adb -s "$serial" shell input keyevent 82
+          adb -s "$serial" shell cmd connectivity airplane-mode enable
+          adb -s "$serial" shell svc wifi disable
+          adb -s "$serial" shell svc data disable
+          test "$(adb -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          test "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb -s "$serial" shell getprop ro.build.fingerprint
+          adb -s "$serial" shell wm size
+          adb -s "$serial" shell wm density
+          grep -i 'Graphics API Version.*swiftshader' "$log"
+
+          apks=android/src/android/app/build/outputs/apk
+          timeout 75 adb -s "$serial" install "$apks/debug/app-debug.apk"
+          timeout 75 adb -s "$serial" install -t "$apks/androidTest/debug/app-debug-androidTest.apk"
+          result="$RUNNER_TEMP/mera-compaction-panel-instrumentation.txt"
+          timeout -k 10 300 adb -s "$serial" shell -n am instrument -w -r \
+            -e class "$PANEL_CLASS" \
+            io.github.jklil.mpet.test/io.github.nanomuse.testing.AccessibilityPreservingRunner \
+            </dev/null | tee "$result"
+          # am instrument may return zero on assertion failures, skips or no tests.
+          python3 - "$result" <<'PY'
+          import os
+          import re
+          import sys
+          from collections import Counter
+          from pathlib import Path
+
+          text = Path(sys.argv[1]).read_text()
+          class_name = os.environ["PANEL_CLASS"]
+          methods = os.environ["PANEL_METHODS"].split()
+          events = []
+          status = {}
+          for line in text.splitlines():
+              if line.startswith("INSTRUMENTATION_STATUS: "):
+                  key, sep, value = line.removeprefix("INSTRUMENTATION_STATUS: ").partition("=")
+                  if sep:
+                      status[key] = value
+              elif line.startswith("INSTRUMENTATION_STATUS_CODE: "):
+                  code = int(line.removeprefix("INSTRUMENTATION_STATUS_CODE: "))
+                  events.append((code, status.get("class"), status.get("test")))
+                  status.clear()
+          if re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)|Process crashed", text):
+              raise SystemExit("Instrumentation reported a failure")
+          success = re.search(r"^OK \((\d+) tests?\)$", text, re.MULTILINE)
+          if not success or int(success[1]) != len(methods) or not re.search(
+              r"^INSTRUMENTATION_CODE: -1$", text, re.MULTILINE
+          ):
+              raise SystemExit(f"Expected {len(methods)} successful tests, got {success[0] if success else 'no OK marker'}")
+          expected = Counter((code, class_name, method) for code in (1, 0) for method in methods)
+          if Counter(events) != expected:
+              raise SystemExit(f"Unexpected instrumentation events: {events}")
+          print(f"Instrumentation verified: {success[0]} for {class_name}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"\n`{class_name}`: {success[0]}\n\n")
+              for method in methods:
+                  print(f"Passed: {class_name}#{method}")
+                  summary.write(f"- Passed `{method}`\n")
+          PY
+
+      - name: Print bounded failure diagnostics
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/mera-compact-emulator.log"
+          if [[ -f "$log" ]]; then tail -n 100 "$log"; fi
+          if timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            timeout 15 adb -s emulator-5554 logcat -d -v threadtime -t 3000 || true
+          fi
+
+      - name: Stop the isolated emulator
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if ! timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then exit 0; fi
+          timeout 15 adb -s emulator-5554 emu kill
+          timeout 30 adb -s emulator-5554 wait-for-disconnect
