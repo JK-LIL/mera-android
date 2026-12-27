@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -295,10 +296,13 @@ fun NanoMuseHome(
                 stream.values.any { d -> !d.isAwaitingModelResponse && d.toolBlocks.lastOrNull()?.let { it.kind == "text" && it.content.isNotEmpty() } == true }
             }.distinctUntilChanged()
         } ?: kotlinx.coroutines.flow.flowOf(false)
-    }.collectAsState(initial = false)
-    val homeMessages by (mainVm?.uiMessages ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<com.openminis.app.ui.chat.ChatMessage>()) }).collectAsState()
-    val requestBrief = remember(homeMessages) { io.github.nanomuse.ui.header.requestBrief(homeMessages.lastOrNull { it.role == "user" }?.content) }
-    val statusLine = rememberNanoMuseStatusLine(streaming, mood, replying = replying, request = requestBrief)
+    }.collectWhileVisible(tab != HomeTab.CHAT, initial = false)
+    // Only the small header projection enters home state, not the entire streaming message list.
+    val requestBrief by remember(mainVm) {
+        mainVm?.uiMessages?.map { messages ->
+            io.github.nanomuse.ui.header.requestBrief(messages.lastOrNull { it.role == "user" }?.content)
+        }?.distinctUntilChanged() ?: kotlinx.coroutines.flow.flowOf<String?>(null)
+    }.collectWhileVisible(tab != HomeTab.CHAT, initial = null)
     val soul by SoulStore.cachedMetadata.collectAsState()
     val agentName = soul.name.trim().ifEmpty { stringResource(R.string.app_name) }
 
@@ -365,6 +369,19 @@ fun NanoMuseHome(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // Closed is anchored at -sheetWidth; include sub-threshold drags without collecting
+    // per-pixel offset in the home composition. Measured width also follows window resizing.
+    var drawerWidth by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val drawerActive by remember(drawerState) {
+        androidx.compose.runtime.derivedStateOf {
+            drawerState.currentValue != DrawerValue.Closed ||
+                drawerState.targetValue != DrawerValue.Closed || drawerState.isAnimationRunning ||
+                (drawerWidth > 0 && drawerState.currentOffset > -drawerWidth + 0.5f)
+        }
+    }
+    LaunchedEffect(tab, phase, drawerState.targetValue) {
+        io.github.nanomuse.ui.pet.MeraWindowRefreshHost.pulse(context)
+    }
     fun openDrawer() {
         focusManager.clearFocus(force = true)
         scope.launch { drawerState.open() }
@@ -399,11 +416,13 @@ fun NanoMuseHome(
         gesturesEnabled = drawerState.isOpen || tab == HomeTab.CHAT,
         drawerContent = {
             ModalDrawerSheet(
+                modifier = Modifier.onSizeChanged { drawerWidth = it.width },
                 // nanoMuse: pure canvas like Muse's drawer, not the grey sheet.
                 drawerContainerColor = com.openminis.app.ui.theme.ChatColors.background,
                 drawerShape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
             ) {
                 SideChatDrawer(
+                    active = drawerActive,
                     agentName = agentName,
                     chatRepository = chatRepository,
                     mainSessionId = mainSessionId,
@@ -566,6 +585,9 @@ fun NanoMuseHome(
                         ) { page ->
                         holder.SaveableStateProvider(page.name) {
                             val header: @Composable () -> Unit = {
+                                val statusLine = rememberNanoMuseStatusLine(
+                                    streaming, mood, replying = replying, request = requestBrief,
+                                )
                                 TabHeader(
                                     tab = page,
                                     working = streaming,

@@ -5,14 +5,14 @@ import android.view.View
 import android.view.Window
 import java.util.WeakHashMap
 
-internal data class MeraRefreshMode(val refreshRate: Float)
+internal data class MeraRefreshMode(val refreshRate: Float, val width: Int = 0, val height: Int = 0)
 
 /**
  * Highest display mode rate worth requesting while the native pet is on screen. A panel whose
  * modes all run at 60 Hz or slower needs no mode request, so returns null.
  */
 internal fun meraHighRefreshRate(modes: List<MeraRefreshMode>): Float? {
-    val highest = modes.maxOfOrNull { it.refreshRate } ?: return null
+    val highest = modes.asSequence().map { it.refreshRate }.filter { it.isFinite() }.maxOrNull() ?: return null
     return highest.takeIf { it > 60f }
 }
 
@@ -85,7 +85,7 @@ internal class MeraWindowRefreshTable<K : Any>(
     fun ownerCount(key: K): Int = entries[key]?.owners ?: 0
 }
 
-private val meraWindowRefreshes = MeraWindowRefreshTable<Window>(
+internal val meraWindowRefreshes = MeraWindowRefreshTable<Window>(
     read = { window -> window.attributes.preferredRefreshRate },
     write = { window, value ->
         val attrs = window.attributes
@@ -109,15 +109,24 @@ internal class MeraDisplayRefresh(
 ) {
     private var windowApplied = false
     private var viewVoteApplied = false
+    private var host: MeraWindowRefreshHost? = null
 
     fun acquire() {
         // LifecycleRegistry.addObserver can deliver ON_RESUME immediately; the init block also
         // calls acquire. Re-entering here must not take a second lease.
-        if (windowApplied || viewVoteApplied) return
+        if (host != null || windowApplied || viewVoteApplied) return
         val window = window ?: return
-        val display = window.windowManager.defaultDisplay
+        MeraWindowRefreshHost.find(window)?.let {
+            host = it
+            it.addMotionOwner()
+            return
+        }
+        val display = window.decorView.display ?: return
+        val mode = display.mode
         val target = meraHighRefreshRate(
-            display.supportedModes.map { MeraRefreshMode(it.refreshRate) }
+            display.supportedModes.map { MeraRefreshMode(it.refreshRate, it.physicalWidth, it.physicalHeight) },
+            mode.physicalWidth,
+            mode.physicalHeight,
         ) ?: return
 
         windowApplied = meraWindowRefreshes.acquire(window, target)
@@ -134,6 +143,10 @@ internal class MeraDisplayRefresh(
     }
 
     fun restore() {
+        host?.let {
+            host = null
+            it.removeMotionOwner()
+        }
         if (windowApplied) {
             windowApplied = false
             window?.let(meraWindowRefreshes::release)
