@@ -379,8 +379,13 @@
     <string name="nm_avatar_use_this">Usar este</string>
     <string name="nm_avatar_use_this_hint">Os humores (trabalhando, esperando, concluído, ops) são desenhados a partir dele em seguida, em segundo plano.</string>
     <string name="nm_avatar_footer">As imagens ficam no armazenamento próprio do app neste celular, que nenhum gerenciador de arquivos abre. “Salvar na galeria”, no menu, copia o rosto, seus humores e seus clipes para Pictures e Movies em nanoMuse/avatar. Cada rosto custa cinco imagens do seu provedor: a que você escolheu mais quatro humores.</string>
+    <string name="nm_own_photo_choose">Escolher foto</string>
+    <string name="nm_own_photo_picker_unavailable">Não foi possível abrir o seletor de fotos neste celular.</string>
+    <string name="nm_own_photo_remove">Remover foto</string>
+    <string name="nm_own_photo_local">Esta foto fica apenas neste celular. Ela aparece no lugar do avatar da sua conta, exceto quando um dos seus clipes está sendo reproduzido.</string>
+    <string name="nm_own_photo_failed">Não foi possível atualizar a foto. Verifique o arquivo de imagem e o espaço disponível no celular.</string>
     <string name="nm_own_clip_title">Seu próprio clipe</string>
-    <string name="nm_own_clip_body">Um vídeo curto seu toca como o rosto em repouso, e os outros humores recorrem a ele. MP4 ou MOV com vídeo H.264, de até 15 segundos e 30 MB; toca sem som, em repetição.</string>
+    <string name="nm_own_clip_body">O vídeo se repete sem som em repouso e nos estados sem vídeo próprio. No máximo 15 segundos e 30 MB. Recomendamos MP4 ou MOV com H.264.</string>
     <string name="nm_own_clip_on">Seu clipe está ativo e toca em todos os humores; onde uma imagem parada é mostrada, as desenhadas continuam em uso. “Rosto padrão” o remove.</string>
     <string name="nm_own_clip_local">O clipe fica neste telefone. Não é enviado ao nanoMuse Cloud nem sincronizado com seus outros dispositivos.</string>
     <string name="nm_own_clip_choose">Escolher um clipe</string>
@@ -397,6 +402,7 @@
     <string name="nm_own_clip_refused_long">Esse clipe dura %1$d segundos. O limite é 15 segundos, e 30 MB.</string>
     <string name="nm_own_clip_refused_large">Esse clipe tem %1$s. O limite é 30 MB, e 15 segundos.</string>
     <string name="nm_own_clip_unreadable">Não foi possível ler o clipe. Tente outro.</string>
+    <string name="nm_own_clip_save_failed">Não foi possível salvar o vídeo. Selecione o vídeo novamente para tentar de novo.</string>
     <string name="nm_a11y_own_clip_preview">Prévia do seu clipe</string>
 
     <!-- First run (Muse-style welcome; the steps are OpenMinis' provider and model screens) -->
@@ -1506,6 +1512,8 @@
     <string name="nm_hands_overlay_chat_only_sub">Sem janela flutuante durante o trabalho; aparece apenas para aprovação ou retomada</string>
     <string name="nm_tts_final_only_title">Ler apenas a resposta final</string>
     <string name="nm_tts_final_only_sub">Ignora anúncios de ferramentas e notas intermediárias ao ler respostas</string>
+    <string name="nm_tts_missing">Nenhum mecanismo de voz encontrado. Instale ou ative um nas configurações de conversão de texto em voz do dispositivo.</string>
+    <string name="nm_tts_not_ready">A voz do sistema não está pronta. Confira o mecanismo de voz preferido nas configurações do dispositivo e tente novamente.</string>
     <string name="nm_table_fullscreen_title">Tabela</string>
     <string name="nm_table_fullscreen_open">Ver tabela em tela cheia</string>
     <string name="nm_table_landscape">Mudar para paisagem</string>

@@ -379,8 +379,13 @@
     <string name="nm_avatar_use_this">Utiliser celui-ci</string>
     <string name="nm_avatar_use_this_hint">Les humeurs (au travail, en attente, terminé, oups) en seront dessinées ensuite, en arrière-plan.</string>
     <string name="nm_avatar_footer">Les images sont dans le stockage propre de l’application sur ce téléphone, qu’aucun gestionnaire de fichiers ne peut ouvrir. « Enregistrer dans la galerie », dans le menu, copie le visage, ses humeurs et ses clips vers Pictures et Movies sous nanoMuse/avatar. Chaque visage coûte cinq images chez votre fournisseur : celle que vous avez choisie plus quatre humeurs.</string>
+    <string name="nm_own_photo_choose">Choisir une photo</string>
+    <string name="nm_own_photo_picker_unavailable">Impossible d’ouvrir le sélecteur de photos sur ce téléphone.</string>
+    <string name="nm_own_photo_remove">Retirer la photo</string>
+    <string name="nm_own_photo_local">Cette photo reste sur ce téléphone. Elle remplace l’avatar de votre compte, sauf pendant la lecture de vos propres clips.</string>
+    <string name="nm_own_photo_failed">Impossible de mettre à jour la photo. Vérifiez le fichier image et l’espace disponible sur votre téléphone.</string>
     <string name="nm_own_clip_title">Votre propre clip</string>
-    <string name="nm_own_clip_body">Une courte vidéo à vous s\'affiche comme visage au repos, et les autres humeurs s\'y rabattent. MP4 ou MOV en vidéo H.264, 15 secondes et 30 Mo au plus ; elle tourne en boucle, sans le son.</string>
+    <string name="nm_own_clip_body">La vidéo passe en boucle sans son au repos et pour les humeurs sans vidéo dédiée. Maximum 15 secondes et 30 Mo. Nous recommandons le format MP4 ou MOV avec H.264.</string>
     <string name="nm_own_clip_on">Votre clip est actif et joue pour chaque humeur ; là où une image fixe est montrée, les images dessinées restent. « Visage par défaut » le retire.</string>
     <string name="nm_own_clip_local">Le clip reste sur ce téléphone. Il n\'est ni envoyé à nanoMuse Cloud ni synchronisé avec vos autres appareils.</string>
     <string name="nm_own_clip_choose">Choisir un clip</string>
@@ -397,6 +402,7 @@
     <string name="nm_own_clip_refused_long">Ce clip dure %1$d secondes. La limite est de 15 secondes, et 30 Mo.</string>
     <string name="nm_own_clip_refused_large">Ce clip pèse %1$s. La limite est de 30 Mo, et 15 secondes.</string>
     <string name="nm_own_clip_unreadable">Le clip n\'a pas pu être lu. Essayez-en un autre.</string>
+    <string name="nm_own_clip_save_failed">Impossible d’enregistrer la vidéo. Sélectionnez-la à nouveau pour réessayer.</string>
     <string name="nm_a11y_own_clip_preview">Aperçu de votre clip</string>
 
     <!-- First run (Muse-style welcome; the steps are OpenMinis' provider and model screens) -->
@@ -1506,6 +1512,8 @@
     <string name="nm_hands_overlay_chat_only_sub">Aucune fenêtre flottante pendant le travail ; s\'affiche uniquement pour une validation ou une reprise</string>
     <string name="nm_tts_final_only_title">Lire uniquement la réponse finale</string>
     <string name="nm_tts_final_only_sub">Ignore les annonces d\'outils et les notes intermédiaires lors de la lecture</string>
+    <string name="nm_tts_missing">Aucun moteur vocal détecté. Installez ou activez-en un dans les réglages de synthèse vocale de votre appareil.</string>
+    <string name="nm_tts_not_ready">La voix du système n’est pas prête. Vérifiez le moteur vocal préféré dans les réglages de l’appareil et réessayez.</string>
     <string name="nm_table_fullscreen_title">Tableau</string>
     <string name="nm_table_fullscreen_open">Afficher le tableau en plein écran</string>
     <string name="nm_table_landscape">Passer en paysage</string>

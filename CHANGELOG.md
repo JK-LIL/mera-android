@@ -8,9 +8,19 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Runtime
 
+- Added fixed request headers for remote MCP servers. Streamable HTTP and SSE now send them only to the configured origin. `config show` masks the values, and older Python clients prompt for an upgrade if they cannot enforce that limit.
+- Fixed removed or replaced MCP servers keeping old tools connected after a restart or when setup was still in progress.
+- Added Hopscotch as an optional chat provider for your own key, with `z-ai/glm-5.3` as the default.
+- Changed the MartLLM default to `deepseek/deepseek-v4.1-flash` after `openai/gpt-5.4-mini` disappeared from its model list. Existing model choices and key destinations stayed the same.
+
 ### Web
 
+- Added masked request header fields for remote MCP servers in Connections. Values stay in the vault and only header names appear after saving.
+- Added Japanese (日本語) to the web console and its built-in Ideas list. Auto now picks the first supported language in the browser's list, including English.
+
 ### Desktop
+
+- Added Japanese (日本語) to the desktop plugin under Settings → General → Language. The Ideas list and its prompts now follow that choice even when the system uses another language.
 
 ### Android
 
@@ -38,8 +48,21 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Improved entry to and return from the Android pet page and the bundled stage's cold-start and touch frame rate: a shorter shared-axis transition, a direct ready signal from the page instead of timer polling, and a lighter frame path for the offline stage.
 - Added a WebGL2 stage to the Android pet page. The page stays interactive with its SVG first frame while GPU textures build in the background, then switches to WebGL2; if WebGL2 is unavailable or its context is lost, it keeps or returns to SVG. The four expression atlases ship as prebuilt lossless WebP in a local script so WebGL2 does not regenerate those frames. The typing avatar keeps its independent SVG renderer.
 - Changed the first-conversation greeting in all 17 languages so Mera introduces herself in a longer, warmer three-part opening, with feminine wording where the language marks it; it keeps the notes on local tools, chosen files and photos, confirmations, the configured model and optional nanoMuse Cloud sync.
+- Moved side chats waiting for approval to the top of the Muse drawer. Added the current step and synced device name to active chats, keeping both private for protected chats and their goals. For #531.
+- Fixed `android-a11y-cli status` to report the accessibility service and overlay permission separately. For #1106.
+- Standardized read-only permission checks across six phone tools and distinguished missing Android permissions from tool restrictions. For #1111.
+- Added a warning in Appearance and the voice picker when Android has no visible speech engine. `android-speak` now distinguishes missing engines from ones that have not started.
+- Fixed Gemini tool calls failing with a missing `thought_signature` error on model ids without `gemini-3` in the name, such as Gemini 4 or a rerouted Gemini 2.5.
+- Returned nanoMuse Cloud's WizShot web form and its HTTPS input requirements when `nanomuse-media video` is used on that model, instead of accepting a local path and ending in a generic `video_failed`.
+- Added a Japanese Ideas list and translated the Enter key label in the hands overlay as エンター.
+- Added a photo picker and preview under Settings → Avatar. Each account keeps its own photo on this phone, and the synced avatar stays unchanged. For #1100.
+- Kept the previous avatar clip if saving its replacement failed and explained how to retry. For #1100.
 
 ### iOS
+
+- Fixed the server check accepting an unrelated web page as a relay. The sign-in sheet now includes the port and shows the HTTP status for otherwise unexplained client errors.
+- Fixed the sign-in screen keeping the previous server's settings, code and resend timer after switching servers. For #1109.
+- Added a Japanese Ideas list for people using the iPhone app in Japanese.
 
 ### Project
 
