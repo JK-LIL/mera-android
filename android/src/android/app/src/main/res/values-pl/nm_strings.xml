@@ -1607,7 +1607,7 @@
     <string name="nm_care_happy">Radosny</string>
     <string name="nm_care_tasks">Codzienne zadania</string>
     <string name="nm_care_shop">Sklep</string>
-    <string name="nm_care_bag">Rzeczy</string>
+    <string name="nm_care_bag">Plecak</string>
     <string name="nm_care_quick">Napój dnia</string>
     <string name="nm_care_drinks">Napoje</string>
     <string name="nm_care_clothes">Ubrania</string>
@@ -1618,15 +1618,22 @@
     <string name="nm_care_pet_hint">Pierwsze głaskanie w ciągu dnia daje monety.</string>
     <string name="nm_care_done">Gotowe</string>
     <string name="nm_care_pet_reward">Głaskanie gotowe, monety +%1$d</string>
-    <string name="nm_care_limit">Jeden napój dziennie. Po zakupie użyj go w Rzeczach.</string>
-    <string name="nm_care_sold_out">Dzisiejszy napój jest już kupiony.</string>
     <string name="nm_care_poor">Za mało monet.</string>
-    <string name="nm_care_buy">Kup</string>
-    <string name="nm_care_bought">Dodano do Rzeczy</string>
-    <string name="nm_care_serve">Poczęstuj ją napojem</string>
+    <string name="nm_care_buy">Kup i schowaj</string>
+    <string name="nm_care_bought">Schowano do plecaka.</string>
+    <string name="nm_care_serve">Podaj z plecaka</string>
+    <string name="nm_care_buy_serve">Kup i podaj</string>
+    <string name="nm_care_buy_replace">Kup na zmianę</string>
+    <string name="nm_care_replace">Zmień na napój z plecaka</string>
+    <string name="nm_care_no_drink">Nie ma jeszcze napoju</string>
+    <string name="nm_care_no_stock">Tego napoju nie ma już w plecaku.</string>
+    <string name="nm_care_stock_full">Brak miejsca na więcej tego napoju.</string>
+    <string name="nm_care_quote_changed">Dane napoju się zmieniły. Sprawdź je i spróbuj ponownie.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, bez wydawania monet</string>
+    <string name="nm_care_stock_note">Podanie napoju z plecaka zużywa jedną sztukę i nie kosztuje monet.</string>
+    <string name="nm_care_replace_note">Po zmianie obecny napój nie wróci do plecaka.</string>
     <string name="nm_care_served">Bardzo jej smakuje. Dzisiaj jest radosna.</string>
-    <string name="nm_care_already_served">Dzisiejszy napój jest już wybrany.</string>
-    <string name="nm_care_serve_hint">Wybieraj jeden napój dziennie, a będzie radosna przez cały dzień.</string>
     <string name="nm_care_empty_food">Jeszcze nie ma napojów. Zajrzyj do Sklepu.</string>
     <string name="nm_care_empty">Jeszcze nie ma rzeczy.</string>
     <string name="nm_care_empty_clothes">Jeszcze nie ma ubrań w sklepie.</string>
@@ -1639,4 +1646,15 @@
     <string name="nm_care_balance">Monety: %1$d</string>
     <string name="nm_care_reward">Monety +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Prośba o napój</string>
+    <string name="nm_drink_request_inventory">Z plecaka: %1$d monet w grze</string>
+    <string name="nm_drink_request_price">Cena: %1$d monet w grze</string>
+    <string name="nm_drink_request_serve">Podaj z plecaka</string>
+    <string name="nm_drink_request_pay">Zapłać i podaj</string>
+    <string name="nm_drink_request_decline">Odmów</string>
+    <string name="nm_drink_request_too_poor">Za mało monet w grze. Nie pobrano opłaty.</string>
+    <string name="nm_drink_request_changed">Oferta napoju się zmieniła. Nie pobrano opłaty.</string>
+    <string name="nm_drink_request_error">Nie udało się podać napoju. Nie pobrano opłaty.</string>
 </resources>

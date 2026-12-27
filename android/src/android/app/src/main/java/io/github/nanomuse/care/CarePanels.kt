@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -465,6 +467,7 @@ internal fun CareShopContent(
     palette: CarePalette,
     busy: CareAction?,
     onBuy: (Drink) -> Unit,
+    onBuyAndServe: (Drink) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -476,14 +479,17 @@ internal fun CareShopContent(
         )
         when (selectedTab) {
             0 -> {
-                CareInfoNote(
-                    icon = if (state.bought) CareGlyph.CHECK else CareGlyph.SPARKLE,
-                    text = stringResource(if (state.bought) R.string.nm_care_sold_out else R.string.nm_care_limit),
-                    palette = palette,
-                    background = if (state.bought) palette.goldSoft else palette.lavenderSoft,
-                    content = if (state.bought) palette.goldInk else palette.lilacInk,
-                    filled = state.bought,
-                )
+                CareCurrentDrinkNote(state.todayDrink, palette)
+                if (state.todayDrink != null) CareDrinkHint(R.string.nm_care_replace_note, palette)
+                if (Drink.entries.none { state.coins >= it.price }) {
+                    CareInfoNote(
+                        icon = CareGlyph.BANG,
+                        text = stringResource(R.string.nm_care_poor),
+                        palette = palette,
+                        background = palette.dangerSoft,
+                        content = palette.dangerInk,
+                    )
+                }
                 for (drink in Drink.entries) {
                     ShopDrinkRow(
                         drink = drink,
@@ -491,6 +497,7 @@ internal fun CareShopContent(
                         palette = palette,
                         busy = busy,
                         onBuy = onBuy,
+                        onBuyAndServe = onBuyAndServe,
                     )
                 }
             }
@@ -514,58 +521,77 @@ private fun ShopDrinkRow(
     palette: CarePalette,
     busy: CareAction?,
     onBuy: (Drink) -> Unit,
+    onBuyAndServe: (Drink) -> Unit,
 ) {
     val splash = drinkSplash(drink, palette.dark)
     val shape = RoundedCornerShape(20.dp)
-    val loading = busy == CareAction(CareActionKind.BUY, drink)
-    val enabled = !state.bought && busy == null
     val affordable = state.coins >= drink.price
-    Row(
+    val enabled = affordable && busy == null
+    val drinkName = stringResource(drink.nameRes)
+    val priceLabel = stringResource(R.string.nm_care_balance, drink.price)
+    val storeLabel = stringResource(R.string.nm_care_buy)
+    val serveLabel = stringResource(
+        if (state.todayDrink == null) R.string.nm_care_buy_serve else R.string.nm_care_buy_replace,
+    )
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(Brush.verticalGradient(listOf(splash.cardTop, splash.cardBottom)), shape)
-            .border(
-                width = 1.dp,
-                color = splash.border.copy(alpha = if (palette.dark) 0.55f else 0.42f),
-                shape = shape,
-            )
+            .border(1.dp, splash.border.copy(alpha = if (palette.dark) 0.55f else 0.42f), shape)
             .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        CareCupBadge(
-            drink = drink,
-            palette = palette,
-            size = 46.dp,
-        )
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            BasicText(
-                text = stringResource(drink.nameRes),
-                style = careTextStyle(14.5.sp, FontWeight.SemiBold, 19.sp, palette.ink),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(5.dp))
-            CarePriceBadge(
-                price = drink.price,
-                affordable = affordable,
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CareCupBadge(drink = drink, palette = palette, size = 46.dp)
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    text = drinkName,
+                    style = careTextStyle(14.5.sp, FontWeight.SemiBold, 19.sp, palette.ink),
+                )
+                BasicText(
+                    text = stringResource(R.string.nm_care_count, state.stock[drink] ?: 0),
+                    style = careTextStyle(11.5.sp, FontWeight.Medium, 15.sp, palette.inkSoft),
+                )
+            }
+            CarePriceBadge(price = drink.price, affordable = affordable, palette = palette)
+        }
+        val store: @Composable (Modifier) -> Unit = { modifier ->
+            CareActionButton(
+                text = storeLabel,
                 palette = palette,
-                muted = state.bought,
+                onClick = { onBuy(drink) },
+                enabled = enabled,
+                loading = busy == CareAction(CareActionKind.BUY, drink),
+                primary = false,
+                modifier = modifier.testTag(CareTags.buy(drink)),
+                actionDescription = stringResource(R.string.nm_care_paid_action, storeLabel, drinkName, priceLabel),
             )
         }
-        Spacer(Modifier.width(8.dp))
-        CareActionButton(
-            text = stringResource(R.string.nm_care_buy),
-            palette = palette,
-            onClick = { onBuy(drink) },
-            enabled = enabled,
-            loading = loading,
-            primary = true,
-            minWidth = 76.dp,
-            maxWidth = 96.dp,
-            modifier = Modifier.testTag(CareTags.buy(drink)),
-        )
+        val serve: @Composable (Modifier) -> Unit = { modifier ->
+            CareActionButton(
+                text = serveLabel,
+                palette = palette,
+                onClick = { onBuyAndServe(drink) },
+                enabled = enabled,
+                loading = busy == CareAction(CareActionKind.BUY_AND_SERVE, drink),
+                modifier = modifier.testTag(CareTags.buyAndServe(drink)),
+                actionDescription = stringResource(R.string.nm_care_paid_action, serveLabel, drinkName, priceLabel),
+            )
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 250.dp || LocalDensity.current.fontScale > 1.2f) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    store(Modifier.fillMaxWidth())
+                    serve(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    store(Modifier.weight(1f))
+                    serve(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
@@ -591,16 +617,7 @@ internal fun CareBagContent(
         )
         when (bagTabs[selectedTab].tag) {
             CareTags.TAB_FOOD -> {
-                if (state.todayDrink != null) {
-                    CareInfoNote(
-                        icon = CareGlyph.CHECK,
-                        text = stringResource(R.string.nm_care_already_served),
-                        palette = palette,
-                        background = palette.goldSoft,
-                        content = palette.goldInk,
-                        filled = true,
-                    )
-                }
+                CareCurrentDrinkNote(state.todayDrink, palette)
                 val anyStock = Drink.entries.any { (state.stock[it] ?: 0) > 0 }
                 if (anyStock) {
                     CareStockList(
@@ -648,122 +665,80 @@ internal fun CareBagContent(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
+private fun CareCurrentDrinkNote(drink: Drink?, palette: CarePalette) {
+    val text = if (drink == null) stringResource(R.string.nm_care_no_drink)
+    else stringResource(R.string.nm_care_today, stringResource(drink.nameRes))
+    CareInfoNote(
+        icon = if (drink == null) CareGlyph.BOWL else CareGlyph.CHECK,
+        text = text,
+        palette = palette,
+        background = if (drink == null) palette.lavenderSoft else palette.goldSoft,
+        content = if (drink == null) palette.lilacInk else palette.goldInk,
+        filled = drink != null,
+    )
+}
+
+@Composable
 internal fun CareQuickContent(
     state: CareState,
     palette: CarePalette,
     busy: CareAction?,
+    servedFeedbackId: Long?,
     onServe: (Drink) -> Unit,
     onOpenShop: () -> Unit,
 ) {
     val today = state.todayDrink
-    var previousDrink by remember { mutableStateOf<Drink?>(today) }
+    var previousDrink by remember { mutableStateOf(today) }
+    var previousFeedbackId by remember { mutableStateOf(servedFeedbackId) }
     var burstKey by remember { mutableIntStateOf(0) }
-    LaunchedEffect(today) {
-        if (previousDrink == null && today != null) burstKey += 1
+    LaunchedEffect(today, servedFeedbackId) {
+        val servedAgain = servedFeedbackId != null && servedFeedbackId != previousFeedbackId
+        if (today != null && (today != previousDrink || servedAgain)) burstKey += 1
         previousDrink = today
+        previousFeedbackId = servedFeedbackId
     }
     if (today != null) {
-        ServedHero(
-            drink = today,
-            palette = palette,
-            burstKey = burstKey,
-        )
+        ServedHero(drink = today, palette = palette, burstKey = burstKey)
+    }
+    if (Drink.entries.any { (state.stock[it] ?: 0) > 0 }) {
+        CareStockList(state, palette, busy, onServe)
     } else {
-        val anyStock = Drink.entries.any { (state.stock[it] ?: 0) > 0 }
-        if (anyStock) {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                CareInfoNote(
-                    icon = CareGlyph.SPARKLE,
-                    text = stringResource(R.string.nm_care_serve_hint),
-                    palette = palette,
-                    background = palette.lavenderSoft,
-                    content = palette.lilacInk,
-                )
-                CareStockList(
-                    state = state,
-                    palette = palette,
-                    busy = busy,
-                    onServe = onServe,
-                )
-            }
-        } else {
-            CareEmptyState(
-                glyph = CareGlyph.BOWL,
-                message = stringResource(R.string.nm_care_empty_food),
-                palette = palette,
-                action = stringResource(R.string.nm_care_go_shop) to onOpenShop,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        CareEmptyState(
+            glyph = CareGlyph.BOWL,
+            message = stringResource(R.string.nm_care_empty_food),
+            palette = palette,
+            action = stringResource(R.string.nm_care_go_shop) to onOpenShop,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 @Composable
-private fun ServedHero(
-    drink: Drink,
-    palette: CarePalette,
-    burstKey: Int,
-) {
+private fun ServedHero(drink: Drink, palette: CarePalette, burstKey: Int) {
     val shape = RoundedCornerShape(24.dp)
     val splash = drinkSplash(drink, palette.dark)
-    val name = stringResource(drink.nameRes)
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(Brush.verticalGradient(listOf(splash.cardTop, splash.cardBottom)), shape)
             .border(1.dp, splash.border.copy(alpha = if (palette.dark) 0.55f else 0.48f), shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-            CareCupBadge(
-                drink = drink,
-                palette = palette,
-                size = 116.dp,
-                check = true,
-            )
-            CareSparkleBurst(
-                play = burstKey,
-                palette = palette,
-                modifier = Modifier.matchParentSize(),
-            )
+        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+            CareCupBadge(drink = drink, palette = palette, size = 54.dp, check = true)
+            CareSparkleBurst(play = burstKey, palette = palette, modifier = Modifier.matchParentSize())
         }
-        BasicText(
-            text = stringResource(R.string.nm_care_today, name),
-            modifier = Modifier.fillMaxWidth(),
-            style = careTextStyle(16.sp, FontWeight.SemiBold, 21.sp, palette.ink, TextAlign.Center),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(5.dp))
-        BasicText(
-            text = stringResource(R.string.nm_care_served),
-            modifier = Modifier.fillMaxWidth(),
-            style = careTextStyle(12.5.sp, FontWeight.Normal, 18.sp, palette.inkSoft, TextAlign.Center),
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(palette.goldSoft)
-                .border(1.dp, palette.gold.copy(alpha = 0.32f), CircleShape)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            CareGlyphIcon(
-                glyph = CareGlyph.SPARKLE,
-                tint = palette.goldInk,
-                filled = true,
-                modifier = Modifier.size(11.dp),
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            BasicText(
+                text = stringResource(R.string.nm_care_today, stringResource(drink.nameRes)),
+                style = careTextStyle(15.sp, FontWeight.SemiBold, 19.sp, palette.ink),
             )
             BasicText(
                 text = stringResource(R.string.nm_care_sip),
                 style = careTextStyle(11.5.sp, FontWeight.Medium, 15.sp, palette.goldInk),
-                maxLines = 1,
             )
         }
     }
@@ -781,6 +756,8 @@ internal fun CareStockList(
     onServe: (Drink) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        CareDrinkHint(R.string.nm_care_stock_note, palette)
+        if (state.todayDrink != null) CareDrinkHint(R.string.nm_care_replace_note, palette)
         for (drink in Drink.entries) {
             val count = state.stock[drink] ?: 0
             if (count <= 0) continue
@@ -809,9 +786,9 @@ private fun StockRow(
     val shape = RoundedCornerShape(20.dp)
     val selected = state.todayDrink == drink
     val loading = busy == CareAction(CareActionKind.SERVE, drink)
-    val enabled = state.todayDrink == null && busy == null
-    val done = stringResource(R.string.nm_care_done)
-    val serve = stringResource(R.string.nm_care_serve)
+    val serve = stringResource(
+        if (state.todayDrink == null) R.string.nm_care_serve else R.string.nm_care_replace,
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -859,17 +836,26 @@ private fun StockRow(
         }
         Spacer(Modifier.width(8.dp))
         CareActionButton(
-            text = if (selected) done else serve,
+            text = serve,
             palette = palette,
             onClick = { onServe(drink) },
-            enabled = enabled,
+            enabled = busy == null,
             loading = loading,
             primary = true,
             minWidth = 76.dp,
             maxWidth = 112.dp,
             modifier = Modifier.testTag(CareTags.serve(drink)),
+            actionDescription = stringResource(R.string.nm_care_stock_action, serve, stringResource(drink.nameRes)),
         )
     }
+}
+
+@Composable
+private fun CareDrinkHint(@StringRes label: Int, palette: CarePalette) {
+    BasicText(
+        text = stringResource(label),
+        style = careTextStyle(12.sp, FontWeight.Normal, 17.sp, palette.inkSoft),
+    )
 }
 
 @Composable

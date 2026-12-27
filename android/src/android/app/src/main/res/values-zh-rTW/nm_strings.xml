@@ -1565,7 +1565,7 @@
     <string name="nm_care_happy">開心</string>
     <string name="nm_care_tasks">每日任務</string>
     <string name="nm_care_shop">商店</string>
-    <string name="nm_care_bag">物品</string>
+    <string name="nm_care_bag">背包</string>
     <string name="nm_care_quick">今日飲品</string>
     <string name="nm_care_drinks">飲品</string>
     <string name="nm_care_clothes">衣服</string>
@@ -1576,15 +1576,22 @@
     <string name="nm_care_pet_hint">每天第一次摸頭會自動獲得金幣</string>
     <string name="nm_care_done">已完成</string>
     <string name="nm_care_pet_reward">摸頭任務完成，金幣 +%1$d</string>
-    <string name="nm_care_limit">每天限購一杯，購買後到物品中使用</string>
-    <string name="nm_care_sold_out">今天已買過飲品</string>
     <string name="nm_care_poor">金幣不足</string>
-    <string name="nm_care_buy">購買</string>
-    <string name="nm_care_bought">已放入物品</string>
-    <string name="nm_care_serve">給她喝</string>
+    <string name="nm_care_buy">買來存入背包</string>
+    <string name="nm_care_bought">已存入背包</string>
+    <string name="nm_care_serve">取出給她喝</string>
+    <string name="nm_care_buy_serve">買來喝</string>
+    <string name="nm_care_buy_replace">買來換新</string>
+    <string name="nm_care_replace">取出換新</string>
+    <string name="nm_care_no_drink">還沒給她飲品</string>
+    <string name="nm_care_no_stock">背包裡沒有這款飲品了</string>
+    <string name="nm_care_stock_full">背包裡這款飲品已存滿</string>
+    <string name="nm_care_quote_changed">飲品資訊有變動，請確認後再試</string>
+    <string name="nm_care_paid_action">%1$s：%2$s，%3$s</string>
+    <string name="nm_care_stock_action">%1$s：%2$s，不扣金幣</string>
+    <string name="nm_care_stock_note">從背包取出會用掉一杯，不扣金幣。</string>
+    <string name="nm_care_replace_note">換新後，目前這杯不會放回背包。</string>
     <string name="nm_care_served">她很喜歡，今天的心情變成了開心</string>
-    <string name="nm_care_already_served">今天已經選好飲品了</string>
-    <string name="nm_care_serve_hint">每天選一杯，讓她開心一整天</string>
     <string name="nm_care_empty_food">還沒有飲品，去商店看看吧</string>
     <string name="nm_care_empty">暫時沒有物品</string>
     <string name="nm_care_empty_clothes">還沒有上架的衣服</string>
@@ -1597,4 +1604,15 @@
     <string name="nm_care_balance">%1$d 金幣</string>
     <string name="nm_care_reward">+%1$d 金幣</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">飲料申請</string>
+    <string name="nm_drink_request_inventory">從背包拿一杯：%1$d 遊戲金幣</string>
+    <string name="nm_drink_request_price">價格：%1$d 遊戲金幣</string>
+    <string name="nm_drink_request_serve">從背包取用</string>
+    <string name="nm_drink_request_pay">付款並給她喝</string>
+    <string name="nm_drink_request_decline">婉拒</string>
+    <string name="nm_drink_request_too_poor">遊戲金幣不足，未扣款。</string>
+    <string name="nm_drink_request_changed">飲料報價已失效，未扣款。</string>
+    <string name="nm_drink_request_error">未能送出飲料，未扣款。</string>
 </resources>

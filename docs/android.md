@@ -78,24 +78,26 @@ is described in [MERALAB.md](../MERALAB.md).
   the actual rate. *Back to main screen* keeps the existing home screen when
   available, or opens home above a chat. System Back pops one screen.
 - **Care.** The pet page adds a local care layer above the character with her
-  mood, coins, the daily petting task, shop, Items and today's drink, on both
+  mood, coins, the daily petting task, shop, backpack and today's drink, on both
   the native renderer and the offline fallback. Petting her head on the stage
   for the first time each local calendar day automatically adds 10 coins and
   completes the petting task, with no claim step. The *Shop* has two tabs:
   *Drinks* sells freshly squeezed orange juice for 6 coins, bubble tea for 8,
-  strawberry milk for 8 and matcha latte for 10, with one purchase allowed per
-  local calendar day; *Clothes* is reserved and shows that no clothes are
-  available. Buying moves one cup into *Items* > *Food* without choosing
-  today's drink or changing her mood. The *Items* panel has three tabs: *Food*
-  shows all stored drinks and their serve actions, while *Items* and *Decor*
-  are empty in this version. The *Today’s drink* shortcut also serves from
-  that Food stock, and there is no separate drinks stock tab. Serving one cup
-  from *Food* or through the *Today’s drink* shortcut takes it from stock,
-  sets today's drink and makes her happy until local midnight. Only one cup
-  can be served per local calendar day. At a new local date, the petting
-  reward, shop limit and petting task refresh, today's drink clears and her
-  mood returns to normal, while coins and remaining stock stay. The care
-  state, including coins and stock, is kept on this phone.
+  strawberry milk for 8 and matcha latte for 10. *Clothes* is reserved and
+  shows that no clothes are available. *Buy to store* spends coins to put a
+  cup in *Backpack* > *Food* without changing her current drink or mood.
+  *Buy and serve* or *Buy to replace* spends coins to give her the drink
+  right away without adding it to stock. *Give from backpack* or *Replace from
+  backpack* uses one stored cup and costs no coins. These stock actions are
+  available from *Food* or through the *Today’s drink* shortcut. The *Items*
+  and *Decor* tabs are empty, and there is no separate drinks stock tab.
+  Giving her a cup sets or replaces today's drink and makes her happy until
+  local midnight. The previous cup
+  does not return to stock. There is no daily limit on buying or changing
+  drinks; purchases still require enough coins and taking a cup from *Food*
+  requires stock. At a new local date, the petting reward and task reset,
+  today's drink clears and her mood returns to normal. Coins and remaining
+  stock stay. Care state is kept on this phone.
 - **Header drink.** After a drink is served, the main-screen header shows today's
   drink at rest across the lower-right rim of Mera's avatar circle, clear of
   the face and title controls; the circle does not clip the cup. The header
@@ -151,6 +153,16 @@ is described in [MERALAB.md](../MERALAB.md).
   behind the chat is not the character's name. If you explicitly ask which model
   or service is answering, the assistant uses the information it has and says
   when it does not know. Existing custom names and personalities are unchanged.
+- **Drink requests in chat.** In an ordinary chat open on this phone, Mera can
+  ask for a specific drink when the model supports tool calls. The card shows
+  the drink's name and icon, and what approving it will do. If the backpack has
+  a cup of that drink, *Serve from backpack* uses one without spending coins.
+  Otherwise the card shows the price in game coins and *Pay and serve* buys
+  the drink for her to have right away. Approval applies only to the action
+  on the card; it cannot switch to charging coins if the stored cup is no
+  longer available. Tapping *Decline* or leaving the request unapproved spends
+  no coins and uses no stock. Ordinary chat adds the current drink, mood and
+  coin balance to the end of the system prompt for Mera to use when relevant.
 - **App updates.** In-app update checks and update prompts are off for Mera. Settings and Settings → About show the installed Mera version and build details without checking `nanomuse.cn` or upstream nanoMuse releases, and never offer to download the stock nanoMuse APK (whose plain version tag sorts above `1.0.12-mera.N`). Install updates manually from this fork's GitHub Releases. Tapping the version block on About still copies its build details.
 - **First conversation.** The scripted opening still asks how to address the
   person. Once they confirm a name or nickname, or explicitly decline one, the

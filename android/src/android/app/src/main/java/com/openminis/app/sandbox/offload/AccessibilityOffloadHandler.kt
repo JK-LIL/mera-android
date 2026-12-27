@@ -469,6 +469,13 @@ First-run: enable "nanoMuse" under Settings → Accessibility, then `service pin
         }
     }
 
+    // nanoMuse: only the person can answer a live drink request in this app.
+    private fun nmCheckoutBlocksClick(node: AccessibilityNodeInfo): Boolean =
+        io.github.nanomuse.care.DrinkRequestGate.blocksOperatorTap(context.packageName) { node.packageName?.toString() }
+
+    private fun nmCheckoutNeedsPerson(args: OffloadArgs): NativeOffloadResult =
+        err(args, "LOCAL_CONFIRMATION_REQUIRED", "The pending drink request must be answered in the chat by the person.")
+
     private fun tapNode(args: OffloadArgs): NativeOffloadResult {
         val svc = svcOrThrow()
         val nodeId = args.positional.getOrNull(2)
@@ -481,6 +488,7 @@ First-run: enable "nanoMuse" under Settings → Accessibility, then `service pin
             val r = Rect(); n.getBoundsInScreen(r)
             return tapXYRaw(svc, r.centerX(), r.centerY(), args)
         }
+        if (nmCheckoutBlocksClick(n)) return nmCheckoutNeedsPerson(args) // nanoMuse: protect the local drink card.
         return if (n.performAction(action))
             ok(args, JSONObject().put("nodeId", nodeId).put("action", "click"))
         else err(args, "ACTION_FAILED", "performAction($action) returned false")
@@ -521,6 +529,7 @@ First-run: enable "nanoMuse" under Settings → Accessibility, then `service pin
         val n = matches.getOrNull(index)
             ?: return err(args, "NODE_NOT_FOUND",
                 "no node with text${if (contains) " containing " else "="}\"$text\" (matches: ${matches.size})")
+        if (nmCheckoutBlocksClick(n)) return nmCheckoutNeedsPerson(args) // nanoMuse: protect the local drink card.
         if (n.isClickable) n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         else {
             val r = Rect(); n.getBoundsInScreen(r)
@@ -552,6 +561,7 @@ First-run: enable "nanoMuse" under Settings → Accessibility, then `service pin
         for (root in svc.rootNodes()) findByResourceId(root, rid, 30, 0, matches)
         val n = matches.firstOrNull()
             ?: return err(args, "NODE_NOT_FOUND", "no node with resource-id=$rid")
+        if (nmCheckoutBlocksClick(n)) return nmCheckoutNeedsPerson(args) // nanoMuse: protect the local drink card.
         return if (n.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             ok(args, JSONObject().put("resourceId", rid).put("action", "click"))
         else err(args, "ACTION_FAILED", "performAction(CLICK) returned false")
@@ -1009,6 +1019,7 @@ First-run: enable "nanoMuse" under Settings → Accessibility, then `service pin
             for (root in svc.rootNodes()) findByTextOrDesc(root, label, contains = false, 30, 0, matches)
             val btn = matches.firstOrNull { it.isClickable } ?: matches.firstOrNull()
             if (btn != null) {
+                if (nmCheckoutBlocksClick(btn)) return nmCheckoutNeedsPerson(args) // nanoMuse: protect the local drink card.
                 val clicked = if (btn.isClickable) btn.performAction(AccessibilityNodeInfo.ACTION_CLICK) else {
                     val r = Rect(); btn.getBoundsInScreen(r)
                     svc.dispatchSimpleGesture(

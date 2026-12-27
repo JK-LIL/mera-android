@@ -1595,7 +1595,7 @@
     <string name="nm_care_happy">Gembira</string>
     <string name="nm_care_tasks">Tugas harian</string>
     <string name="nm_care_shop">Kedai</string>
-    <string name="nm_care_bag">Barang</string>
+    <string name="nm_care_bag">Beg</string>
     <string name="nm_care_quick">Minuman hari ini</string>
     <string name="nm_care_drinks">Minuman</string>
     <string name="nm_care_clothes">Pakaian</string>
@@ -1606,15 +1606,22 @@
     <string name="nm_care_pet_hint">Usapan pertama setiap hari memberi syiling.</string>
     <string name="nm_care_done">Selesai</string>
     <string name="nm_care_pet_reward">Sudah diusap, syiling +%1$d</string>
-    <string name="nm_care_limit">Satu minuman sehari. Selepas membeli, guna dari Barang.</string>
-    <string name="nm_care_sold_out">Anda sudah membeli minuman hari ini.</string>
     <string name="nm_care_poor">Syiling belum cukup.</string>
-    <string name="nm_care_buy">Beli</string>
-    <string name="nm_care_bought">Dimasukkan ke Barang</string>
-    <string name="nm_care_serve">Beri dia minum</string>
+    <string name="nm_care_buy">Beli dan simpan</string>
+    <string name="nm_care_bought">Disimpan dalam beg.</string>
+    <string name="nm_care_serve">Beri dari beg</string>
+    <string name="nm_care_buy_serve">Beli dan beri</string>
+    <string name="nm_care_buy_replace">Beli untuk ganti</string>
+    <string name="nm_care_replace">Ganti dari beg</string>
+    <string name="nm_care_no_drink">Belum ada minuman</string>
+    <string name="nm_care_no_stock">Minuman ini sudah habis dalam beg.</string>
+    <string name="nm_care_stock_full">Tiada lagi ruang untuk minuman ini.</string>
+    <string name="nm_care_quote_changed">Butiran minuman telah berubah. Semak dan cuba lagi.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, tanpa guna syiling</string>
+    <string name="nm_care_stock_note">Mengambil dari beg menggunakan satu minuman tanpa mengurangkan syiling.</string>
+    <string name="nm_care_replace_note">Apabila ditukar, minuman yang sedang diminum tidak masuk semula ke dalam beg.</string>
     <string name="nm_care_served">Dia suka sangat. Hari ini dia gembira.</string>
-    <string name="nm_care_already_served">Anda sudah memilih minuman hari ini.</string>
-    <string name="nm_care_serve_hint">Pilih satu minuman setiap hari supaya dia gembira sepanjang hari.</string>
     <string name="nm_care_empty_food">Belum ada minuman. Cuba lihat Kedai.</string>
     <string name="nm_care_empty">Belum ada barang.</string>
     <string name="nm_care_empty_clothes">Belum ada pakaian di kedai.</string>
@@ -1627,4 +1634,15 @@
     <string name="nm_care_balance">Syiling: %1$d</string>
     <string name="nm_care_reward">Syiling +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Permintaan minuman</string>
+    <string name="nm_drink_request_inventory">Dari beg: %1$d syiling permainan</string>
+    <string name="nm_drink_request_price">Harga: %1$d syiling permainan</string>
+    <string name="nm_drink_request_serve">Hidangkan dari beg</string>
+    <string name="nm_drink_request_pay">Bayar dan hidangkan</string>
+    <string name="nm_drink_request_decline">Tolak</string>
+    <string name="nm_drink_request_too_poor">Syiling permainan tidak mencukupi. Tiada syiling ditolak.</string>
+    <string name="nm_drink_request_changed">Tawaran minuman telah berubah. Tiada syiling ditolak.</string>
+    <string name="nm_drink_request_error">Minuman tidak dapat dihidangkan. Tiada syiling ditolak.</string>
 </resources>

@@ -211,9 +211,10 @@ Review the complete upstream delta, including build scripts, submodules and work
 
 ## Android care acceptance
 
-This is the manual acceptance checklist for the `.6` Android care loop and
-working-drink sip. It is not a record of a completed run. A checked item needs
-an observation on a real phone with the build recorded below; a host, emulator
+This is the manual acceptance checklist for the Android care loop, drink
+requests and working-drink sip. It is not a record of a completed run. A
+checked item needs an observation on a real phone with the build recorded
+below; a host, emulator
 or compiled test result does not check an item off by itself. Emulator results
 also cannot cover the phone's EGL and WebView rendering, touch delivery, system
 Toasts, navigation gestures, clock broadcasts or storage durability.
@@ -233,12 +234,13 @@ Record for each run:
 
 Set up in this order:
 
-1. Install the `.6` build over `.5` on a test device that already has a chat,
-   a custom assistant name, settings, sign-in and saved care state. Check that
-   they all survive, including coins, stock, today's drink, mood, the petting
-   task and today's shop limit, and that Settings > Version shows
-   1.0.11-mera.6 (64). A served drink still rests across the lower-right rim
-   of the avatar circle, clear of the face and title controls.
+1. Install the candidate over the previous signed build on a test device that
+   already has a chat, a custom assistant name, settings, sign-in and saved
+   care state. On the same local date, check that they all survive, including
+   coins, stock, today's drink, mood and the petting task. Confirm that the
+   old daily purchase and serving restrictions no longer apply. A served
+   drink still rests across the lower-right rim of the avatar circle, clear
+   of the face and title controls.
 2. For the controlled walkthrough, use a separate test device or Android user
    with no earlier care state. Complete onboarding there and use an account
    allowed to make model requests. Record that this setup differs from the
@@ -290,7 +292,7 @@ Set up in this order:
   showing the drink does not prove the other. With no drink served for the
   current local day, neither header shows one, including after a purchase that
   only added a cup to
-  *Items* > *Food*. During work, the sequence in F1 must appear in both
+  *Backpack* > *Food*. During work, the sequence in F1 must appear in both
   headers, not only the Chat header.
 
 ### B. Layering, touch and panels
@@ -300,18 +302,18 @@ Set up in this order:
   control. It reaches the stage with the same response and hit test as before.
   This is the check that a full-size care root does not eat the stage.
 - [ ] **B2 Controls consume their own touches.** Tap and drag on the *Shop*,
-  *Items* and *Today’s drink* docks, the task list and an open panel. Those
+  *Backpack* and *Today’s drink* docks, the task list and an open panel. Those
   touches must not start a head pet, even when the control lies over the
   character. A control that does nothing visible must still not fall through
   to petting.
-- [ ] **B3 Scrim dismissal.** Open each of Daily tasks, Shop, Items and
+- [ ] **B3 Scrim dismissal.** Open each of Daily tasks, Shop, Backpack and
   Today’s drink. Tap a dim area outside the panel. The panel closes, no pet is
   triggered, no purchase or serve happens, and the page does not navigate.
   With a panel open, tap the location of the underlying *Back to main screen*
   and *Character settings* buttons; the panel closes, and the underlying
   button does not activate. Pressing Back is covered by A4.
-- [ ] **B4 No click-through.** With a panel open, tap directly over Buy or
-  Give her a drink while it is disabled or hidden by the scrim. No transaction
+- [ ] **B4 No click-through.** With a panel open, tap directly over a purchase
+  or stock action while it is disabled or hidden by the scrim. No transaction
   or feedback appears. Tapping the read-only Mood or Coins area outside a
   panel opens nothing and changes no value. If the tap reaches the stage and
   lands on the head hit area, it counts only as petting, with the daily reward
@@ -345,12 +347,11 @@ mismatch and stop the sequence.
   is *Normal*, the petting task shows 0/1, Today’s drink and the header show
   no drink, and Food is empty. Open Shop and visit its two tabs. *Drinks* lists
   all four drinks with the prices 6, 8, 8 and 10; *Clothes* is reserved and
-  shows *No clothes in the shop yet.* with no button. On *Drinks*, tap Buy for
-  the orange juice while coins are 0. The answer is *Not enough coins.*; coins
-  stay 0, stock stays empty and the shop is still available. Open Items and
-  visit its three tabs: *Food* shows *No drinks yet. Have a look in the shop.*
-  with *Go to shop*; *Items* and *Decor* each show *No items yet.* with no
-  button. There are no Drinks or Clothes stock tabs in Items. Visiting those
+  shows *No clothes in the shop yet.* with no button. With 0 coins, neither
+  buying into stock nor buying to drink is available. Go to *Backpack* and
+  visit its three tabs: *Food* shows no stock and offers *Go to shop*;
+  *Items* and *Decor* are empty and offer no purchase controls. There are no
+  Drinks or Clothes stock tabs in the backpack. Visiting those
   tabs changes no coins, stock, mood or today's drink. Open Today’s drink: it
   explains that it is empty and offers *Go to shop*. That button opens the
   Shop, and changing panels changes no state.
@@ -360,138 +361,97 @@ mismatch and stop the sequence.
   Pet again, then pet an ear, rub a paw and pull the tail: coins stay 10, the
   line does not appear again, and the task stays done. The mood is still
   *Normal*.
-- [ ] **C3 Buy only.** On *Shop* > *Drinks*, buy *Freshly squeezed orange
-  juice* for 6. Coins become 4, *Items* > *Food* shows one orange juice, and
-  Today’s drink and mood stay empty and Normal. Try to buy another drink and
-  retry orange: the Buy buttons are disabled, no more coins are spent, stock
-  stays at one and Shop shows *You already bought a drink today.* Return to
-  the main screen: the header still shows no today's drink. A purchase has not
-  chosen the day's drink.
-- [ ] **C4 Restart after buying.** Force-stop the app immediately after C3,
-  launch it and open the pet page. Coins are 4, Food has one orange juice,
-  Today’s drink is empty and the shop still reports today's purchase used.
-  No purchase is duplicated and the pet task stays done. Petting again adds
+- [ ] **C3 Buy into the backpack.** Buy an orange juice for 6 using the
+  storage action. Coins become 4, *Backpack* > *Food* shows one orange juice,
+  and today's drink and mood stay empty and Normal. Both purchase actions
+  are unavailable with 4 coins, but a stored cup can still be used. Return
+  to the main screen: neither header shows a drink that is only in stock.
+- [ ] **C4 Restart after buying.** Force-stop immediately after C3 and
+  relaunch. Coins are 4, Food has one orange juice, today's drink is empty
+  and the task stays done. No purchase is duplicated. Petting again adds
   nothing.
-- [ ] **C5 Serve from Food.** Open Items > Food and tap *Give her a drink* for
-  the orange juice. Coins stay 4, that cup leaves Food, Today’s drink becomes
-  *Freshly squeezed orange juice* and the mood
-  becomes *Happy*. The line *She loves it. Today’s mood is Happy.* appears.
-  Food shows *You already picked today’s drink.* and no enabled Give her a
-  drink button. When the last cup is gone, Food says *No drinks yet. Have a
-  look in the shop.* The Today’s drink shortcut shows the orange juice as
-  served, with *She loves it. Today’s mood is Happy.* and *A little break~*,
-  and offers no serve button. Return to the main screen: both the Chat header
-  and a tab header show the orange juice at rest across the lower-right rim of
-  the avatar circle.
-- [ ] **C6 Restart after serving.** Force-stop and relaunch on the same local
-  day. The page shows 4 coins, the orange juice as today's drink, Happy, the
-  petting task done and no stock. The header still shows the orange juice. The
-  saved values replace the initial display after loading; a persistent 0-coin
-  or empty-drink state is a failure. Record whether a brief 0 or empty value
-  flashes before the saved state appears. Pressing Serve or opening the panels
-  cannot serve the day a second time.
-- [ ] **C7 Next day, purchase without serving.** Force-stop, set the local
-  date to the next day at noon and launch. Coins remain 4, Today’s drink is
-  empty, mood is Normal, the petting task is 0/1,
-  the shop is available and the header has no drink. Pet the head once
-  (coins 14), then buy *Matcha latte* for 10 (coins 4). Food has one matcha
-  latte. Open Today’s drink while no drink is picked: it lists that cup as an
-  available serve action; close it without serving. Start a working run with
-  this unserved cup in stock. The header still shows no today's drink and must
-  not raise a cup, because nothing has been served. After the run, Food still
-  has one matcha latte and coins are still 4.
-- [ ] **C8 Carry stock into the next day.** Force-stop, set the next local
-  date at noon and launch. Coins are 4, the matcha latte remains in Food,
-  today's drink is empty, mood is Normal, the petting task is 0/1 and the shop
-  is available. Pet (coins 14) and buy a second *Matcha latte* for 10 (coins 4).
-  Food now has two matcha lattes, Today’s drink is still empty and Shop
-  reports today's purchase used.
-- [ ] **C9 Serve once with stock remaining, then work.** Force-stop, set the
-  next local date at noon and launch. Coins are 4, two matcha lattes remain,
-  today's drink is empty and the petting task is 0/1. Pet (coins 14), then serve one
-  matcha latte from Food. One matcha latte remains, Today’s drink shows the
-  matcha latte, mood is Happy and coins are 14. The
-  header shows the matcha latte. Start a working run and watch at normal speed
-  for one complete sip as detailed in F1: the original paws push the laptop
-  aside, take the matching cup to her mouth, drink with the short line
-  *A little break~*, set it down and pull the laptop back before typing again.
-  The first sip can take more than one run to appear. Observe the header while
-  the run is active, then let it finish. Food still has one
-  matcha latte, Today’s drink is still the matcha latte and coins are still
-  14. The care mood is still Happy until midnight. At rest the sip animation
-  and bubble do not remain; the cup returns to rest across the lower-right rim
-  and today's drink is still served. Neither the cup nor the bubble may consume
-  the remaining stock or add coins.
-- [ ] **C10 Enough for a second drink type.** Force-stop, set the next local
-  date at noon and launch. Coins are 14, one matcha latte remains, Today’s
-  drink is empty, mood is Normal and the petting task is 0/1. Pet (coins 24) and buy
-  *Strawberry milk* for 8 (coins 16). Food now has one matcha latte and one
-  strawberry milk. Do not serve either one. The header still has no drink and
-  Shop reports today's purchase used.
-- [ ] **C11 Serve through Today’s drink.** Force-stop, set the next local date
-  at noon and launch. Coins are 16, the matcha latte and strawberry milk
-  remain, today's drink is empty and the petting task is 0/1. Pet (coins 26) and buy
-  *Bubble tea* for 8 (coins 18). The shop is now used for the day; three cups
-  are in Food. Open Today’s drink while no drink is picked. Its list offers
-  the stock cups; use it to serve the bubble tea. One bubble tea leaves stock,
-  the matcha latte and strawberry milk remain, Today’s drink is the bubble
-  tea, mood is Happy and coins stay 18. The Today’s drink panel now shows the
-  bubble tea as served, with *She loves it. Today’s mood is Happy.* and the
-  short *A little break~* line, and offers no serve button. Food shows
-  *You already picked today’s drink.* and keeps the remaining stock rows, with
-  every Give her a drink button disabled. Tap the disabled serve buttons for
-  the matcha latte or strawberry milk: no cup is taken, coins and today's
-  drink do not change and there is no negative stock. The header shows the
-  bubble tea. Force-stop,
-  relaunch and confirm the same values and that a second serve is still
-  refused.
-- [ ] **C12 Last day of the walkthrough.** Force-stop, set the next local date
-  at noon and launch. Coins are 18; the unserved matcha latte and strawberry
-  milk remain; Today’s drink is empty; mood is Normal; the petting task is 0/1;
-  the shop is available again; both headers have no drink. The stock and coins
-  from the previous days survived, and having stock did not carry yesterday's
-  drink or mood into the new day.
+- [ ] **C5 Use a cup from Food.** Serve the orange juice from Backpack > Food.
+  Coins stay 4, that cup leaves stock, today's drink becomes orange juice,
+  and the mood becomes Happy. Food is empty. Both headers show the orange
+  juice at rest across the lower-right rim of the avatar circle.
+- [ ] **C6 Restart after serving.** Force-stop and relaunch on the same date.
+  Check 4 coins, orange juice as today's drink, Happy mood, task done and
+  no stock. Record any brief 0 or empty display while loading; a persistent
+  wrong value is a failure. Opening a panel does not use another cup.
+- [ ] **C7 Carry coins across days.** Move to the next day as in setup. Coins
+  remain 4, today's drink clears, the mood is Normal, the task is 0/1 and
+  neither header has a drink. Collect the daily 10 coins on this day and
+  each of the next three local dates. Spend nothing. At the end, coins are
+  44 and stock is empty.
+- [ ] **C8 Buy multiple cups on the same date.** On the last date from C7,
+  buy two orange juices and one matcha latte into stock. After each separate
+  purchase, coins are 38, 32 and 22 respectively, and the chosen count grows
+  by one. Today's drink stays empty and the mood remains Normal. Check the
+  counts after relaunch. During an ordinary working run with only stock,
+  neither header should show or raise a cup.
+- [ ] **C9 Use a cup, then work.** On the same date, serve the matcha latte
+  from Food. Coins stay 22, both orange juices remain, the matcha leaves
+  stock and becomes today's drink, and the mood is Happy. In each header
+  observe one working sip as in F1, then let the run finish. The animation
+  and bubble stop, the cup returns to rest, and none of the care values
+  changes. The first sip may take more than one run to appear.
+- [ ] **C10 Buy and replace directly.** Without changing the date, buy
+  strawberry milk to drink now, then buy bubble tea to drink now. Coins
+  become 14 and then 6. After each action the bought drink replaces the
+  previous cup, the mood stays Happy and stock remains two orange juices.
+  Both headers show the new cup. The old drink never appears in Food.
+- [ ] **C11 Switch from stock.** Use the *Today’s drink* shortcut to replace
+  bubble tea with an orange juice. Then use Food to replace it with the
+  second orange juice. Coins stay 6, stock drops to one and then zero,
+  today's drink is orange juice and the mood stays Happy. Neither action
+  restores the old cup to stock. When no cup remains, the stock action is
+  unavailable. Buy an orange juice into storage with the last 6 coins.
+  That purchase leaves today's drink unchanged. Force-stop and relaunch:
+  coins are 0, stock is one orange juice, and the current cup and mood stay.
+- [ ] **C12 Roll over with remaining stock.** Force-stop and start on the
+  next local date. Coins stay 0 and Food still has one orange juice. Today's
+  drink clears, mood is Normal, task is 0/1 and neither header shows a cup.
+  Give her the stocked orange juice with zero coins; only stock decreases,
+  and the current drink, mood and both headers update.
 
 ### D. Rollover, concurrency and interrupted writes
 
-- [ ] **D1 Offline care.** After onboarding, turn on airplane mode. On a day
-  when today's drink has not been picked and at least one cup is available,
-  buy a drink and serve it. Both complete, coins and stock change exactly as
-  in C3 and C5, the header updates, and no action waits for a network error.
-  Restore network for the working-drink sip checks.
-- [ ] **D2 Live midnight.** From a day with a completed pet task, a used shop
-  purchase, a served drink, Happy mood and at least one leftover cup, leave
-  the pet page open and set the phone clock to 23:58 on that same date. Do not
-  touch the app across midnight. Within one minute after the local date
-  changes, coins and stock must be unchanged, today's drink must clear, mood
-  must return to Normal, the petting task must be 0/1 and the shop must be available
-  again. Then leave the page and check that the header has dropped the drink.
-  If the date is changed while the app is open instead, the same refresh must
-  happen within 60 seconds without closing and reopening the page.
+- [ ] **D1 Offline care.** After onboarding, turn on airplane mode. With
+  enough coins and stock, try storing a purchase, using a stored cup and
+  replacing it directly from the shop. The deltas match C3, C5 and C10, and
+  no action waits for a network error. Restore network for the working sip
+  and chat request checks.
+- [ ] **D2 Live midnight.** With the task done, a served drink, Happy mood
+  and a leftover cup, leave the pet page open and set the clock to 23:58 on
+  that date. Do not touch the app across midnight. Within one minute of the
+  local date change, coins and stock stay unchanged, today's drink clears,
+  mood returns to Normal and the task is 0/1. Then leave the page and check
+  that the header has dropped the drink. If the date is changed while the
+  app is open instead, check the same refresh within 60 seconds without
+  closing and reopening the page.
 - [ ] **D3 Date and time zone moves.** With the app stopped, move the local
   date forward, backward and across a time zone that changes the local date;
-  launch after each. Each change is a new local day: reward, task, shop limit
-  and today's drink reset, while coins and stock survive. No crash, zeroing,
-  negative stock or duplicated cup occurs. Record that changing the phone's
-  date can intentionally grant another day's reward; the game keys its limits
-  to the current local date and has no server-side time check.
-- [ ] **D4 Rapid and simultaneous actions.** Use a fresh day with 10 or more
-  coins and no purchase yet. Double-tap Buy for one drink as fast as possible
-  and repeat with two fingers on two different Buy buttons. At most one
-  purchase completes: coins fall by exactly that drink's price, stock rises by
-  exactly one and Shop reports the purchase used. On a new day with at least
-  two stock cups and no today's drink, double-tap one *Give her a drink* and
-  then use two fingers on two different enabled drink buttons in Food or
-  Today’s drink. At most one serve completes; stock falls by one, today's
-  drink has one value and mood is Happy. No negative count, error toast after
-  a success or second cup taken.
-- [ ] **D5 Interrupted write.** Repeat this several times on fresh days: tap
-  Buy (or Give her a drink) and immediately press Home, press Back or
-  force-stop the app within the same moment. Relaunch and compare coins and
-  stock. The transaction is either fully present or fully absent: coins are
-  never lower without the cup in Food, and a cup is never gone without the
-  day's drink and Happy mood. If the timing cannot be captured reliably, mark
-  this unverified rather than pass. A process kill is not a power-loss test.
+  launch after each. Each change resets the reward, task and today's drink,
+  while coins and stock survive. No crash, zeroing, negative stock or
+  duplicated cup occurs. Record that changing the date can grant another
+  day's petting reward; the app uses the local date, not server time.
+- [ ] **D4 Rapid and simultaneous actions.** With exactly 10 coins, try two
+  rapid 6-coin storage purchases, then repeat with two fingers on separate
+  purchase actions after restoring that balance. There must be at most one
+  successful action because the second cannot be afforded. Match the balance,
+  stock and current cup to the action that actually succeeded. With one cup
+  in stock, rapidly try to serve it twice: exactly one cup can be consumed,
+  with no charge and no negative count. With enough resources, separate
+  successful actions on the same date each have one matching state change.
+- [ ] **D5 Interrupted write.** For each of the three actions, tap once and
+  immediately press Home, press Back or force-stop. Relaunch and compare
+  coins, stock, current cup and mood. The transaction is either fully present
+  or fully absent. A storage purchase adds one cup and charges its price; a
+  direct purchase changes the current drink and mood and charges its price
+  without adding stock; serving from stock uses one cup and no coins. Use
+  different current and target drinks so a replaced cup is observable. If
+  the timing cannot be captured reliably, mark this unverified rather than
+  pass. A process kill is not a power-loss test.
 - [ ] **D6 Activity interruption and rotation during an action.** While buy or
   serve is settling, press Home, open the recents screen, rotate (if enabled)
   and return. The final state is exactly one complete transaction or none,
@@ -504,20 +464,21 @@ mismatch and stop the sequence.
   largest supported values. All task, price, stock, mood, today's drink and
   feedback text is readable, does not overlap and does not clip its last
   line. Panels scroll to their last control and *Close* or Back still works.
-  Every Buy, Give her a drink, dock and group tab target can be hit without
-  its neighbor winning the touch.
+  Each purchase, use-from-stock, dock and tab target can be hit without
+  its neighbor winning the touch. The chat request's drink, price or stock
+  action, and both decisions remain readable with large text.
 - [ ] **E2 Light and dark appearance.** In both light and dark system themes,
   the overlay, cup art, disabled states, active states and feedback are
-  distinguishable. Normal/Happy, bought/sold out, done/not done and enabled
-  versus disabled are not conveyed by color alone.
+  distinguishable. Normal/Happy, done/not done and enabled versus disabled
+  are not conveyed by color alone.
 - [ ] **E3 Locales and placeholders.** In English, Simplified Chinese and at
   least one long-word locale (for example German or Polish), open every dock
-  and panel and force each active, disabled, empty, sold-out, insufficient,
-  already-served and error state. No `nm_care_*` key, raw `%1$d`/`%1$s`, old
-  label or untranslated fallback appears. The four names and prices and the
-  coin and progress numbers render in the selected locale. Check a few other
-  shipped locales for clipped labels; the full 17-locale resource check still
-  belongs to the host validation.
+  and panel. Check empty stock, low balance, replacing a current drink and
+  both kinds of chat request. No `nm_care_*` key, raw `%1$d`/`%1$s`, stale
+  daily-limit label or untranslated fallback appears. The four drink names,
+  prices, and balance and progress numbers render in the selected locale.
+  Check a few other shipped locales for clipped labels; full resource
+  coverage still belongs to host validation.
 - [ ] **E4 Long name in the header.** Give the assistant a long custom name.
   Today's drink still rests across the lower-right rim of the avatar circle
   without covering the face, the name, the work/completion line or the
@@ -568,7 +529,7 @@ drink, mood or the petting task.
   If a particular moment cannot be hit, record that instead of marking it
   passed.
 - [ ] **F3 No drink, no lift, and the intervals.** With no today's drink,
-  including when cups are only in stock in Food or Items, start several working
+  including when cups are only in stock in Backpack > Food, start several working
   runs and watch them: only ordinary typing appears, with no laptop push, cup
   raise, extra paw or *A little break~* bubble. If the local date changes while
   the app is open and work continues, today's drink clears, the cup disappears
@@ -585,9 +546,42 @@ drink, mood or the petting task.
   around it, behaves as in A6; taps within the circle keep the original avatar
   or completion behavior. Repeat E4 with a long custom name.
 
+### G. Drink requests in ordinary chat
+
+Use a local chat open on the test phone and a model that supports tool calls.
+Record the starting balance, stock and current cup before each request. If the
+model does not invoke the tool, record the case as unobserved, not passed.
+
+- [ ] **G1 Paid request.** With enough coins but no stock of the requested
+  drink, prompt Mera to ask for that drink. The card identifies it with a name
+  and icon and quotes its shop price in game coins. Check that the card itself
+  changes no care state. Approve once: coins fall by the quoted price, stock
+  stays put and the requested drink becomes current with a Happy mood. A
+  repeated tap on the same request must not be able to buy another cup.
+- [ ] **G2 Stock request.** Stock the requested drink and repeat. The card
+  offers to use one stored cup without charging coins. After approval stock
+  falls by one, coins remain unchanged and the requested cup becomes current.
+  Repeat at a zero balance to check that stock use does not require coins.
+- [ ] **G3 No approval.** Decline a request, then on a separate run stop the
+  chat while a card awaits an answer. Neither action spends coins, consumes
+  stock or changes today's drink or mood. Returning to the chat does not
+  execute the old request.
+- [ ] **G4 Resources change before confirmation.** With a controlled test
+  fixture, empty the quoted stock before confirming a stock request, or reduce
+  the balance below the quoted price before confirming a paid request. That
+  action must not succeed or change to a different source. If stock instead
+  arrives while a paid request is pending, approval must not silently switch
+  to taking it. When the required setup cannot be reached through the device
+  UI, leave the device case unverified and use the isolated tests for coverage.
+- [ ] **G5 Current state.** In ordinary chat, ask which drink is current, how
+  Mera feels and how many game coins are left. Change the care state on the
+  pet page, return and ask again. Compare the model's answers with the pet
+  screen and record any mismatch; this is not a measurement of provider
+  cache hits.
+
 ### Host and instrumented coverage
 
-Run the care state tests from the repository root:
+Run the care state tests from `android/src/android`:
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests 'io.github.nanomuse.care.*' \
@@ -595,8 +589,8 @@ Run the care state tests from the repository root:
 ```
 
 They cover the engine's day rollover, serialized transactions, codec round
-trips, failed writes, corrupt-file handling and same-day limits. The Compose
-care tests under `androidTest` drive only the pure `CareContent` layer with
+trips, failed writes, corrupt-file handling and same-day purchases and serves.
+The Compose care tests under `androidTest` drive only the pure `CareContent` layer with
 `CareState` values held in the test. They do not call `MeraCare`, an engine or
 storage, and never read or write the real care file. CI compiles the
 instrumented tests, but compilation is not a test pass. Run them on an
@@ -650,11 +644,10 @@ interfaces and the `.6` working sip, not device findings.
   ancestor would pass visual checks and fail B1/B2. The scrim is the deliberate
   exception and must both consume the touch and dismiss only the panel; the
   timing panel is above both.
-- Coins, stock, limits and the petting task are tied to the phone's local calendar date,
-  which the user can change. Backward date changes can therefore grant another
-  local day's reward or limit. That follows the product's local-date rule, not
-  a duplicate transaction inside one day, but it means the data is not
-  tamper-proof and the daily reset is not an anti-abuse feature.
+- The petting reward and task, current drink and mood follow the phone's
+  local date. Coins and stock carry over. Changing the date backward can
+  grant another day's petting reward; the daily reset is not an anti-abuse
+  feature and is not a purchase or serving limit.
 - Process death, force-stop and sudden power loss are different. Atomic
   rename with an fsync'd temporary file protects against some partial writes,
   but only a host fault-injection test and a real device interruption can

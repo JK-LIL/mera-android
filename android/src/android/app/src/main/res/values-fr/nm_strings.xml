@@ -1600,7 +1600,7 @@
     <string name="nm_care_happy">Joyeuse</string>
     <string name="nm_care_tasks">Tâches du jour</string>
     <string name="nm_care_shop">Boutique</string>
-    <string name="nm_care_bag">Objets</string>
+    <string name="nm_care_bag">Sac à dos</string>
     <string name="nm_care_quick">Boisson du jour</string>
     <string name="nm_care_drinks">Boissons</string>
     <string name="nm_care_clothes">Vêtements</string>
@@ -1611,15 +1611,22 @@
     <string name="nm_care_pet_hint">La première caresse de la journée rapporte des pièces.</string>
     <string name="nm_care_done">Terminé</string>
     <string name="nm_care_pet_reward">Caresse terminée, pièces +%1$d</string>
-    <string name="nm_care_limit">Une boisson par jour. Après l’achat, utilisez-la depuis Objets.</string>
-    <string name="nm_care_sold_out">Vous avez déjà acheté une boisson aujourd’hui.</string>
     <string name="nm_care_poor">Pas assez de pièces.</string>
-    <string name="nm_care_buy">Acheter</string>
-    <string name="nm_care_bought">Ajoutée à Objets</string>
-    <string name="nm_care_serve">Donnez-lui à boire</string>
+    <string name="nm_care_buy">Acheter et ranger</string>
+    <string name="nm_care_bought">Rangée dans le sac.</string>
+    <string name="nm_care_serve">Donner du sac</string>
+    <string name="nm_care_buy_serve">Acheter et donner</string>
+    <string name="nm_care_buy_replace">Acheter pour remplacer</string>
+    <string name="nm_care_replace">Remplacer depuis le sac</string>
+    <string name="nm_care_no_drink">Pas encore de boisson</string>
+    <string name="nm_care_no_stock">Il ne reste plus de cette boisson dans le sac.</string>
+    <string name="nm_care_stock_full">Plus de place pour cette boisson.</string>
+    <string name="nm_care_quote_changed">Les détails de la boisson ont changé. Vérifiez-les, puis réessayez.</string>
+    <string name="nm_care_paid_action">%1$s : %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s : %2$s, sans dépenser de pièce</string>
+    <string name="nm_care_stock_note">Donner une boisson du sac en utilise une sans dépenser de pièces.</string>
+    <string name="nm_care_replace_note">Quand vous changez de boisson, la boisson actuelle ne retourne pas dans le sac.</string>
     <string name="nm_care_served">Elle adore. Aujourd’hui, elle est joyeuse.</string>
-    <string name="nm_care_already_served">Vous avez déjà choisi la boisson du jour.</string>
-    <string name="nm_care_serve_hint">Choisissez une boisson chaque jour pour la garder joyeuse toute la journée.</string>
     <string name="nm_care_empty_food">Pas encore de boissons. Jetez un œil à la boutique.</string>
     <string name="nm_care_empty">Pas encore d’objets.</string>
     <string name="nm_care_empty_clothes">Pas encore de vêtements dans la boutique.</string>
@@ -1632,4 +1639,15 @@
     <string name="nm_care_balance">Pièces : %1$d</string>
     <string name="nm_care_reward">Pièces +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Demande de boisson</string>
+    <string name="nm_drink_request_inventory">Du sac : %1$d pièces du jeu</string>
+    <string name="nm_drink_request_price">Prix : %1$d pièces du jeu</string>
+    <string name="nm_drink_request_serve">Servir une boisson du sac</string>
+    <string name="nm_drink_request_pay">Payer et servir</string>
+    <string name="nm_drink_request_decline">Refuser</string>
+    <string name="nm_drink_request_too_poor">Pas assez de pièces. Rien n’a été débité.</string>
+    <string name="nm_drink_request_changed">L’offre de boisson a changé. Rien n’a été débité.</string>
+    <string name="nm_drink_request_error">Impossible de servir la boisson. Rien n’a été débité.</string>
 </resources>

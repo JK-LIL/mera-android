@@ -790,6 +790,7 @@ internal fun CareActionButton(
     primary: Boolean = true,
     minWidth: Dp = 80.dp,
     maxWidth: Dp = 124.dp,
+    actionDescription: String? = null,
 ) {
     val active = enabled && !loading
     val shape = RoundedCornerShape(50)
@@ -816,7 +817,7 @@ internal fun CareActionButton(
             .clip(shape)
             .background(fill, shape)
             .border(1.dp, edge, shape)
-            .clickable(enabled = active, role = Role.Button, onClick = onClick)
+            .clickable(enabled = active, role = Role.Button, onClickLabel = actionDescription, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -834,7 +835,7 @@ internal fun CareActionButton(
                 color = if (active) content else content.copy(alpha = 0.82f),
                 align = TextAlign.Center,
             ),
-            maxLines = 2,
+            maxLines = if (actionDescription == null) 2 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -1008,6 +1009,8 @@ internal object CareTags {
     }
 
     fun buy(drink: Drink): String = "care_buy_${drink.name.lowercase()}"
+
+    fun buyAndServe(drink: Drink): String = "care_buy_and_serve_${drink.name.lowercase()}"
 
     fun serve(drink: Drink): String = "care_serve_${drink.name.lowercase()}"
 

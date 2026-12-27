@@ -1603,7 +1603,7 @@
     <string name="nm_care_happy">Fericită</string>
     <string name="nm_care_tasks">Sarcini zilnice</string>
     <string name="nm_care_shop">Magazin</string>
-    <string name="nm_care_bag">Obiecte</string>
+    <string name="nm_care_bag">Rucsac</string>
     <string name="nm_care_quick">Băutura de azi</string>
     <string name="nm_care_drinks">Băuturi</string>
     <string name="nm_care_clothes">Haine</string>
@@ -1614,15 +1614,22 @@
     <string name="nm_care_pet_hint">Prima mângâiere din zi aduce monede.</string>
     <string name="nm_care_done">Gata</string>
     <string name="nm_care_pet_reward">Mângâiere gata, monede +%1$d</string>
-    <string name="nm_care_limit">O băutură pe zi. După ce o cumperi, folosește-o din Obiecte.</string>
-    <string name="nm_care_sold_out">Ai cumpărat deja o băutură azi.</string>
     <string name="nm_care_poor">Nu ai destule monede.</string>
-    <string name="nm_care_buy">Cumpără</string>
-    <string name="nm_care_bought">Pusă în Obiecte</string>
-    <string name="nm_care_serve">Dă-i să bea</string>
+    <string name="nm_care_buy">Cumpără și păstrează</string>
+    <string name="nm_care_bought">Pusă în rucsac.</string>
+    <string name="nm_care_serve">Dă-i din rucsac</string>
+    <string name="nm_care_buy_serve">Cumpără și oferă</string>
+    <string name="nm_care_buy_replace">Cumpără pentru a schimba</string>
+    <string name="nm_care_replace">Schimbă cu una din rucsac</string>
+    <string name="nm_care_no_drink">Încă nu are băutură</string>
+    <string name="nm_care_no_stock">Această băutură nu mai este în rucsac.</string>
+    <string name="nm_care_stock_full">Nu mai e loc pentru această băutură.</string>
+    <string name="nm_care_quote_changed">Detaliile băuturii s-au schimbat. Verifică și încearcă din nou.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, fără monede</string>
+    <string name="nm_care_stock_note">Dacă îi dai din rucsac, folosești o băutură fără să cheltuiești monede.</string>
+    <string name="nm_care_replace_note">Când schimbi băutura, cea de acum nu se întoarce în rucsac.</string>
     <string name="nm_care_served">I-a plăcut mult. Azi dispoziția ei este Fericită.</string>
-    <string name="nm_care_already_served">Ai ales deja băutura de azi.</string>
-    <string name="nm_care_serve_hint">Alege o băutură pe zi ca să fie fericită toată ziua.</string>
     <string name="nm_care_empty_food">Încă nu sunt băuturi. Aruncă o privire în Magazin.</string>
     <string name="nm_care_empty">Încă nu sunt obiecte.</string>
     <string name="nm_care_empty_clothes">Încă nu sunt haine în magazin.</string>
@@ -1635,4 +1642,15 @@
     <string name="nm_care_balance">Monede: %1$d</string>
     <string name="nm_care_reward">Monede +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Cerere de băutură</string>
+    <string name="nm_drink_request_inventory">Din rucsac: %1$d monede din joc</string>
+    <string name="nm_drink_request_price">Preț: %1$d monede din joc</string>
+    <string name="nm_drink_request_serve">Servește din rucsac</string>
+    <string name="nm_drink_request_pay">Plătește și servește</string>
+    <string name="nm_drink_request_decline">Refuză</string>
+    <string name="nm_drink_request_too_poor">Nu ai suficiente monede. Nu s-a perceput nicio taxă.</string>
+    <string name="nm_drink_request_changed">Oferta pentru băutură s-a schimbat. Nu s-a perceput nicio taxă.</string>
+    <string name="nm_drink_request_error">Băutura nu a putut fi servită. Nu s-a perceput nicio taxă.</string>
 </resources>

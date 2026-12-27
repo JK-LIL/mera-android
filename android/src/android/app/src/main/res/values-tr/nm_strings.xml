@@ -1599,7 +1599,7 @@
     <string name="nm_care_happy">Mutlu</string>
     <string name="nm_care_tasks">Günlük görevler</string>
     <string name="nm_care_shop">Dükkân</string>
-    <string name="nm_care_bag">Eşyalar</string>
+    <string name="nm_care_bag">Sırt çantası</string>
     <string name="nm_care_quick">Bugünün içeceği</string>
     <string name="nm_care_drinks">İçecekler</string>
     <string name="nm_care_clothes">Kıyafetler</string>
@@ -1610,15 +1610,22 @@
     <string name="nm_care_pet_hint">Günün ilk okşaması jeton kazandırır.</string>
     <string name="nm_care_done">Tamam</string>
     <string name="nm_care_pet_reward">Okşama tamam, jeton +%1$d</string>
-    <string name="nm_care_limit">Günde bir içecek. Aldıktan sonra Eşyalar bölümünden kullan.</string>
-    <string name="nm_care_sold_out">Bugün zaten bir içecek aldın.</string>
     <string name="nm_care_poor">Yeterli jeton yok.</string>
-    <string name="nm_care_buy">Satın al</string>
-    <string name="nm_care_bought">Eşyalara eklendi</string>
-    <string name="nm_care_serve">Ona içecek ver</string>
+    <string name="nm_care_buy">Satın al ve sakla</string>
+    <string name="nm_care_bought">Çantaya eklendi.</string>
+    <string name="nm_care_serve">Çantadan ver</string>
+    <string name="nm_care_buy_serve">Satın al ve ver</string>
+    <string name="nm_care_buy_replace">Değiştirmek için satın al</string>
+    <string name="nm_care_replace">Çantadan yenisiyle değiştir</string>
+    <string name="nm_care_no_drink">Henüz içecek yok</string>
+    <string name="nm_care_no_stock">Çantada bu içecekten kalmadı.</string>
+    <string name="nm_care_stock_full">Bu içecek için çantada yer kalmadı.</string>
+    <string name="nm_care_quote_changed">İçecek bilgileri değişti. Kontrol edip tekrar dene.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, jeton harcanmaz</string>
+    <string name="nm_care_stock_note">Çantadan verince bir içecek kullanılır, jeton harcanmaz.</string>
+    <string name="nm_care_replace_note">İçecek değiştirildiğinde önceki içecek çantaya geri dönmez.</string>
     <string name="nm_care_served">Çok sevdi. Bugün keyfi yerinde.</string>
-    <string name="nm_care_already_served">Bugünün içeceğini zaten seçtin.</string>
-    <string name="nm_care_serve_hint">Her gün bir içecek seç, gün boyu mutlu olsun.</string>
     <string name="nm_care_empty_food">Henüz içecek yok. Dükkâna bir göz at.</string>
     <string name="nm_care_empty">Henüz eşya yok.</string>
     <string name="nm_care_empty_clothes">Dükkânda henüz kıyafet yok.</string>
@@ -1631,4 +1638,15 @@
     <string name="nm_care_balance">Jeton: %1$d</string>
     <string name="nm_care_reward">Jeton +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">İçecek isteği</string>
+    <string name="nm_drink_request_inventory">Çantadan: %1$d oyun parası</string>
+    <string name="nm_drink_request_price">Fiyat: %1$d oyun parası</string>
+    <string name="nm_drink_request_serve">Çantadan ver</string>
+    <string name="nm_drink_request_pay">Öde ve ver</string>
+    <string name="nm_drink_request_decline">Reddet</string>
+    <string name="nm_drink_request_too_poor">Yeterli oyun paran yok. Ücret alınmadı.</string>
+    <string name="nm_drink_request_changed">İçecek teklifi değişti. Ücret alınmadı.</string>
+    <string name="nm_drink_request_error">İçecek verilemedi. Ücret alınmadı.</string>
 </resources>

@@ -7,6 +7,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,23 +49,33 @@ enum class CareMood { NORMAL, HAPPY }
 /**
  * Mera's care state for one local calendar day.
  *
- * Coins and [stock] carry across days. [petted], [bought] and [todayDrink] are the day's three
- * facts: whether the head pet task paid out, whether the one daily shop purchase was made, and
- * which drink she was served. [mood] follows [todayDrink], so a happy mood cannot outlive the
- * midnight roll-over or disagree with what she was served.
+ * Coins and [stock] carry across days. [lastRewardDay] guards the daily pet reward even if the
+ * clock goes back. [mood] follows [todayDrink], the current cup for this day.
  */
 data class CareState(
     val day: LocalDate = LocalDate.now(),
     val coins: Int = 0,
     val petted: Boolean = false,
-    val bought: Boolean = false,
     val stock: Map<Drink, Int> = emptyMap(),
     val todayDrink: Drink? = null,
+    internal val lastRewardDay: LocalDate? = if (petted) day else null,
 ) {
     val mood: CareMood get() = if (todayDrink == null) CareMood.NORMAL else CareMood.HAPPY
 }
 
-enum class CareResult { PETTED, BOUGHT, SERVED, ALREADY_PETTED, SOLD_OUT, TOO_POOR, EMPTY, ALREADY_SERVED, ERROR }
+enum class CareResult { PETTED, BOUGHT, SERVED, ALREADY_PETTED, TOO_POOR, EMPTY, STOCK_FULL, QUOTE_CHANGED, ERROR }
+
+/** An offer for one drink: zero uses the backpack, a positive price buys a fresh cup. */
+internal class CareDrinkQuote(
+    val day: LocalDate,
+    val drink: Drink,
+    val price: Int,
+    val blocked: CareResult?,
+    val balance: Int?,
+) {
+    // Checked and consumed inside the engine mutex. Replaying the same approval never charges again.
+    internal var used: Boolean = false
+}
 
 /**
  * The one place the persisted text lives. [read] returns null when nothing has been saved yet and
@@ -98,14 +110,14 @@ internal fun careCalendarCheckDelayMillis(nowMillis: Long, zone: ZoneId = ZoneId
 }
 
 /**
- * The only day-change rule: a new local calendar date keeps coins and inventory, and resets the
- * pet task, the daily purchase limit and the served drink (which also resets the mood).
+ * A changed local date clears the current cup and mood, but preserves coins, inventory and the
+ * reward high-water mark. Moving the clock backward does not make another reward available.
  */
 internal fun rollCareState(state: CareState, today: LocalDate): CareState =
     if (state.day == today) {
         state
     } else {
-        state.copy(day = today, petted = false, bought = false, todayDrink = null)
+        state.copy(day = today, petted = state.lastRewardDay?.let { today <= it } == true, todayDrink = null)
     }
 
 /**
@@ -124,7 +136,8 @@ internal object CareCodec {
         append("day=").append(state.day).append('\n')
         append("coins=").append(state.coins.coerceAtLeast(0)).append('\n')
         if (state.petted) append("petted=true\n")
-        if (state.bought) append("bought=true\n")
+        state.lastRewardDay?.takeIf { it != state.day || !state.petted }
+            ?.let { append("lastRewardDay=").append(it).append('\n') }
         state.todayDrink?.let { append("today=").append(it.storageId).append('\n') }
         val held = Drink.entries.mapNotNull { drink ->
             state.stock[drink]?.takeIf { it > 0 }?.let { drink to it }
@@ -145,7 +158,7 @@ internal object CareCodec {
         var day: LocalDate? = null
         var coins: Int? = null
         var petted = false
-        var bought = false
+        var lastRewardDay: LocalDate? = null
         var today: Drink? = null
         var stock: Map<Drink, Int> = emptyMap()
         for (line in lines.subList(1, lines.size - 1)) {
@@ -157,18 +170,21 @@ internal object CareCodec {
                 "day" -> day = runCatching { LocalDate.parse(value) }.getOrNull() ?: return null
                 "coins" -> coins = value.toIntOrNull()?.takeIf { it >= 0 } ?: return null
                 "petted" -> petted = parseBoolean(value) ?: return null
-                "bought" -> bought = parseBoolean(value) ?: return null
+                "lastRewardDay" -> lastRewardDay = runCatching { LocalDate.parse(value) }.getOrNull() ?: return null
                 "today" -> Drink.fromStorageId(value)?.let { today = it }
                 "stock" -> stock = parseStock(value)
+                // Obsolete bought flag is ignored; old balances and inventory still decode.
             }
         }
+        val storedDay = day ?: return null
+        val rewardedOn = lastRewardDay ?: storedDay.takeIf { petted }
         return CareState(
-            day = day ?: return null,
+            day = storedDay,
             coins = coins ?: return null,
-            petted = petted,
-            bought = bought,
+            petted = rewardedOn?.let { storedDay <= it } == true,
             stock = stock,
             todayDrink = today,
+            lastRewardDay = rewardedOn,
         )
     }
 
@@ -219,6 +235,7 @@ internal class CareEngine(
 
     /** Text that was on disk but could not be decoded; preserved before this engine overwrites it. */
     private var unreadable: String? = null
+    private var unreadablePreserved = false
 
     /** The committed state, or null until the first successful load. */
     val state: StateFlow<CareState?> get() = _state
@@ -232,36 +249,69 @@ internal class CareEngine(
     /** Applies a day change (midnight, manual clock or time zone) if one happened. */
     suspend fun refresh(): CareState = mutex.withLock { rollLocked(loadLocked()) }
 
+    /** An unreadable record is not a zero balance. */
+    suspend fun snapshot(): CareState? = mutex.withLock {
+        val current = loadLocked()
+        if (unreadable != null) null else rollLocked(current)
+    }
+
     suspend fun pet(): CareResult = mutate { current ->
         if (current.petted) {
             CareResult.ALREADY_PETTED to null
         } else {
-            CareResult.PETTED to current.copy(petted = true, coins = addCoins(current.coins, PET_REWARD))
+            CareResult.PETTED to current.copy(
+                petted = true, coins = addCoins(current.coins, PET_REWARD), lastRewardDay = current.day,
+            )
         }
     }
 
     suspend fun buy(drink: Drink): CareResult = mutate { current ->
         when {
-            current.bought -> CareResult.SOLD_OUT to null
             current.coins < drink.price -> CareResult.TOO_POOR to null
+            current.stock[drink] == Int.MAX_VALUE -> CareResult.STOCK_FULL to null
             else -> CareResult.BOUGHT to current.copy(
                 coins = current.coins - drink.price,
-                bought = true,
                 stock = current.stock.withDrink(drink, 1),
             )
         }
     }
 
-    suspend fun serve(drink: Drink): CareResult = mutate { current ->
+    suspend fun buyAndServe(drink: Drink): CareResult = mutate { buyAndServe(it, drink) }
+
+    suspend fun serve(drink: Drink): CareResult = mutate { serveFromStock(it, drink) }
+
+    suspend fun quoteDrink(drink: Drink): CareDrinkQuote {
+        val current = snapshot() ?: return unavailableDrinkQuote(drink, today())
+        val price = if (current.stock.hasDrink(drink)) 0 else drink.price
+        val blocked = if (current.coins < price) CareResult.TOO_POOR else null
+        return CareDrinkQuote(current.day, drink, price, blocked, current.coins)
+    }
+
+    suspend fun approvedDrink(quote: CareDrinkQuote): CareResult = mutate { current ->
         when {
-            current.todayDrink != null -> CareResult.ALREADY_SERVED to null
-            (current.stock[drink] ?: 0) <= 0 -> CareResult.EMPTY to null
-            else -> CareResult.SERVED to current.copy(
-                todayDrink = drink,
-                stock = current.stock.withDrink(drink, -1),
-            )
+            unreadable != null -> CareResult.ERROR to null
+            quote.blocked != null -> quote.blocked to null
+            quote.used || quote.day != current.day -> CareResult.QUOTE_CHANGED to null
+            else -> {
+                quote.used = true
+                val drink = quote.drink
+                when (quote.price) {
+                    0 -> if (current.stock.hasDrink(drink)) serveFromStock(current, drink)
+                        else CareResult.QUOTE_CHANGED to null
+                    drink.price -> buyAndServe(current, drink)
+                    else -> CareResult.QUOTE_CHANGED to null
+                }
+            }
         }
     }
+
+    private fun buyAndServe(current: CareState, drink: Drink): Pair<CareResult, CareState?> =
+        if (current.coins < drink.price) CareResult.TOO_POOR to null
+        else CareResult.SERVED to current.copy(coins = current.coins - drink.price, todayDrink = drink)
+
+    private fun serveFromStock(current: CareState, drink: Drink): Pair<CareResult, CareState?> =
+        if (!current.stock.hasDrink(drink)) CareResult.EMPTY to null
+        else CareResult.SERVED to current.copy(todayDrink = drink, stock = current.stock.withDrink(drink, -1))
 
     private suspend fun mutate(decide: (CareState) -> Pair<CareResult, CareState?>): CareResult =
         mutex.withLock {
@@ -272,6 +322,7 @@ internal class CareEngine(
             } catch (_: Exception) {
                 return@withLock CareResult.ERROR
             }
+            currentCoroutineContext().ensureActive()
             val (result, next) = decide(current)
             if (next == null) return@withLock result
             commit(result, next)
@@ -322,7 +373,7 @@ internal class CareEngine(
      */
     private suspend fun write(next: CareState): Boolean {
         val damaged = unreadable
-        if (damaged != null) {
+        if (damaged != null && !unreadablePreserved) {
             val kept = try {
                 withContext(io) { storage.preserveUnreadable(damaged) }
             } catch (e: CancellationException) {
@@ -331,10 +382,12 @@ internal class CareEngine(
                 false
             }
             if (!kept) return false
-            unreadable = null
+            unreadablePreserved = true
         }
         return try {
-            withContext(io) { storage.write(CareCodec.encode(next)) }
+            withContext(io) { storage.write(CareCodec.encode(next)) }.also { written ->
+                if (written) unreadable = null
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -345,6 +398,11 @@ internal class CareEngine(
 
 private fun addCoins(coins: Int, added: Int): Int =
     (coins.toLong() + added).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+internal fun unavailableDrinkQuote(drink: Drink, day: LocalDate): CareDrinkQuote =
+    CareDrinkQuote(day, drink, drink.price, CareResult.ERROR, balance = null)
+
+private fun Map<Drink, Int>.hasDrink(drink: Drink): Boolean = (this[drink] ?: 0) > 0
 
 /** A new map with [drink] adjusted by [delta]; a zero balance is removed rather than kept as an entry. */
 private fun Map<Drink, Int>.withDrink(drink: Drink, delta: Int): Map<Drink, Int> {

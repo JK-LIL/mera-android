@@ -69,12 +69,10 @@ internal class FileCareStorage(private val file: File) : CareStorage {
 }
 
 /**
- * Mera's local care model: one source of truth for coins, the day's pet task, the daily drink
- * purchase limit, the inventory and the drink she was served today.
+ * Mera's local care model: one source for coins, the pet task, the backpack and the current cup.
  *
- * A screen reads [state] in composition and calls [pet], [buy] and [serve] from
- * `rememberCoroutineScope().launch`. All three are suspend functions and return only after the
- * transaction's decision is on disk; they never touch the UI thread for storage. The flow is
+ * Screens collect [state] in composition and call suspend mutations from a coroutine. Successful
+ * mutations return only once committed, without UI-thread storage access. The flow is
  * refreshed at the next local midnight, on a system date, clock or time zone change, when a
  * screen comes to the foreground, and before every transaction, so re-entering the app or
  * changing the phone's date never shows yesterday's tasks as today's.
@@ -113,21 +111,35 @@ object MeraCare {
     /** Today's first real head pet; pays [PET_REWARD] once and returns [CareResult.PETTED]. */
     suspend fun pet(context: Context): CareResult = perform(context) { it.pet() }
 
-    /** Buys one drink into the inventory; one purchase in total per local calendar day. */
+    /** Pays for one drink and puts it into the backpack, leaving the current cup alone. */
     suspend fun buy(context: Context, drink: Drink): CareResult = perform(context) { it.buy(drink) }
 
-    /** Gives Mera one drink from the inventory; one drink in total per local calendar day. */
+    /** Pays for and replaces the current cup in one transaction, without using the backpack. */
+    suspend fun buyAndServe(context: Context, drink: Drink): CareResult = perform(context) { it.buyAndServe(drink) }
+
+    /** Uses one drink from the backpack and replaces the current cup at no cost. */
     suspend fun serve(context: Context, drink: Drink): CareResult = perform(context) { it.serve(drink) }
 
+    /** The same committed, date-adjusted care state used by the UI, or null if unavailable. */
+    internal suspend fun snapshot(context: Context): CareState? = withEngine(context, null) { it.snapshot() }
+
+    internal suspend fun quoteDrink(context: Context, drink: Drink): CareDrinkQuote =
+        withEngine(context, unavailableDrinkQuote(drink, java.time.LocalDate.now())) { it.quoteDrink(drink) }
+
+    /** Only call after the user approves this exact quote. Never substitutes the other source. */
+    internal suspend fun approvedDrink(context: Context, quote: CareDrinkQuote): CareResult =
+        perform(context) { it.approvedDrink(quote) }
+
     private suspend fun perform(context: Context, action: suspend (CareEngine) -> CareResult): CareResult =
+        withEngine(context, CareResult.ERROR, action)
+
+    private suspend fun <T> withEngine(context: Context, fallback: T, action: suspend (CareEngine) -> T): T =
         try {
             action(activeEngine(context))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // Storage unavailable before the engine could even be built; the engine itself
-            // already reports its own failed reads and writes as ERROR.
-            CareResult.ERROR
+            fallback
         }
 
     private fun activeEngine(context: Context): CareEngine {

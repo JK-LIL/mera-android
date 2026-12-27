@@ -182,6 +182,10 @@ class MinisAccessibilityService : AccessibilityService() {
         } catch (_: Throwable) { null to null }
     }
 
+    // nanoMuse: check the current target before the app's own automation injects input.
+    private fun nmCheckoutBlocksGesture(): Boolean =
+        io.github.nanomuse.care.DrinkRequestGate.blocksOperatorTap(packageName) { foregroundPackage().first }
+
     fun dispatchSimpleGesture(path: Path, startTime: Long, durationMs: Long, timeoutMs: Long = 5000): Boolean {
         val stroke = GestureDescription.StrokeDescription(path, startTime, durationMs)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
@@ -191,7 +195,11 @@ class MinisAccessibilityService : AccessibilityService() {
             override fun onCompleted(g: GestureDescription?) { ok[0] = true; done.countDown() }
             override fun onCancelled(g: GestureDescription?) { ok[0] = false; done.countDown() }
         }
-        Handler(Looper.getMainLooper()).post { dispatchGesture(gesture, callback, null) }
+        // nanoMuse: recheck on the dispatch thread, not only when the action was queued.
+        Handler(Looper.getMainLooper()).post {
+            if (nmCheckoutBlocksGesture()) done.countDown()
+            else dispatchGesture(gesture, callback, null)
+        }
         return done.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) && ok[0]
     }
 
@@ -217,6 +225,11 @@ class MinisAccessibilityService : AccessibilityService() {
         val done = java.util.concurrent.CountDownLatch(1)
         val ok = booleanArrayOf(false)
         Handler(Looper.getMainLooper()).post {
+            // nanoMuse: multi-touch uses the same checkout guard as a simple gesture.
+            if (nmCheckoutBlocksGesture()) {
+                done.countDown()
+                return@post
+            }
             dispatchGesture(gesture, object : GestureResultCallback() {
                 override fun onCompleted(g: GestureDescription?) { ok[0] = true; done.countDown() }
                 override fun onCancelled(g: GestureDescription?) { ok[0] = false; done.countDown() }

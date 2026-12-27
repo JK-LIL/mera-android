@@ -174,7 +174,6 @@ class MeraCareStorageTest {
                     day = day1,
                     coins = 4,
                     petted = true,
-                    bought = true,
                     stock = mapOf(Drink.ORANGE to 1),
                 ),
                 saved,
@@ -183,14 +182,14 @@ class MeraCareStorageTest {
 
             val reopened = CareEngine(FileCareStorage(file), { day1 }, Dispatchers.Unconfined)
             assertEquals(saved, reopened.load())
-            assertEquals(CareResult.SOLD_OUT, reopened.buy(Drink.BOBA))
+            assertEquals(CareResult.TOO_POOR, reopened.buy(Drink.BOBA))
             assertEquals(saved, reopened.state.value)
             assertEquals(saved, CareCodec.decode(file.readText()))
 
             val nextDay = CareEngine(FileCareStorage(file), { day2 }, Dispatchers.Unconfined)
             val rolled = nextDay.load()
             assertEquals(
-                CareState(day = day2, coins = 4, stock = mapOf(Drink.ORANGE to 1)),
+                CareState(day = day2, coins = 4, stock = mapOf(Drink.ORANGE to 1), lastRewardDay = day1),
                 rolled,
             )
             assertEquals(rolled, CareCodec.decode(file.readText()))
@@ -202,7 +201,6 @@ class MeraCareStorageTest {
                 day = day2,
                 coins = 6,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.BERRY to 1),
                 todayDrink = Drink.ORANGE,
             )

@@ -14,6 +14,14 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added drink request cards to ordinary Android chat. The card shows the specific drink and either the price in game coins or that a stored cup will be used. Only approving the displayed action serves the drink. Added the current drink, mood and coin balance to the end of the ordinary chat system prompt.
+
+  在 Android 普通聊天中加入饮品申请卡。卡片标明具体饮品、游戏金币价格或从背包取用，只有同意卡面操作才会给 Mera 喝。在普通聊天的系统提示词末尾加入她当前的饮品、心情和金币余额。
+
+- Removed daily limits on buying and changing drinks. The shop can now store a purchase in the backpack or serve it right away, and stored cups can replace the current drink without spending more coins. Kept the daily head-petting reward.
+
+  取消每日购买和换饮次数限制。商店可以买入背包，也可以买来直接喝；从背包取一杯换饮不扣金币。保留每日摸头奖励。
+
 - Updated ordinary chat to introduce the assistant by the current `SOUL.md` name, or Mera by default, instead of the model or service name. Kept custom names and personalities, and distinguished explicit questions about the model or service from questions about the character.
 
   普通聊天的自我介绍改用 `SOUL.md` 中当前的角色名，未设置时用 Mera，不再把模型或服务名当作角色名。保留自定义名字和人格，并区分询问角色与明确询问模型或服务的问题。
@@ -41,7 +49,7 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Kept a still image of Mera beside her drink on Android 16 until the header detected the character in the animated view.
 - Switched the header avatar with a served drink to software rendering on Android 16 to avoid a graphics error that could leave Mera invisible or close the app.
 - Changed the chat's top and bottom edge stretch to scale only the message list, leaving the header and composer in place, and kept the high refresh request on through the stretch and its rebound.
-- Added a daily care loop to the Android pet page. Each local calendar day, the first head pet gives 10 coins and completes the petting task without a claim step. The shop has Drinks for purchase and a reserved Clothes tab; Drinks sells freshly squeezed orange juice, bubble tea, strawberry milk and matcha latte, allowing one purchase in total per day. Buying adds the cup to the Food tab of Items without choosing today's drink. The Items panel has Food, Items and Decor tabs, with only Food holding stock and no separate drinks stock tab. Serving one cup from Food or the *Today’s drink* shortcut, which uses that stock, takes it from stock and makes Mera happy until local midnight; only one cup can be served per day. At a new local date the reward, shop limit and petting task refresh, today's drink clears and the mood returns to normal, while coins and stock remain. Care state is kept on this phone.
+- Added a daily care loop to the Android pet page. Each local calendar day, the first head pet gave 10 coins and completed the petting task without a claim step. At a new local date, the petting task and reward reset, today's drink cleared and the mood returned to normal, while coins and stock remained on the phone.
 - Added today's drink to Mera's main-screen header outside her avatar circle. While she works, the avatar occasionally raises a matching cup with the short bubble *A little break~*; the animation is decorative and does not use stock.
 - Fixed the working drink animation drawing a second pair of paws. While Mera works with a served drink, she now pauses typing and uses her original two front paws to push the laptop aside, reach for the matching cup, bring it to her mouth for a sip with the short bubble *A little break~*, set it down and pull the laptop back before typing again. Ending, pausing or stopping the run, or losing the avatar or served drink, stops the sequence and restores her normal pose. The cup remains decorative and never consumes stock or changes coins, today's drink or mood.
 - Redrew the two typing front paws on Mera's working avatar with rounder toes and soft, pearl-white fur at the wrists. The same paws reach for the cup during the header sip, her hind paws stay hidden while she works, and the resting paws and the full-screen pet are unchanged.

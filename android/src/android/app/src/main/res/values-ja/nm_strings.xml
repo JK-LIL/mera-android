@@ -1595,7 +1595,7 @@
     <string name="nm_care_happy">うれしい</string>
     <string name="nm_care_tasks">毎日のタスク</string>
     <string name="nm_care_shop">おみせ</string>
-    <string name="nm_care_bag">アイテム</string>
+    <string name="nm_care_bag">バッグ</string>
     <string name="nm_care_quick">今日のドリンク</string>
     <string name="nm_care_drinks">ドリンク</string>
     <string name="nm_care_clothes">お洋服</string>
@@ -1606,15 +1606,22 @@
     <string name="nm_care_pet_hint">1日1回、頭をなでるとコインがもらえます。</string>
     <string name="nm_care_done">完了</string>
     <string name="nm_care_pet_reward">なでなで完了、コイン +%1$d</string>
-    <string name="nm_care_limit">1日1杯まで。買ったあとはアイテムから使えます。</string>
-    <string name="nm_care_sold_out">今日はもうドリンクを買いました。</string>
     <string name="nm_care_poor">コインが足りません。</string>
-    <string name="nm_care_buy">買う</string>
-    <string name="nm_care_bought">アイテムに入れたよ</string>
-    <string name="nm_care_serve">飲ませてあげる</string>
+    <string name="nm_care_buy">買ってしまう</string>
+    <string name="nm_care_bought">バッグに入れました。</string>
+    <string name="nm_care_serve">バッグから渡す</string>
+    <string name="nm_care_buy_serve">買って渡す</string>
+    <string name="nm_care_buy_replace">買って取り替える</string>
+    <string name="nm_care_replace">バッグから取り替える</string>
+    <string name="nm_care_no_drink">まだドリンクはありません</string>
+    <string name="nm_care_no_stock">バッグにこのドリンクはありません。</string>
+    <string name="nm_care_stock_full">このドリンクはこれ以上入りません。</string>
+    <string name="nm_care_quote_changed">ドリンクの情報が変わりました。確認してからやり直してください。</string>
+    <string name="nm_care_paid_action">%1$s：%2$s、%3$s</string>
+    <string name="nm_care_stock_action">%1$s：%2$s、コイン消費なし</string>
+    <string name="nm_care_stock_note">バッグからドリンクを1つ使います。コインは減りません。</string>
+    <string name="nm_care_replace_note">取り替えたドリンクはバッグに戻りません。</string>
     <string name="nm_care_served">とても気に入ったみたい。今日はうれしいきもちです。</string>
-    <string name="nm_care_already_served">今日のドリンクはもう選びました。</string>
-    <string name="nm_care_serve_hint">毎日1杯選ぶと、1日中うれしいきもちでいられます。</string>
     <string name="nm_care_empty_food">まだドリンクがありません。おみせをのぞいてみてね。</string>
     <string name="nm_care_empty">まだアイテムがありません。</string>
     <string name="nm_care_empty_clothes">まだおみせに服がありません。</string>
@@ -1627,4 +1634,15 @@
     <string name="nm_care_balance">コイン %1$d</string>
     <string name="nm_care_reward">コイン +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">飲み物のおねだり</string>
+    <string name="nm_drink_request_inventory">バッグから1杯：ゲーム内コイン %1$d 枚</string>
+    <string name="nm_drink_request_price">価格：ゲーム内コイン %1$d 枚</string>
+    <string name="nm_drink_request_serve">バッグから渡す</string>
+    <string name="nm_drink_request_pay">支払って渡す</string>
+    <string name="nm_drink_request_decline">断る</string>
+    <string name="nm_drink_request_too_poor">ゲーム内コインが足りません。コインは消費されていません。</string>
+    <string name="nm_drink_request_changed">飲み物の提示条件が変わりました。コインは消費されていません。</string>
+    <string name="nm_drink_request_error">飲み物を渡せませんでした。コインは消費されていません。</string>
 </resources>

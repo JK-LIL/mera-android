@@ -1599,7 +1599,7 @@
     <string name="nm_care_happy">Fröhlich</string>
     <string name="nm_care_tasks">Tagesaufgaben</string>
     <string name="nm_care_shop">Laden</string>
-    <string name="nm_care_bag">Sachen</string>
+    <string name="nm_care_bag">Rucksack</string>
     <string name="nm_care_quick">Heutiges Getränk</string>
     <string name="nm_care_drinks">Getränke</string>
     <string name="nm_care_clothes">Kleidung</string>
@@ -1610,15 +1610,22 @@
     <string name="nm_care_pet_hint">Das erste Köpfchenstreicheln am Tag bringt Münzen.</string>
     <string name="nm_care_done">Erledigt</string>
     <string name="nm_care_pet_reward">Köpfchen gestreichelt, Münzen +%1$d</string>
-    <string name="nm_care_limit">Ein Getränk pro Tag. Nach dem Kauf findest du es bei den Sachen.</string>
-    <string name="nm_care_sold_out">Du hast heute schon ein Getränk gekauft.</string>
     <string name="nm_care_poor">Nicht genug Münzen.</string>
-    <string name="nm_care_buy">Kaufen</string>
-    <string name="nm_care_bought">In die Sachen gelegt</string>
-    <string name="nm_care_serve">Ihr ein Getränk geben</string>
+    <string name="nm_care_buy">Kaufen und lagern</string>
+    <string name="nm_care_bought">Im Rucksack verstaut.</string>
+    <string name="nm_care_serve">Aus dem Rucksack geben</string>
+    <string name="nm_care_buy_serve">Kaufen und geben</string>
+    <string name="nm_care_buy_replace">Kaufen und ersetzen</string>
+    <string name="nm_care_replace">Aus dem Rucksack ersetzen</string>
+    <string name="nm_care_no_drink">Noch kein Getränk</string>
+    <string name="nm_care_no_stock">Dieses Getränk ist nicht mehr im Rucksack.</string>
+    <string name="nm_care_stock_full">Kein Platz mehr für dieses Getränk.</string>
+    <string name="nm_care_quote_changed">Die Getränkedaten haben sich geändert. Bitte prüfe sie und versuche es erneut.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, ohne Münzen</string>
+    <string name="nm_care_stock_note">Ein Getränk aus dem Rucksack kostet keine Münzen und wird aus dem Vorrat genommen.</string>
+    <string name="nm_care_replace_note">Beim Wechsel kommt das aktuelle Getränk nicht zurück in den Rucksack.</string>
     <string name="nm_care_served">Sie liebt es. Heute ist sie fröhlich.</string>
-    <string name="nm_care_already_served">Du hast heute schon ein Getränk gewählt.</string>
-    <string name="nm_care_serve_hint">Wähle täglich ein Getränk, dann bleibt sie den ganzen Tag fröhlich.</string>
     <string name="nm_care_empty_food">Noch keine Getränke. Schau im Laden vorbei.</string>
     <string name="nm_care_empty">Noch keine Sachen.</string>
     <string name="nm_care_empty_clothes">Noch keine Kleidung im Laden.</string>
@@ -1631,4 +1638,15 @@
     <string name="nm_care_balance">Münzen: %1$d</string>
     <string name="nm_care_reward">Münzen +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Getränkewunsch</string>
+    <string name="nm_drink_request_inventory">Aus dem Rucksack: %1$d Spielmünzen</string>
+    <string name="nm_drink_request_price">Preis: %1$d Spielmünzen</string>
+    <string name="nm_drink_request_serve">Aus dem Rucksack servieren</string>
+    <string name="nm_drink_request_pay">Bezahlen und servieren</string>
+    <string name="nm_drink_request_decline">Ablehnen</string>
+    <string name="nm_drink_request_too_poor">Nicht genug Spielmünzen. Es wurde nichts abgebucht.</string>
+    <string name="nm_drink_request_changed">Das Getränkeangebot hat sich geändert. Es wurde nichts abgebucht.</string>
+    <string name="nm_drink_request_error">Das Getränk konnte nicht serviert werden. Es wurde nichts abgebucht.</string>
 </resources>

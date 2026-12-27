@@ -1599,7 +1599,7 @@
     <string name="nm_care_happy">Feliz</string>
     <string name="nm_care_tasks">Tareas diarias</string>
     <string name="nm_care_shop">Tienda</string>
-    <string name="nm_care_bag">Objetos</string>
+    <string name="nm_care_bag">Mochila</string>
     <string name="nm_care_quick">Bebida de hoy</string>
     <string name="nm_care_drinks">Bebidas</string>
     <string name="nm_care_clothes">Ropa</string>
@@ -1610,15 +1610,22 @@
     <string name="nm_care_pet_hint">La primera caricia del día da monedas.</string>
     <string name="nm_care_done">Hecho</string>
     <string name="nm_care_pet_reward">Caricia hecha, monedas +%1$d</string>
-    <string name="nm_care_limit">Una bebida al día. Después de comprarla, úsala desde Objetos.</string>
-    <string name="nm_care_sold_out">Ya compraste una bebida hoy.</string>
     <string name="nm_care_poor">No tienes monedas suficientes.</string>
-    <string name="nm_care_buy">Comprar</string>
-    <string name="nm_care_bought">Guardada en Objetos</string>
-    <string name="nm_care_serve">Dale de beber</string>
+    <string name="nm_care_buy">Comprar y guardar</string>
+    <string name="nm_care_bought">Guardada en la mochila.</string>
+    <string name="nm_care_serve">Dar de la mochila</string>
+    <string name="nm_care_buy_serve">Comprar y dar</string>
+    <string name="nm_care_buy_replace">Comprar para cambiar</string>
+    <string name="nm_care_replace">Cambiar desde la mochila</string>
+    <string name="nm_care_no_drink">Aún no hay bebida</string>
+    <string name="nm_care_no_stock">Ya no queda esta bebida en la mochila.</string>
+    <string name="nm_care_stock_full">No cabe más de esta bebida.</string>
+    <string name="nm_care_quote_changed">Los datos de la bebida cambiaron. Compruébalos y vuelve a intentarlo.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, sin gastar monedas</string>
+    <string name="nm_care_stock_note">Si le das una bebida de la mochila, usas una unidad sin gastar monedas.</string>
+    <string name="nm_care_replace_note">Al cambiar de bebida, la actual no vuelve a la mochila.</string>
     <string name="nm_care_served">Le encanta. Hoy su ánimo es Feliz.</string>
-    <string name="nm_care_already_served">Ya elegiste tu bebida de hoy.</string>
-    <string name="nm_care_serve_hint">Elige una bebida cada día y la tendrás contenta todo el día.</string>
     <string name="nm_care_empty_food">Aún no hay bebidas. Echa un vistazo a la tienda.</string>
     <string name="nm_care_empty">Aún no hay objetos.</string>
     <string name="nm_care_empty_clothes">Aún no hay ropa en la tienda.</string>
@@ -1631,4 +1638,15 @@
     <string name="nm_care_balance">Monedas: %1$d</string>
     <string name="nm_care_reward">Monedas +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Solicitud de bebida</string>
+    <string name="nm_drink_request_inventory">De la mochila: %1$d monedas del juego</string>
+    <string name="nm_drink_request_price">Precio: %1$d monedas del juego</string>
+    <string name="nm_drink_request_serve">Servir de la mochila</string>
+    <string name="nm_drink_request_pay">Pagar y servir</string>
+    <string name="nm_drink_request_decline">Rechazar</string>
+    <string name="nm_drink_request_too_poor">No hay suficientes monedas. No se ha cobrado nada.</string>
+    <string name="nm_drink_request_changed">La oferta de bebida ha cambiado. No se ha cobrado nada.</string>
+    <string name="nm_drink_request_error">No se ha podido servir la bebida. No se ha cobrado nada.</string>
 </resources>

@@ -44,7 +44,7 @@ class CareContentTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    @Test fun shopHasTwoTabsAndBuyingOnlyAddsDrinksToFood() {
+    @Test fun shopStoresRepeatedPurchasesWithoutChangingTheCup() {
         val fixture = CareFixture(CareState(day = DAY, coins = 20))
         showCare(fixture)
 
@@ -75,19 +75,18 @@ class CareContentTest {
         compose.onNodeWithTag(buyTag(Drink.ORANGE)).performScrollTo().performClick()
         compose.waitForIdle()
 
-        assertEquals(listOf(Drink.ORANGE), fixture.buys)
+        compose.onNodeWithTag(buyTag(Drink.ORANGE)).performScrollTo().assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(Drink.ORANGE, Drink.ORANGE), fixture.buys)
         assertTrue(fixture.serves.isEmpty())
-        assertEquals(14, fixture.state.coins)
-        assertEquals(mapOf(Drink.ORANGE to 1), fixture.state.stock)
-        assertTrue(fixture.state.bought)
+        assertTrue(fixture.directBuys.isEmpty())
+        assertEquals(8, fixture.state.coins)
+        assertEquals(mapOf(Drink.ORANGE to 2), fixture.state.stock)
         assertNull(fixture.state.todayDrink)
 
-        assertTaggedText("care_coin_value", "14")
+        assertTaggedText("care_coin_value", "8")
         assertTaggedText("care_mood_value", text(R.string.nm_care_normal))
-        compose.onNodeWithText(text(R.string.nm_care_sold_out)).performScrollTo().assertIsDisplayed()
-        for (drink in Drink.entries) {
-            compose.onNodeWithTag(buyTag(drink)).assertIsNotEnabled()
-        }
 
         compose.onNodeWithTag("care_close").performClick()
         compose.waitForIdle()
@@ -100,10 +99,42 @@ class CareContentTest {
             compose.onNodeWithTag(tab).assertDoesNotExist()
         }
         selectTab("care_panel_bag", "care_tab_food")
-        assertTaggedText(stockTag(Drink.ORANGE), text(R.string.nm_care_count, 1))
+        assertTaggedText(stockTag(Drink.ORANGE), text(R.string.nm_care_count, 2))
         compose.onNodeWithTag(serveTag(Drink.ORANGE)).performScrollTo().assertIsEnabled()
         // Buying added stock but did not choose today's drink.
         assertTaggedText("care_mood_value", text(R.string.nm_care_normal))
+    }
+
+    @Test fun directPurchasesServeAndReplaceWithoutUsingOrReturningStock() {
+        val stock = mapOf(Drink.ORANGE to 2, Drink.BERRY to 1)
+        val coins = Drink.ORANGE.price + Drink.BERRY.price
+        val fixture = CareFixture(CareState(day = DAY, coins = coins, stock = stock))
+        showCare(fixture)
+
+        compose.onNodeWithTag("care_dock_shop").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(buyAndServeTag(Drink.ORANGE)).performScrollTo()
+            .assertTextEquals(text(R.string.nm_care_buy_serve)).performClick()
+        compose.waitForIdle()
+        assertEquals(Drink.ORANGE, fixture.state.todayDrink)
+        assertEquals(Drink.BERRY.price, fixture.state.coins)
+        assertEquals(stock, fixture.state.stock)
+
+        compose.onNodeWithTag(buyAndServeTag(Drink.BERRY)).performScrollTo()
+            .assertTextEquals(text(R.string.nm_care_buy_replace)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Drink.ORANGE, Drink.BERRY), fixture.directBuys)
+        assertTrue(fixture.serves.isEmpty())
+        assertTrue(fixture.buys.isEmpty())
+        assertEquals(Drink.BERRY, fixture.state.todayDrink)
+        assertEquals(0, fixture.state.coins)
+        assertEquals(stock, fixture.state.stock)
+        for (drink in Drink.entries) {
+            compose.onNodeWithTag(buyTag(drink)).assertIsNotEnabled()
+            compose.onNodeWithTag(buyAndServeTag(drink)).assertIsNotEnabled()
+        }
+        assertTaggedText("care_coin_value", "0")
+        assertTaggedText("care_mood_value", text(R.string.nm_care_happy))
     }
 
     @Test fun foodTabUsesStockWhileItemsAndDecorStayEmpty() {
@@ -112,7 +143,6 @@ class CareContentTest {
                 day = DAY,
                 coins = 4,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 2, Drink.BERRY to 1),
             ),
         )
@@ -168,15 +198,23 @@ class CareContentTest {
 
         assertTaggedText("care_coin_value", "4")
         assertTaggedText("care_mood_value", text(R.string.nm_care_happy))
-        compose.onNodeWithText(text(R.string.nm_care_already_served))
-            .performScrollTo()
-            .assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.nm_care_today, text(R.string.nm_care_orange)))
+            .performScrollTo().assertIsDisplayed()
         assertTaggedText(stockTag(Drink.ORANGE), text(R.string.nm_care_count, 1))
-        compose.onNodeWithTag(serveTag(Drink.ORANGE)).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag(serveTag(Drink.BERRY)).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.nm_care_done))
-            .performScrollTo()
-            .assertIsDisplayed()
+        compose.onNodeWithTag(serveTag(Drink.ORANGE)).performScrollTo().assertIsEnabled()
+            .assertTextEquals(text(R.string.nm_care_replace)).performClick()
+        compose.waitForIdle()
+        assertEquals(Drink.ORANGE, fixture.state.todayDrink)
+        assertEquals(mapOf(Drink.BERRY to 1), fixture.state.stock)
+        assertEquals(4, fixture.state.coins)
+        compose.onNodeWithTag(serveTag(Drink.ORANGE)).assertDoesNotExist()
+
+        compose.onNodeWithTag(serveTag(Drink.BERRY)).performScrollTo().assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Drink.ORANGE, Drink.ORANGE, Drink.BERRY), fixture.serves)
+        assertEquals(Drink.BERRY, fixture.state.todayDrink)
+        assertTrue(fixture.state.stock.isEmpty())
+        assertEquals(4, fixture.state.coins)
     }
 
     @Test fun quickEntryUsesFoodStockAndThenShowsTheServedState() {
@@ -185,7 +223,6 @@ class CareContentTest {
                 day = DAY,
                 coins = 4,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 2, Drink.BERRY to 1),
             ),
         )
@@ -209,20 +246,22 @@ class CareContentTest {
         assertEquals(mapOf(Drink.ORANGE to 2), fixture.state.stock)
         assertEquals(Drink.BERRY, fixture.state.todayDrink)
 
-        for (drink in Drink.entries) {
-            compose.onNodeWithTag(stockTag(drink)).assertDoesNotExist()
-            compose.onNodeWithTag(serveTag(drink)).assertDoesNotExist()
-        }
+        compose.onNodeWithTag(stockTag(Drink.BERRY)).assertDoesNotExist()
+        assertTaggedText(stockTag(Drink.ORANGE), text(R.string.nm_care_count, 2))
         compose.onNodeWithTag("care_go_shop").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.nm_care_today, text(R.string.nm_care_berry)))
-            .performScrollTo()
-            .assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.nm_care_served))
-            .performScrollTo()
-            .assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.nm_care_sip))
-            .performScrollTo()
-            .assertIsDisplayed()
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.nm_care_sip)).performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithTag(serveTag(Drink.ORANGE)).performScrollTo().assertIsEnabled()
+            .assertTextEquals(text(R.string.nm_care_replace)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Drink.BERRY, Drink.ORANGE), fixture.serves)
+        assertEquals(4, fixture.state.coins)
+        assertEquals(mapOf(Drink.ORANGE to 1), fixture.state.stock)
+        assertEquals(Drink.ORANGE, fixture.state.todayDrink)
+        compose.onNodeWithText(text(R.string.nm_care_today, text(R.string.nm_care_orange)))
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test fun emptyFoodAndQuickOfferTheShopWhileItemsAndDecorAreEmpty() {
@@ -277,7 +316,6 @@ class CareContentTest {
             CareState(
                 day = DAY,
                 coins = 4,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 1),
                 todayDrink = Drink.ORANGE,
             ),
@@ -315,6 +353,7 @@ class CareContentTest {
                 CareContent(
                     state = fixture.state,
                     onBuy = fixture::buy,
+                    onBuyAndServe = fixture::buyAndServe,
                     onServe = fixture::serve,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -339,6 +378,8 @@ class CareContentTest {
 
     private fun buyTag(drink: Drink) = "care_buy_${drink.name.lowercase()}"
 
+    private fun buyAndServeTag(drink: Drink) = CareTags.buyAndServe(drink)
+
     private fun serveTag(drink: Drink) = "care_serve_${drink.name.lowercase()}"
 
     private fun stockTag(drink: Drink) = "care_stock_${drink.name.lowercase()}"
@@ -355,26 +396,32 @@ class CareContentTest {
 private class CareFixture(initial: CareState) {
     var state by mutableStateOf(initial)
     val buys = mutableListOf<Drink>()
+    val directBuys = mutableListOf<Drink>()
     val serves = mutableListOf<Drink>()
 
     fun buy(drink: Drink) {
         buys += drink
-        check(!state.bought && state.coins >= drink.price) {
+        check(state.coins >= drink.price) {
             "The HUD offered a purchase the care rules would reject"
         }
         val stock = state.stock.toMutableMap()
         stock[drink] = (stock[drink] ?: 0) + 1
         state = state.copy(
             coins = state.coins - drink.price,
-            bought = true,
             stock = stock,
         )
+    }
+
+    fun buyAndServe(drink: Drink) {
+        directBuys += drink
+        check(state.coins >= drink.price)
+        state = state.copy(coins = state.coins - drink.price, todayDrink = drink)
     }
 
     fun serve(drink: Drink) {
         serves += drink
         val count = state.stock[drink] ?: 0
-        check(state.todayDrink == null && count > 0) {
+        check(count > 0) {
             "The HUD offered a serve the care rules would reject"
         }
         val stock = state.stock.toMutableMap()

@@ -13,10 +13,10 @@ class MeraPetTouchFeedbackTest {
             CareResult.BOUGHT,
             CareResult.SERVED,
             CareResult.ALREADY_PETTED,
-            CareResult.SOLD_OUT,
             CareResult.TOO_POOR,
             CareResult.EMPTY,
-            CareResult.ALREADY_SERVED,
+            CareResult.STOCK_FULL,
+            CareResult.QUOTE_CHANGED,
         )) {
             assertNull("$result must stay silent", meraPetTouchFeedback(result))
         }

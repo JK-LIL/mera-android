@@ -1599,7 +1599,7 @@
     <string name="nm_care_happy">Masaya</string>
     <string name="nm_care_tasks">Araw-araw na gawain</string>
     <string name="nm_care_shop">Tindahan</string>
-    <string name="nm_care_bag">Mga gamit</string>
+    <string name="nm_care_bag">Bag</string>
     <string name="nm_care_quick">Inumin ngayon</string>
     <string name="nm_care_drinks">Mga inumin</string>
     <string name="nm_care_clothes">Mga damit</string>
@@ -1610,15 +1610,22 @@
     <string name="nm_care_pet_hint">May barya ang unang haplos mo bawat araw.</string>
     <string name="nm_care_done">Tapos</string>
     <string name="nm_care_pet_reward">Tapos na ang haplos, barya +%1$d</string>
-    <string name="nm_care_limit">Isang inumin bawat araw. Pagkatapos bilhin, gamitin ito sa Mga gamit.</string>
-    <string name="nm_care_sold_out">Nakabili ka na ng inumin ngayon.</string>
     <string name="nm_care_poor">Kulang ang barya.</string>
-    <string name="nm_care_buy">Bilhin</string>
-    <string name="nm_care_bought">Nasa Mga gamit na</string>
-    <string name="nm_care_serve">Bigyan siya ng inumin</string>
+    <string name="nm_care_buy">Bilhin at itabi</string>
+    <string name="nm_care_bought">Nasa bag na.</string>
+    <string name="nm_care_serve">Ibigay mula sa bag</string>
+    <string name="nm_care_buy_serve">Bilhin at ibigay</string>
+    <string name="nm_care_buy_replace">Bilhing pamalit</string>
+    <string name="nm_care_replace">Palitan mula sa bag</string>
+    <string name="nm_care_no_drink">Wala pang inumin</string>
+    <string name="nm_care_no_stock">Ubos na sa bag ang inuming ito.</string>
+    <string name="nm_care_stock_full">Wala nang puwang para sa inuming ito.</string>
+    <string name="nm_care_quote_changed">Nagbago ang detalye ng inumin. Suriin ito at subukan ulit.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, walang bawas na barya</string>
+    <string name="nm_care_stock_note">Kapag kumuha sa bag, isang inumin ang mababawas pero walang bawas na barya.</string>
+    <string name="nm_care_replace_note">Hindi babalik sa bag ang kasalukuyang inumin kapag pinalitan ito.</string>
     <string name="nm_care_served">Nagustuhan niya ito. Masaya siya ngayong araw.</string>
-    <string name="nm_care_already_served">Nakapili ka na ng inumin ngayon.</string>
-    <string name="nm_care_serve_hint">Pumili ng isang inumin bawat araw para masaya siya buong araw.</string>
     <string name="nm_care_empty_food">Wala pang inumin. Tingnan ang Tindahan.</string>
     <string name="nm_care_empty">Wala pang gamit.</string>
     <string name="nm_care_empty_clothes">Wala pang damit sa tindahan.</string>
@@ -1631,4 +1638,15 @@
     <string name="nm_care_balance">Barya: %1$d</string>
     <string name="nm_care_reward">Barya +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Hiling na inumin</string>
+    <string name="nm_drink_request_inventory">Mula sa bag: %1$d barya sa laro</string>
+    <string name="nm_drink_request_price">Presyo: %1$d barya sa laro</string>
+    <string name="nm_drink_request_serve">Ihain mula sa bag</string>
+    <string name="nm_drink_request_pay">Bayaran at ihain</string>
+    <string name="nm_drink_request_decline">Tanggihan</string>
+    <string name="nm_drink_request_too_poor">Kulang ang barya sa laro. Walang ibinawas.</string>
+    <string name="nm_drink_request_changed">Nagbago ang alok na inumin. Walang ibinawas.</string>
+    <string name="nm_drink_request_error">Hindi naihain ang inumin. Walang ibinawas.</string>
 </resources>

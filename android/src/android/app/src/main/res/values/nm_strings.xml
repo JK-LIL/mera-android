@@ -1578,7 +1578,7 @@
     <string name="nm_care_happy">Happy</string>
     <string name="nm_care_tasks">Daily tasks</string>
     <string name="nm_care_shop">Shop</string>
-    <string name="nm_care_bag">Items</string>
+    <string name="nm_care_bag">Backpack</string>
     <string name="nm_care_quick">Today’s drink</string>
     <string name="nm_care_drinks">Drinks</string>
     <string name="nm_care_clothes">Clothes</string>
@@ -1589,15 +1589,22 @@
     <string name="nm_care_pet_hint">Your first pat each day earns coins.</string>
     <string name="nm_care_done">Done</string>
     <string name="nm_care_pet_reward">Head pat done, coins +%1$d</string>
-    <string name="nm_care_limit">One drink per day. After buying, use it from Items.</string>
-    <string name="nm_care_sold_out">You already bought a drink today.</string>
     <string name="nm_care_poor">Not enough coins.</string>
-    <string name="nm_care_buy">Buy</string>
-    <string name="nm_care_bought">Added to Items</string>
-    <string name="nm_care_serve">Give her a drink</string>
+    <string name="nm_care_buy">Buy to store</string>
+    <string name="nm_care_bought">Added to backpack.</string>
+    <string name="nm_care_serve">Give from backpack</string>
+    <string name="nm_care_buy_serve">Buy and serve</string>
+    <string name="nm_care_buy_replace">Buy to replace</string>
+    <string name="nm_care_replace">Replace from backpack</string>
+    <string name="nm_care_no_drink">No drink yet</string>
+    <string name="nm_care_no_stock">None of this drink left in the backpack.</string>
+    <string name="nm_care_stock_full">No more room for this drink.</string>
+    <string name="nm_care_quote_changed">The drink details changed. Check and try again.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, no coins</string>
+    <string name="nm_care_stock_note">Giving from your backpack uses one drink and no coins.</string>
+    <string name="nm_care_replace_note">The current drink does not go back into your backpack when you replace it.</string>
     <string name="nm_care_served">She loves it. Today’s mood is Happy.</string>
-    <string name="nm_care_already_served">You already picked today’s drink.</string>
-    <string name="nm_care_serve_hint">Pick a drink once a day to keep her happy all day.</string>
     <string name="nm_care_empty_food">No drinks yet. Have a look in the shop.</string>
     <string name="nm_care_empty">No items yet.</string>
     <string name="nm_care_empty_clothes">No clothes in the shop yet.</string>
@@ -1610,4 +1617,15 @@
     <string name="nm_care_balance">Coins: %1$d</string>
     <string name="nm_care_reward">Coins +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">Drink request</string>
+    <string name="nm_drink_request_inventory">From the backpack: %1$d game coins</string>
+    <string name="nm_drink_request_price">Price: %1$d game coins</string>
+    <string name="nm_drink_request_serve">Serve from backpack</string>
+    <string name="nm_drink_request_pay">Pay and serve</string>
+    <string name="nm_drink_request_decline">Decline</string>
+    <string name="nm_drink_request_too_poor">Not enough game coins. Nothing was charged.</string>
+    <string name="nm_drink_request_changed">The drink option changed. Nothing was charged.</string>
+    <string name="nm_drink_request_error">Could not serve the drink. Nothing was charged.</string>
 </resources>

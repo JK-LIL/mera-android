@@ -1595,7 +1595,7 @@
     <string name="nm_care_happy">행복</string>
     <string name="nm_care_tasks">매일 할 일</string>
     <string name="nm_care_shop">상점</string>
-    <string name="nm_care_bag">소지품</string>
+    <string name="nm_care_bag">가방</string>
     <string name="nm_care_quick">오늘의 음료</string>
     <string name="nm_care_drinks">음료</string>
     <string name="nm_care_clothes">옷</string>
@@ -1606,15 +1606,22 @@
     <string name="nm_care_pet_hint">하루 첫 쓰다듬기로 코인을 받아요.</string>
     <string name="nm_care_done">완료</string>
     <string name="nm_care_pet_reward">쓰다듬기 완료, 코인 +%1$d</string>
-    <string name="nm_care_limit">하루에 한 잔만 살 수 있어요. 산 음료는 소지품에서 사용해요.</string>
-    <string name="nm_care_sold_out">오늘은 이미 음료를 샀어요.</string>
     <string name="nm_care_poor">코인이 부족해요.</string>
-    <string name="nm_care_buy">사기</string>
-    <string name="nm_care_bought">소지품에 넣었어요</string>
-    <string name="nm_care_serve">음료 주기</string>
+    <string name="nm_care_buy">사서 보관하기</string>
+    <string name="nm_care_bought">가방에 넣었어요.</string>
+    <string name="nm_care_serve">가방에서 꺼내 주기</string>
+    <string name="nm_care_buy_serve">사서 주기</string>
+    <string name="nm_care_buy_replace">새로 사서 바꾸기</string>
+    <string name="nm_care_replace">가방에서 꺼내 바꾸기</string>
+    <string name="nm_care_no_drink">아직 음료가 없어요</string>
+    <string name="nm_care_no_stock">이 음료는 가방에 남아 있지 않아요.</string>
+    <string name="nm_care_stock_full">이 음료를 더 넣을 공간이 없어요.</string>
+    <string name="nm_care_quote_changed">음료 정보가 바뀌었어요. 확인하고 다시 시도해 주세요.</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s, 코인 차감 없음</string>
+    <string name="nm_care_stock_note">가방에서 음료 하나를 쓰고 코인은 차감하지 않아요.</string>
+    <string name="nm_care_replace_note">음료를 바꾸면 기존 음료는 가방으로 돌아가지 않아요.</string>
     <string name="nm_care_served">아주 좋아해요. 오늘 기분은 행복해요.</string>
-    <string name="nm_care_already_served">오늘의 음료는 이미 골랐어요.</string>
-    <string name="nm_care_serve_hint">매일 한 잔 골라 주면 하루 종일 행복해요.</string>
     <string name="nm_care_empty_food">아직 음료가 없어요. 상점에 들러 보세요.</string>
     <string name="nm_care_empty">아직 소지품이 없어요.</string>
     <string name="nm_care_empty_clothes">아직 상점에 옷이 없어요.</string>
@@ -1627,4 +1634,15 @@
     <string name="nm_care_balance">코인 %1$d</string>
     <string name="nm_care_reward">코인 +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">음료 요청</string>
+    <string name="nm_drink_request_inventory">가방에서 한 잔: 게임 코인 %1$d개</string>
+    <string name="nm_drink_request_price">가격: 게임 코인 %1$d개</string>
+    <string name="nm_drink_request_serve">가방에서 꺼내 주기</string>
+    <string name="nm_drink_request_pay">결제하고 주기</string>
+    <string name="nm_drink_request_decline">거절</string>
+    <string name="nm_drink_request_too_poor">게임 코인이 부족합니다. 코인은 차감되지 않았습니다.</string>
+    <string name="nm_drink_request_changed">음료 제공 조건이 바뀌었습니다. 코인은 차감되지 않았습니다.</string>
+    <string name="nm_drink_request_error">음료를 주지 못했습니다. 코인은 차감되지 않았습니다.</string>
 </resources>

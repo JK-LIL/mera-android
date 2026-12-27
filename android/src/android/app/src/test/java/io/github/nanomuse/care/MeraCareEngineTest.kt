@@ -106,7 +106,7 @@ class MeraCareEngineTest {
         val engine = engine(storage)
         assertNull(engine.state.value)
         val loaded = runBlocking { engine.load() }
-        assertEquals(CareState(day = day1, coins = 0, petted = false, bought = false, stock = emptyMap(), todayDrink = null), loaded)
+        assertEquals(CareState(day = day1, coins = 0, petted = false, stock = emptyMap(), todayDrink = null), loaded)
         assertEquals(CareMood.NORMAL, loaded.mood)
         assertEquals(loaded, engine.state.value)
         assertNull(storage.raw())
@@ -127,108 +127,49 @@ class MeraCareEngineTest {
         }
     }
 
-    @Test fun `buy deducts the price stores one drink and allows only one purchase in total per day`() {
-        val storage = storageOf(CareState(day = day1, coins = 20))
+    @Test fun `same day purchases add multiple cups to the backpack without changing the current cup`() = runBlocking {
+        val engine = engine(storageOf(CareState(day = day1, coins = 22, todayDrink = Drink.BERRY)))
+        assertEquals(CareResult.BOUGHT, engine.buy(Drink.ORANGE))
+        assertEquals(CareResult.BOUGHT, engine.buy(Drink.ORANGE))
+        assertEquals(CareResult.BOUGHT, engine.buy(Drink.MATCHA))
+        assertEquals(CareResult.TOO_POOR, engine.buy(Drink.BOBA))
+        assertEquals(CareState(day = day1, stock = mapOf(Drink.ORANGE to 2, Drink.MATCHA to 1), todayDrink = Drink.BERRY), engine.state.value)
+    }
+
+    @Test fun `backpack cups can replace the current drink repeatedly without charging or refunding`() = runBlocking {
+        val stock = mapOf(Drink.ORANGE to 2, Drink.BOBA to 2)
+        val storage = storageOf(CareState(day = day1, coins = 5, stock = stock))
         var today = day1
         val engine = engine(storage, { today })
-        runBlocking {
-            assertEquals(CareResult.BOUGHT, engine.buy(Drink.ORANGE))
-            assertEquals(
-                CareState(day = day1, coins = 14, bought = true, stock = mapOf(Drink.ORANGE to 1)),
-                engine.state.value,
-            )
-            assertNull(engine.state.value!!.todayDrink) // buying only stores it; she is not served yet
-            val afterBuy = storage.raw()
-
-            assertEquals(CareResult.SOLD_OUT, engine.buy(Drink.MATCHA))
-            assertEquals(CareResult.SOLD_OUT, engine.buy(Drink.ORANGE))
-            assertEquals(afterBuy, storage.raw())
-
-            today = day2
-            val rolled = engine.refresh()
-            assertEquals(14, rolled.coins)
-            assertEquals(mapOf(Drink.ORANGE to 1), rolled.stock)
-            assertFalse(rolled.bought)
-            assertEquals(rolled, CareCodec.decode(storage.raw()))
-
-            assertEquals(CareResult.BOUGHT, engine.buy(Drink.BOBA))
-            assertEquals(6, engine.state.value!!.coins)
-            assertEquals(mapOf(Drink.ORANGE to 1, Drink.BOBA to 1), engine.state.value!!.stock)
-        }
+        assertEquals(CareResult.EMPTY, engine.serve(Drink.BERRY))
+        assertEquals(CareResult.SERVED, engine.serve(Drink.ORANGE))
+        assertEquals(CareResult.SERVED, engine.serve(Drink.ORANGE))
+        assertEquals(CareResult.SERVED, engine.serve(Drink.BOBA))
+        assertEquals(CareResult.EMPTY, engine.serve(Drink.ORANGE))
+        assertEquals(CareState(day = day1, coins = 5, stock = mapOf(Drink.BOBA to 1), todayDrink = Drink.BOBA), engine.state.value)
+        assertEquals(CareMood.HAPPY, engine.state.value!!.mood)
+        today = day2
+        val rolled = engine.refresh()
+        assertEquals(CareState(day = day2, coins = 5, stock = mapOf(Drink.BOBA to 1)), rolled)
+        assertEquals(CareMood.NORMAL, rolled.mood)
     }
 
-    @Test fun `buy refuses without enough coins and the daily sell-out outranks being poor`() {
-        val storage = MemoryStorage()
+    @Test fun `direct payment leaves stock untouched and a failed write charges nothing`() = runBlocking {
+        val initial = CareState(day = day1, coins = 15, stock = mapOf(Drink.ORANGE to 2), todayDrink = Drink.BERRY)
+        val storage = storageOf(initial)
         val engine = engine(storage)
-        runBlocking {
-            assertEquals(CareResult.TOO_POOR, engine.buy(Drink.ORANGE))
-            assertEquals(CareState(day = day1), engine.state.value)
-            assertNull(storage.raw())
-
-            assertEquals(CareResult.PETTED, engine.pet())
-            assertEquals(CareResult.BOUGHT, engine.buy(Drink.MATCHA))
-            assertEquals(0, engine.state.value!!.coins)
-            assertEquals(mapOf(Drink.MATCHA to 1), engine.state.value!!.stock)
-            // A second drink is sold out even though the coins would also be too few.
-            assertEquals(CareResult.SOLD_OUT, engine.buy(Drink.ORANGE))
-            assertEquals(0, engine.state.value!!.coins)
-        }
-    }
-
-    @Test fun `serve takes one drink makes her happy until midnight and is once per day`() {
-        val storage = storageOf(
-            CareState(day = day1, stock = mapOf(Drink.ORANGE to 2, Drink.BOBA to 1)),
-        )
-        var today = day1
-        val engine = engine(storage, { today })
-        runBlocking {
-            assertEquals(CareResult.EMPTY, engine.serve(Drink.BERRY))
-            assertEquals(mapOf(Drink.ORANGE to 2, Drink.BOBA to 1), engine.state.value!!.stock)
-
-            assertEquals(CareResult.SERVED, engine.serve(Drink.ORANGE))
-            assertEquals(mapOf(Drink.ORANGE to 1, Drink.BOBA to 1), engine.state.value!!.stock)
-            assertEquals(Drink.ORANGE, engine.state.value!!.todayDrink)
-            assertEquals(CareMood.HAPPY, engine.state.value!!.mood)
-
-            assertEquals(CareResult.ALREADY_SERVED, engine.serve(Drink.BOBA))
-            assertEquals(CareResult.ALREADY_SERVED, engine.serve(Drink.ORANGE))
-            assertEquals(mapOf(Drink.ORANGE to 1, Drink.BOBA to 1), engine.state.value!!.stock)
-
-            today = day2
-            val rolled = engine.refresh()
-            assertNull(rolled.todayDrink)
-            assertEquals(CareMood.NORMAL, rolled.mood)
-            assertEquals(mapOf(Drink.ORANGE to 1, Drink.BOBA to 1), rolled.stock)
-
-            assertEquals(CareResult.SERVED, engine.serve(Drink.BOBA))
-            assertEquals(mapOf(Drink.ORANGE to 1), engine.state.value!!.stock)
-
-            today = day2.plusDays(1)
-            assertEquals(CareResult.SERVED, engine.serve(Drink.ORANGE))
-            assertEquals(emptyMap<Drink, Int>(), engine.state.value!!.stock)
-            assertEquals(Drink.ORANGE, engine.state.value!!.todayDrink)
-        }
-    }
-
-    @Test fun `an already chosen drink outranks an empty stock`() {
-        val storage = storageOf(CareState(day = day1, todayDrink = Drink.BOBA, stock = emptyMap()))
-        val engine = engine(storage)
-        runBlocking {
-            assertEquals(CareMood.HAPPY, engine.load().mood)
-            assertEquals(CareResult.ALREADY_SERVED, engine.serve(Drink.ORANGE))
-            assertEquals(CareResult.ALREADY_SERVED, engine.serve(Drink.BOBA))
-            assertEquals(Drink.BOBA, engine.state.value!!.todayDrink)
-        }
-    }
-
-    @Test fun `serve ignores whether the drink was bought today because stock carries over`() {
-        val storage = storageOf(CareState(day = day1, bought = false, stock = mapOf(Drink.BERRY to 1)))
-        val engine = engine(storage)
-        runBlocking {
-            assertEquals(CareResult.SERVED, engine.serve(Drink.BERRY))
-            assertFalse(engine.state.value!!.bought)
-            assertEquals(Drink.BERRY, engine.state.value!!.todayDrink)
-        }
+        storage.failWrites = true
+        assertEquals(CareResult.ERROR, engine.buyAndServe(Drink.ORANGE))
+        assertEquals(initial, engine.state.value)
+        assertEquals(initial, CareCodec.decode(storage.raw()))
+        storage.failWrites = false
+        assertEquals(CareResult.SERVED, engine.buyAndServe(Drink.ORANGE))
+        assertEquals(CareResult.SERVED, engine.buyAndServe(Drink.BOBA))
+        assertEquals(CareResult.TOO_POOR, engine.buyAndServe(Drink.ORANGE))
+        val expected = initial.copy(coins = 1, todayDrink = Drink.BOBA)
+        assertEquals(expected, engine.state.value)
+        assertEquals(expected, CareCodec.decode(storage.raw()))
+        assertEquals(3, storage.writes())
     }
 
     // --- midnight, clock and time zone ---------------------------------------------------------
@@ -238,7 +179,6 @@ class MeraCareEngineTest {
             day = day1,
             coins = 37,
             petted = true,
-            bought = true,
             stock = mapOf(Drink.ORANGE to 2, Drink.MATCHA to 1),
             todayDrink = Drink.MATCHA,
         )
@@ -249,7 +189,7 @@ class MeraCareEngineTest {
                 day = day2,
                 coins = 37,
                 petted = false,
-                bought = false,
+                lastRewardDay = day1,
                 stock = mapOf(Drink.ORANGE to 2, Drink.MATCHA to 1),
                 todayDrink = null,
             ),
@@ -258,13 +198,12 @@ class MeraCareEngineTest {
         assertEquals(CareMood.NORMAL, after.mood)
     }
 
-    @Test fun `a date change backwards resets the day just like midnight does`() {
+    @Test fun `a backward clock change clears the current cup without unlocking another reward`() {
         val storage = storageOf(
             CareState(
                 day = day1,
                 coins = 4,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.BERRY to 2),
                 todayDrink = Drink.BERRY,
             ),
@@ -280,8 +219,8 @@ class MeraCareEngineTest {
                 CareState(
                     day = day1.minusDays(1),
                     coins = 4,
-                    petted = false,
-                    bought = false,
+                    petted = true,
+                    lastRewardDay = day1,
                     stock = mapOf(Drink.BERRY to 2),
                     todayDrink = null,
                 ),
@@ -289,8 +228,11 @@ class MeraCareEngineTest {
             )
             // The reset was saved, so a reload sees the new local day with the same coins and stock.
             assertEquals(rolled, CareCodec.decode(storage.raw()))
-            assertEquals(CareResult.PETTED, engine.pet())
-            assertEquals(4 + PET_REWARD, engine.state.value!!.coins)
+            assertEquals(CareResult.ALREADY_PETTED, engine.pet())
+            assertEquals(CareResult.ALREADY_PETTED, engine(storage, { today }).pet())
+            today = day1
+            assertEquals(CareResult.ALREADY_PETTED, engine.pet())
+            assertEquals(4, engine.state.value!!.coins)
         }
     }
 
@@ -311,15 +253,15 @@ class MeraCareEngineTest {
             assertEquals(CareResult.PETTED, engine.pet())
             assertEquals(20, engine.state.value!!.coins)
 
-            // The same instant is still 08:00 on 19 December in Los Angeles: a new local day again.
+            // It is still 19 December in Los Angeles; a clock rollback cannot pay a reward twice.
             zone = ZoneId.of("America/Los_Angeles")
             engine.refresh()
             assertEquals(LocalDate.of(2026, 12, 19), engine.state.value!!.day)
-            assertFalse(engine.state.value!!.petted)
+            assertTrue(engine.state.value!!.petted)
             assertEquals(20, engine.state.value!!.coins)
             assertEquals(CareCodec.decode(storage.raw()), engine.state.value)
-            assertEquals(CareResult.PETTED, engine.pet())
-            assertEquals(30, engine.state.value!!.coins)
+            assertEquals(CareResult.ALREADY_PETTED, engine.pet())
+            assertEquals(20, engine.state.value!!.coins)
         }
     }
 
@@ -357,7 +299,7 @@ class MeraCareEngineTest {
             assertEquals(CareResult.PETTED, first.pet())
             assertEquals(CareResult.BOUGHT, first.buy(Drink.ORANGE))
             val saved = first.state.value!!
-            assertEquals(CareState(day = day1, coins = 4, petted = true, bought = true, stock = mapOf(Drink.ORANGE to 1)), saved)
+            assertEquals(CareState(day = day1, coins = 4, petted = true, stock = mapOf(Drink.ORANGE to 1)), saved)
 
             val second = engine(storage, { today })
             assertEquals(saved, second.load())
@@ -370,7 +312,7 @@ class MeraCareEngineTest {
             val third = engine(storage, { today })
             val loaded = third.load()
             assertEquals(
-                CareState(day = day2, coins = 4, petted = false, bought = false, stock = mapOf(Drink.ORANGE to 1)),
+                CareState(day = day2, coins = 4, stock = mapOf(Drink.ORANGE to 1), lastRewardDay = day1),
                 loaded,
             )
             assertEquals(loaded, CareCodec.decode(storage.raw()))
@@ -403,7 +345,6 @@ class MeraCareEngineTest {
                 day = day1,
                 coins = 18,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 2),
                 todayDrink = Drink.BOBA,
             ),
@@ -498,7 +439,6 @@ class MeraCareEngineTest {
             day = day1.minusDays(1),
             coins = 5,
             petted = true,
-            bought = true,
             stock = mapOf(Drink.ORANGE to 1),
             todayDrink = Drink.ORANGE,
         )
@@ -508,7 +448,7 @@ class MeraCareEngineTest {
         runBlocking {
             assertEquals(CareResult.ERROR, engine.pet())
             assertEquals(
-                CareState(day = day1, coins = 5, petted = false, bought = false, stock = mapOf(Drink.ORANGE to 1)),
+                CareState(day = day1, coins = 5, stock = mapOf(Drink.ORANGE to 1), lastRewardDay = old.day),
                 engine.state.value,
             )
             assertEquals(old, CareCodec.decode(storage.raw())) // the file still holds yesterday until a save succeeds
@@ -516,7 +456,7 @@ class MeraCareEngineTest {
             storage.failWrites = false
             assertEquals(CareResult.PETTED, engine.pet())
             assertEquals(
-                CareState(day = day1, coins = 15, petted = true, bought = false, stock = mapOf(Drink.ORANGE to 1)),
+                CareState(day = day1, coins = 15, petted = true, stock = mapOf(Drink.ORANGE to 1)),
                 engine.state.value,
             )
             assertEquals(engine.state.value, CareCodec.decode(storage.raw()))
@@ -638,6 +578,8 @@ class MeraCareEngineTest {
             assertEquals(CareResult.BOUGHT, stockEngine.buy(Drink.ORANGE))
             assertEquals(Int.MAX_VALUE, stockEngine.state.value!!.stock[Drink.ORANGE])
             assertEquals(94, stockEngine.state.value!!.coins)
+            assertEquals(CareResult.STOCK_FULL, stockEngine.buy(Drink.ORANGE))
+            assertEquals(94, stockEngine.state.value!!.coins)
             assertEquals(CareResult.SERVED, stockEngine.serve(Drink.MATCHA))
             assertEquals(Int.MAX_VALUE - 1, stockEngine.state.value!!.stock[Drink.MATCHA])
         }
@@ -687,7 +629,7 @@ class MeraCareEngineTest {
         assertEquals(state, CareCodec.decode(storage.raw()))
     }
 
-    @Test fun `concurrent pets purchases and drinks each take effect once and agree with the save`() {
+    @Test fun `concurrent purchases and drinks settle without lost balance or stock updates`() {
         val storage = storageOf(
             CareState(day = day1, coins = 100, stock = mapOf(Drink.MATCHA to 3, Drink.BOBA to 3)),
         )
@@ -710,25 +652,21 @@ class MeraCareEngineTest {
             assertEquals(1, petResults.count { it == CareResult.PETTED })
             assertEquals(23, petResults.count { it == CareResult.ALREADY_PETTED })
 
-            assertEquals(1, buyResults.count { it.second == CareResult.BOUGHT })
-            assertEquals(23, buyResults.count { it.second == CareResult.SOLD_OUT })
-            val bought = buyResults.first { it.second == CareResult.BOUGHT }.first
-
-            assertEquals(1, serveResults.count { it.second == CareResult.SERVED })
-            assertEquals(23, serveResults.count { it.second == CareResult.ALREADY_SERVED })
-            val served = serveResults.first { it.second == CareResult.SERVED }.first
+            val bought = buyResults.filter { it.second == CareResult.BOUGHT }.map { it.first }
+            val served = serveResults.filter { it.second == CareResult.SERVED }.map { it.first }
+            assertTrue(bought.size > 1)
+            assertTrue(served.size > 1)
+            assertTrue(buyResults.all { it.second == CareResult.BOUGHT || it.second == CareResult.TOO_POOR })
+            assertTrue(serveResults.all { it.second == CareResult.SERVED || it.second == CareResult.EMPTY })
 
             val state = engine.state.value!!
-            assertEquals(100 + PET_REWARD - bought.price, state.coins)
+            assertEquals(100 + PET_REWARD - bought.sumOf { it.price }, state.coins)
             assertTrue(state.petted)
-            assertTrue(state.bought)
-            assertEquals(served, state.todayDrink)
+            assertTrue(state.todayDrink in served)
             assertEquals(CareMood.HAPPY, state.mood)
-
-            val expectedStock = linkedMapOf(Drink.MATCHA to 3, Drink.BOBA to 3)
-            expectedStock[bought] = expectedStock.getValue(bought) + 1
-            val left = expectedStock.getValue(served) - 1
-            if (left == 0) expectedStock.remove(served) else expectedStock[served] = left
+            val expectedStock = drinks.associateWith { drink ->
+                3 + bought.count { it == drink } - served.count { it == drink }
+            }.filterValues { it > 0 }
             assertEquals(expectedStock, state.stock)
             assertEquals(state, CareCodec.decode(storage.raw()))
         }
@@ -739,44 +677,48 @@ class MeraCareEngineTest {
     private class Reference(
         var day: LocalDate,
         var coins: Int = 0,
-        var petted: Boolean = false,
-        var bought: Boolean = false,
+        var lastRewardDay: LocalDate? = null,
         val stock: MutableMap<Drink, Int> = linkedMapOf(),
         var todayDrink: Drink? = null,
     ) {
         fun state(): CareState =
-            CareState(day = day, coins = coins, petted = petted, bought = bought, stock = stock.toMap(), todayDrink = todayDrink)
+            CareState(day = day, coins = coins, petted = rewarded(), stock = stock.toMap(), todayDrink = todayDrink, lastRewardDay = lastRewardDay)
+
+        private fun rewarded(): Boolean = lastRewardDay?.let { day <= it } == true
 
         fun roll(now: LocalDate) {
             if (day != now) {
                 day = now
-                petted = false
-                bought = false
                 todayDrink = null
             }
         }
 
         fun pet(now: LocalDate): CareResult {
             roll(now)
-            if (petted) return CareResult.ALREADY_PETTED
-            petted = true
+            if (rewarded()) return CareResult.ALREADY_PETTED
+            lastRewardDay = now
             coins += PET_REWARD
             return CareResult.PETTED
         }
 
         fun buy(now: LocalDate, drink: Drink): CareResult {
             roll(now)
-            if (bought) return CareResult.SOLD_OUT
             if (coins < drink.price) return CareResult.TOO_POOR
             coins -= drink.price
-            bought = true
             stock[drink] = (stock[drink] ?: 0) + 1
             return CareResult.BOUGHT
         }
 
+        fun buyAndServe(now: LocalDate, drink: Drink): CareResult {
+            roll(now)
+            if (coins < drink.price) return CareResult.TOO_POOR
+            coins -= drink.price
+            todayDrink = drink
+            return CareResult.SERVED
+        }
+
         fun serve(now: LocalDate, drink: Drink): CareResult {
             roll(now)
-            if (todayDrink != null) return CareResult.ALREADY_SERVED
             val held = stock[drink] ?: 0
             if (held <= 0) return CareResult.EMPTY
             if (held == 1) stock.remove(drink) else stock[drink] = held - 1
@@ -794,7 +736,6 @@ class MeraCareEngineTest {
                     day = now,
                     coins = random.nextInt(0, 31),
                     petted = random.nextBoolean(),
-                    bought = random.nextBoolean(),
                     stock = buildMap {
                         for (drink in Drink.entries) {
                             val count = random.nextInt(0, 4)
@@ -812,8 +753,7 @@ class MeraCareEngineTest {
                 val reference = Reference(
                     day = initial.day,
                     coins = initial.coins,
-                    petted = initial.petted,
-                    bought = initial.bought,
+                    lastRewardDay = initial.lastRewardDay,
                     stock = initial.stock.toMutableMap(),
                     todayDrink = initial.todayDrink,
                 )
@@ -853,9 +793,14 @@ class MeraCareEngineTest {
                                     actual = engine.pet()
                                 }
 
-                                pick < 73 -> {
+                                pick < 60 -> {
                                     expected = reference.buy(now, drink)
                                     actual = engine.buy(drink)
+                                }
+
+                                pick < 77 -> {
+                                    expected = reference.buyAndServe(now, drink)
+                                    actual = engine.buyAndServe(drink)
                                 }
 
                                 else -> {
@@ -879,7 +824,6 @@ class MeraCareEngineTest {
         day = LocalDate.of(2026, 12, 19),
         coins = 18,
         petted = true,
-        bought = true,
         stock = linkedMapOf(Drink.MATCHA to 2, Drink.ORANGE to 1, Drink.BERRY to 0),
         todayDrink = Drink.BOBA,
     )
@@ -890,7 +834,6 @@ class MeraCareEngineTest {
                 "day=2026-12-19\n" +
                 "coins=18\n" +
                 "petted=true\n" +
-                "bought=true\n" +
                 "today=boba\n" +
                 "stock=orange:1,matcha:2\n" +
                 "end\n",
@@ -899,12 +842,11 @@ class MeraCareEngineTest {
         val states = listOf(
             CareState(day = day1),
             CareState(day = day1, coins = 10, petted = true),
-            CareState(day = day1, coins = 4, bought = true, stock = mapOf(Drink.ORANGE to 1)),
+            CareState(day = day1, coins = 4, stock = mapOf(Drink.ORANGE to 1)),
             CareState(
                 day = LocalDate.of(2024, 2, 29),
                 coins = Int.MAX_VALUE,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 1, Drink.BOBA to 2, Drink.BERRY to 3, Drink.MATCHA to 4),
                 todayDrink = Drink.MATCHA,
             ),
@@ -927,7 +869,6 @@ class MeraCareEngineTest {
                 day = day1,
                 coins = 18,
                 petted = true,
-                bought = true,
                 stock = mapOf(Drink.ORANGE to 2, Drink.MATCHA to 1),
                 todayDrink = Drink.BOBA,
             ),
@@ -957,7 +898,6 @@ class MeraCareEngineTest {
                 day = LocalDate.of(2026, 12, 19),
                 coins = 7,
                 petted = true,
-                bought = false,
                 stock = mapOf(Drink.ORANGE to 2, Drink.MATCHA to 3),
                 todayDrink = null,
             ),
@@ -975,7 +915,7 @@ class MeraCareEngineTest {
         assertNull(CareCodec.decode("mera-care/1\nday=2026-12-19\nday=garbage\ncoins=1\nend\n"))
         assertNull(CareCodec.decode("mera-care/1\nday=2026-12-19\ncoins=1\ncoins=ten\nend\n"))
         assertNull(CareCodec.decode("mera-care/1\nday=2026-12-19\ncoins=1\npetted=yes\nend\n"))
-        assertNull(CareCodec.decode("mera-care/1\nday=2026-12-19\ncoins=1\nbought=maybe\nend\n"))
+        assertNull(CareCodec.decode("mera-care/1\nday=2026-12-19\ncoins=1\nlastRewardDay=invalid\nend\n"))
     }
 
     @Test fun `prices storage names reward and result names are the agreed contract`() {
@@ -991,8 +931,8 @@ class MeraCareEngineTest {
         assertEquals(10, PET_REWARD)
         assertEquals(
             listOf(
-                "PETTED", "BOUGHT", "SERVED", "ALREADY_PETTED", "SOLD_OUT",
-                "TOO_POOR", "EMPTY", "ALREADY_SERVED", "ERROR",
+                "PETTED", "BOUGHT", "SERVED", "ALREADY_PETTED",
+                "TOO_POOR", "EMPTY", "STOCK_FULL", "QUOTE_CHANGED", "ERROR",
             ),
             CareResult.entries.map { it.name },
         )

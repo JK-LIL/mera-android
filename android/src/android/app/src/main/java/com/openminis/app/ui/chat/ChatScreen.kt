@@ -4878,6 +4878,14 @@ fun ChatScreen(
                 sessionId = viewModel.activeSessionId,
                 onOpenSession = { onMoveToSession(it) },
             )
+            // nanoMuse: hidden tabs keep the chat composed, but must release its checkout.
+            if (nmConversationVisible) {
+                io.github.nanomuse.ui.chat.DrinkRequestHost(
+                    gate = viewModel.nmDrinkRequests,
+                    sessionId = nmDisplayedSessionId,
+                    modifier = Modifier.widthIn(max = CHAT_MAX_CONTENT_WIDTH).align(Alignment.CenterHorizontally),
+                )
+            }
             // nanoMuse: a long task that hit the step ceiling asks "continue?" here.
             io.github.nanomuse.ui.chat.ContinueAskHost(viewModel)
             // nanoMuse: the browser handed to the person (a login, a code) — "Your turn", Open, Done.

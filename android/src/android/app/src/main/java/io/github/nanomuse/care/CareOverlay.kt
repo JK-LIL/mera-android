@@ -92,8 +92,8 @@ import kotlinx.coroutines.launch
 /** The four care sheets. */
 internal enum class CarePanel { TASKS, SHOP, BAG, QUICK }
 
-/** The two state-changing actions the panels can request. */
-enum class CareActionKind { BUY, SERVE }
+/** Buying to store, buying to serve, or serving from stock. */
+enum class CareActionKind { BUY, BUY_AND_SERVE, SERVE }
 
 /** One in-flight transaction, used to show a spinner on the right button and disable the rest. */
 data class CareAction(val kind: CareActionKind, val drink: Drink)
@@ -146,6 +146,7 @@ fun CareOverlay(modifier: Modifier = Modifier) {
             val result = try {
                 when (kind) {
                     CareActionKind.BUY -> MeraCare.buy(context, drink)
+                    CareActionKind.BUY_AND_SERVE -> MeraCare.buyAndServe(context, drink)
                     CareActionKind.SERVE -> MeraCare.serve(context, drink)
                 }
             } catch (e: CancellationException) {
@@ -172,6 +173,7 @@ fun CareOverlay(modifier: Modifier = Modifier) {
     CareContent(
         state = state,
         onBuy = { drink -> perform(CareActionKind.BUY, drink) },
+        onBuyAndServe = { drink -> perform(CareActionKind.BUY_AND_SERVE, drink) },
         onServe = { drink -> perform(CareActionKind.SERVE, drink) },
         modifier = modifier,
         busy = busy,
@@ -182,9 +184,9 @@ fun CareOverlay(modifier: Modifier = Modifier) {
 private fun careFeedbackFor(result: CareResult, id: Long): CareFeedback? = when (result) {
     CareResult.BOUGHT -> CareFeedback(R.string.nm_care_bought, CareFeedbackTone.SUCCESS, id)
     CareResult.SERVED -> CareFeedback(R.string.nm_care_served, CareFeedbackTone.SUCCESS, id)
-    CareResult.ALREADY_SERVED -> CareFeedback(R.string.nm_care_already_served, CareFeedbackTone.NOTICE, id)
-    CareResult.EMPTY -> CareFeedback(R.string.nm_care_empty_food, CareFeedbackTone.NOTICE, id)
-    CareResult.SOLD_OUT -> CareFeedback(R.string.nm_care_sold_out, CareFeedbackTone.NOTICE, id)
+    CareResult.EMPTY -> CareFeedback(R.string.nm_care_no_stock, CareFeedbackTone.NOTICE, id)
+    CareResult.STOCK_FULL -> CareFeedback(R.string.nm_care_stock_full, CareFeedbackTone.NOTICE, id)
+    CareResult.QUOTE_CHANGED -> CareFeedback(R.string.nm_care_quote_changed, CareFeedbackTone.NOTICE, id)
     CareResult.TOO_POOR -> CareFeedback(R.string.nm_care_poor, CareFeedbackTone.NOTICE, id)
     CareResult.ERROR -> CareFeedback(R.string.nm_care_error, CareFeedbackTone.ERROR, id)
     CareResult.PETTED, CareResult.ALREADY_PETTED -> null
@@ -198,6 +200,7 @@ private fun careFeedbackFor(result: CareResult, id: Long): CareFeedback? = when 
 internal fun CareContent(
     state: CareState,
     onBuy: (Drink) -> Unit,
+    onBuyAndServe: (Drink) -> Unit,
     onServe: (Drink) -> Unit,
     modifier: Modifier = Modifier,
     busy: CareAction? = null,
@@ -426,6 +429,7 @@ internal fun CareContent(
                                     palette = palette,
                                     busy = busy,
                                     onBuy = onBuy,
+                                    onBuyAndServe = onBuyAndServe,
                                 )
                             }
 
@@ -460,6 +464,7 @@ internal fun CareContent(
                                     state = state,
                                     palette = palette,
                                     busy = busy,
+                                    servedFeedbackId = feedback?.takeIf { it.messageRes == R.string.nm_care_served }?.id,
                                     onServe = onServe,
                                     onOpenShop = { open(CarePanel.SHOP) },
                                 )
@@ -930,7 +935,7 @@ private fun QuickDrinkCard(
         }
         Spacer(Modifier.height(2.dp))
         BasicText(
-            text = selectedName ?: stringResource(R.string.nm_care_serve),
+            text = selectedName ?: stringResource(R.string.nm_care_no_drink),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(CareTags.QUICK_DRINK_VALUE),

@@ -1240,6 +1240,9 @@ class ChatViewModel(
      */
     private val toolLoopDetector = ToolLoopDetector()
 
+    // nanoMuse: a private checkout for this chat, not a generic or remote tool approval.
+    internal val nmDrinkRequests = io.github.nanomuse.care.DrinkRequestGate()
+
     /**
      * Cached reference to the lazily-created [BrowserTabPool] so
      * [ensureSession] can re-point it at the real session id after a rename.
@@ -7737,6 +7740,13 @@ class ChatViewModel(
         // toolInputMap)` continues to slice only the current turn's blocks
         // (turnStartBlockIndex is captured at iteration start to 0 after reset).
         var assistantId = "assistant_${System.currentTimeMillis()}"
+        // nanoMuse: only a local composer turn may request a drink. The card supplies its own consent.
+        val drinkOrigin = kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]
+        var drinkTurn = io.github.nanomuse.care.DrinkRequestTurn()
+        fun drinkRequestAvailable() = headless == null && drinkOrigin?.enabled == true
+        fun toolsForTurn(): List<AgentToolDefinition> = agentTools.let { tools ->
+            if (drinkRequestAvailable()) tools + io.github.nanomuse.care.DrinkRequestTool.definition else tools
+        }
         val allToolBlocks = mutableListOf<AssistantBlock>()
         // Per-tool ring of the most recent `accumulated` JSON snapshots emitted
         // by `LLMStreamChunk.ToolInputDelta`. Capped at TOOL_INPUT_CHUNK_RING_MAX
@@ -7794,6 +7804,15 @@ class ChatViewModel(
 
         // Fallback state — mirrors iOS streamWithGroupFallback
         var currentProvider = provider
+        var requestSystemPrompt = systemPrompt // nanoMuse: measure the prompt the provider receives.
+
+        // nanoMuse: scheduled and remote headless requests never read local care data.
+        suspend fun carePromptForRequest(): String? = if (headless == null) {
+            io.github.nanomuse.care.MeraCarePrompt.appendStatus(
+                systemPrompt.orEmpty(), io.github.nanomuse.care.MeraCare.snapshot(context),
+            )
+        } else systemPrompt
+
         // nanoMuse: prepare one outbound view and use it for both measurement and sending.
         // Original messages remain intact. Rebuilding the view on Continue reuses hashed files.
         var contextEstimate = ContextEstimate.Calibration()
@@ -7827,19 +7846,19 @@ class ChatViewModel(
             nmHistoryCalibration = contextEstimate
             val window = effectiveContextWindowTokens(currentProvider) ?: currentProvider.model.contextWindowTokens
             val fixed = contextEstimate.estimate(ContextEstimate.request(
-                emptyList(), systemPrompt, agentTools,
+                emptyList(), requestSystemPrompt, toolsForTurn(), // nanoMuse: count the local drink tool too.
             ))
             requestBudget = ContextBudget.forModel(window,
                 currentProvider.effectiveMaxOutputTokens(nmResolvedModel(currentProvider)), fixed)
             nmHistoryBudget = requestBudget
         }
         fun rawTokens(messages: List<LLMMessage>): Int = ContextEstimate.request(
-            messages, systemPrompt, agentTools, imageTokens = BPETokenizer::countImageTokens,
+            messages, requestSystemPrompt, toolsForTurn(), imageTokens = BPETokenizer::countImageTokens, // nanoMuse: count care context and tools.
         )
         fun measureRawTokens(): Int = rawTokens(preparedMessages ?:
             applyRequestImageBudget(effectiveAgentHistory(), preview = true))
         fun usageSnapshot(messages: List<LLMMessage>) = usageMeter.snapshot(
-            calibrationKey.orEmpty(), currentProvider.model.id, messages, systemPrompt, agentTools,
+            calibrationKey.orEmpty(), currentProvider.model.id, messages, requestSystemPrompt, toolsForTurn(), // nanoMuse: fingerprint the outgoing prompt and tools.
             requestVariant = "${currentProvider.javaClass.name}|${_thinkingLevel.value}",
         )
         fun measureContextTokens(): Int {
@@ -7852,9 +7871,9 @@ class ChatViewModel(
             // A provider's measured prefix cannot be overruled by a lower raw heuristic.
             lastContextTokens
         } else measureRawTokens()
-        suspend fun prepareContext(force: Boolean = false) {
+        suspend fun prepareContext(force: Boolean = false, reusePrepared: Boolean = false) { // nanoMuse: retain the prepared view when the care tail changes.
             alignContextEstimate()
-            val source = if (force) preparedMessages ?: effectiveAgentHistory() else effectiveAgentHistory()
+            val source = if (force || reusePrepared) preparedMessages ?: effectiveAgentHistory() else effectiveAgentHistory()
             val messages = applyRequestImageBudget(source)
             preparedMessages = messages
             // nanoMuse: trial/pre-trim views must not invalidate known usage. Only the final
@@ -8011,6 +8030,8 @@ class ChatViewModel(
             )
         }
         agentTurns@ for (turn in 0 until MAX_AGENT_TURNS) {
+            // Each tool continuation starts with a fresh snapshot for the preflight budget.
+            requestSystemPrompt = carePromptForRequest() // nanoMuse: snapshot care before preflight.
             // Sanitize history before each API call (mirrors iOS pre-API validation)
             sanitizeAgentHistory()
 
@@ -8190,8 +8211,15 @@ class ChatViewModel(
             // so we catch at collect level and unwrap.
             var collectDone = false
             var retryAttempt = 0  // per-turn auto-retry counter (resets on each new turn)
+            var firstAttempt = true // nanoMuse: retries can need a fresh care snapshot.
             while (!collectDone) {
                 try {
+                    // nanoMuse: the first attempt uses its preflight snapshot. After any retry delay or
+                    // provider switch, refresh once and use that same prompt for all measurements.
+                    val nextPrompt = if (firstAttempt) requestSystemPrompt else carePromptForRequest()
+                    firstAttempt = false
+                    val promptChanged = nextPrompt != requestSystemPrompt
+                    requestSystemPrompt = nextPrompt
                     // [T-android-enhanced-cache] Stamp the per-turn Enhanced
                     // Cache flag onto the active provider here — the single
                     // choke point every turn passes through, regardless of how
@@ -8240,9 +8268,9 @@ class ChatViewModel(
                     // nanoMuse: pair reported usage with this request, before any later tool output (#719).
                     // nanoMuse: a fallback provider must rebuild its own budgeted view.
                     alignContextEstimate()
-                    if (preparedMessages == null) {
-                        prepareContext()
-                        // nanoMuse: fallback to a smaller model must pass the same guard.
+                    if (preparedMessages == null || promptChanged) {
+                        prepareContext(reusePrepared = true)
+                        // nanoMuse: a changed prompt or smaller fallback model must pass the same guard.
                         when (inLoopContextCheck(currentProvider, contextMaintenance, requestBudget,
                             ::measureContextTokens, ::measureProbeTokens, { prepareContext() })) {
                             ContextMaintenance.Action.PROCEED -> Unit
@@ -8255,11 +8283,11 @@ class ChatViewModel(
                         }
                     }
                     val requestMessages = checkNotNull(preparedMessages)
-                    val requestTools = agentTools
+                    val requestTools = toolsForTurn() // nanoMuse: scheduled and remote requests do not advertise drink checkout.
                     var requestUsage: LLMUsage? = null
                     val requestSnapshot = usageSnapshot(requestMessages)
                     val requestEstimate = io.github.nanomuse.chat.ContextEstimate.request(
-                        requestMessages, systemPrompt, requestTools,
+                        requestMessages, requestSystemPrompt, requestTools, // nanoMuse: measure the outgoing care tail.
                         imageTokens = BPETokenizer::countImageTokens,
                     )
                     alignContextEstimate()
@@ -8269,7 +8297,7 @@ class ChatViewModel(
                         else usageMeter.estimate(requestSnapshot, requestEstimate, contextEstimate)
                     currentProvider.streamMessage(
                         requestMessages,
-                        systemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens),
+                        requestSystemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens), // nanoMuse: send the same care snapshot.
                         tools = requestTools,
                         thinkingLevel = if (currentModelSupportsReasoning) _thinkingLevel.value else ThinkingLevel.OFF,
                     ).collect { chunk ->
@@ -9128,7 +9156,9 @@ class ChatViewModel(
                 // Mutates `args` in place; downstream argsStr and preflight see
                 // the repaired payload. Mirrors iOS repairToolArgs in
                 // AIChatViewModel.swift.
-                val repairs = com.openminis.app.provider.ToolJsonRepair.repair(
+                // nanoMuse: a drink choice must be explicit; do not repair checkout arguments.
+                val drinkRequest = name == io.github.nanomuse.care.DrinkRequestTool.NAME
+                val repairs = if (drinkRequest) emptyList() else com.openminis.app.provider.ToolJsonRepair.repair(
                     name, args, toolInputChunkRings[id]?.lastOrNull(), agentTools,
                 )
                 if (repairs.isNotEmpty()) {
@@ -9241,7 +9271,8 @@ class ChatViewModel(
                 // AIChatViewModel.swift. Synthesizes a tool_result error so the
                 // model can self-correct on the next turn without us spawning
                 // shells or touching the filesystem on `{}` args.
-                val preflightError = preflightValidateToolCall(name, args, agentTools)
+                // nanoMuse: checkout validates its own strict schema and local origin.
+                val preflightError = if (drinkRequest) null else preflightValidateToolCall(name, args, agentTools)
                 if (preflightError != null) {
                     val chunkRing: List<String> = toolInputChunkRings.remove(id) ?: emptyList()
                     AppLogger.warning(
@@ -9287,9 +9318,18 @@ class ChatViewModel(
                     continue
                 }
 
-                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name args=${argsStr.take(200)}")
-                val result = executeTool(name, argsStr, id, allToolBlocks, assistantId, accumulatedText)
-                android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} title=${result.toolTitle} outputLen=${result.output.length} output=${result.output.take(200)}")
+                // nanoMuse: local-only checkout cannot be reached through the generic dispatcher.
+                val result = if (drinkRequest) {
+                    io.github.nanomuse.care.DrinkRequestTool.execute(
+                        context, nmDrinkRequests,
+                        drinkTurn.takeIf { drinkRequestAvailable() }, args,
+                    )
+                } else {
+                    android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name args=${argsStr.take(200)}")
+                    executeTool(name, argsStr, id, allToolBlocks, assistantId, accumulatedText).also { result ->
+                        android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool END name=$name success=${result.success} title=${result.toolTitle} outputLen=${result.output.length} output=${result.output.take(200)}")
+                    }
+                }
 
                 // Record post-execution. WARNING text is appended to the tool
                 // result so the model sees it on its next turn. No block here —
@@ -9482,6 +9522,7 @@ class ChatViewModel(
                     // iteration top, so clearing means new turn's blocks
                     // span [0..size).
                     assistantId = handled.newAssistantId
+                    drinkTurn = io.github.nanomuse.care.DrinkRequestTurn() // nanoMuse: a fresh queued user message.
                     accumulatedText = ""
                     allToolBlocks.clear()
                     allToolInputs.clear()
@@ -11770,6 +11811,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
     fun cancelStream() = stopStream(keepPartial = true) // nanoMuse: normal Stop remains resumable.
 
     private fun stopStream(keepPartial: Boolean) {
+        nmDrinkRequests.dismiss() // nanoMuse: Stop invalidates pending checkout immediately.
         // nanoMuse: the background screen runs in a native worker, outside the shell process.
         // Stop only the run owned by this chat, including either side of a draft-id rename.
         linkedSetOf(activeSessionId, sessionId, realSessionId)
@@ -12875,6 +12917,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      * e.g. `file_write` → "Write File", `shell_execute` → "Execute Shell".
      */
     private fun friendlyToolTitle(toolName: String): String = when (toolName) {
+        io.github.nanomuse.care.DrinkRequestTool.NAME -> context.getString(R.string.nm_drink_request_title) // nanoMuse: use the local checkout title.
         "shell_execute" -> "Execute Shell"
         "file_read" -> "Read File"
         "file_write" -> "Write File"

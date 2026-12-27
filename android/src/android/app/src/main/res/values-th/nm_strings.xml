@@ -1595,7 +1595,7 @@
     <string name="nm_care_happy">มีความสุข</string>
     <string name="nm_care_tasks">ภารกิจประจำวัน</string>
     <string name="nm_care_shop">ร้านค้า</string>
-    <string name="nm_care_bag">สิ่งของ</string>
+    <string name="nm_care_bag">กระเป๋า</string>
     <string name="nm_care_quick">เครื่องดื่มวันนี้</string>
     <string name="nm_care_drinks">เครื่องดื่ม</string>
     <string name="nm_care_clothes">เสื้อผ้า</string>
@@ -1606,15 +1606,22 @@
     <string name="nm_care_pet_hint">ลูบหัวครั้งแรกของวันจะได้เหรียญ</string>
     <string name="nm_care_done">เสร็จแล้ว</string>
     <string name="nm_care_pet_reward">ลูบหัวเสร็จแล้ว เหรียญ +%1$d</string>
-    <string name="nm_care_limit">ซื้อได้วันละหนึ่งแก้ว หลังซื้อแล้วไปใช้ในสิ่งของ</string>
-    <string name="nm_care_sold_out">วันนี้ซื้อเครื่องดื่มไปแล้ว</string>
     <string name="nm_care_poor">เหรียญยังไม่พอ</string>
-    <string name="nm_care_buy">ซื้อ</string>
-    <string name="nm_care_bought">ใส่ไว้ในสิ่งของแล้ว</string>
-    <string name="nm_care_serve">ให้เธอดื่ม</string>
+    <string name="nm_care_buy">ซื้อเก็บไว้</string>
+    <string name="nm_care_bought">เก็บในกระเป๋าแล้ว</string>
+    <string name="nm_care_serve">หยิบจากกระเป๋าให้ดื่ม</string>
+    <string name="nm_care_buy_serve">ซื้อให้ดื่ม</string>
+    <string name="nm_care_buy_replace">ซื้อแก้วใหม่มาเปลี่ยน</string>
+    <string name="nm_care_replace">เปลี่ยนเป็นแก้วจากกระเป๋า</string>
+    <string name="nm_care_no_drink">ยังไม่มีเครื่องดื่ม</string>
+    <string name="nm_care_no_stock">เครื่องดื่มนี้หมดจากกระเป๋าแล้ว</string>
+    <string name="nm_care_stock_full">ไม่มีที่เก็บเครื่องดื่มนี้เพิ่มแล้ว</string>
+    <string name="nm_care_quote_changed">รายละเอียดเครื่องดื่มเปลี่ยนไป โปรดตรวจสอบแล้วลองอีกครั้ง</string>
+    <string name="nm_care_paid_action">%1$s: %2$s, %3$s</string>
+    <string name="nm_care_stock_action">%1$s: %2$s ไม่เสียเหรียญ</string>
+    <string name="nm_care_stock_note">หยิบจากกระเป๋าใช้เครื่องดื่มหนึ่งแก้วโดยไม่เสียเหรียญ</string>
+    <string name="nm_care_replace_note">เมื่อเปลี่ยนแก้ว เครื่องดื่มแก้วเดิมจะไม่กลับเข้ากระเป๋า</string>
     <string name="nm_care_served">เธอชอบมาก วันนี้อารมณ์ของเธอมีความสุข</string>
-    <string name="nm_care_already_served">วันนี้เลือกเครื่องดื่มไว้แล้ว</string>
-    <string name="nm_care_serve_hint">เลือกเครื่องดื่มวันละแก้วให้เธอมีความสุขทั้งวัน</string>
     <string name="nm_care_empty_food">ยังไม่มีเครื่องดื่ม แวะไปที่ร้านค้าก่อนนะ</string>
     <string name="nm_care_empty">ยังไม่มีสิ่งของ</string>
     <string name="nm_care_empty_clothes">ร้านค้ายังไม่มีเสื้อผ้า</string>
@@ -1627,4 +1634,15 @@
     <string name="nm_care_balance">เหรียญ: %1$d</string>
     <string name="nm_care_reward">เหรียญ +%1$d</string>
     <string name="nm_care_progress">%1$d/%2$d</string>
+
+    <!-- Local drink request checkout -->
+    <string name="nm_drink_request_title">คำขอเครื่องดื่ม</string>
+    <string name="nm_drink_request_inventory">จากกระเป๋า: %1$d เหรียญในเกม</string>
+    <string name="nm_drink_request_price">ราคา: %1$d เหรียญในเกม</string>
+    <string name="nm_drink_request_serve">หยิบจากกระเป๋าให้</string>
+    <string name="nm_drink_request_pay">จ่ายแล้วให้ดื่ม</string>
+    <string name="nm_drink_request_decline">ปฏิเสธ</string>
+    <string name="nm_drink_request_too_poor">เหรียญในเกมไม่พอ ไม่มีการหักเหรียญ</string>
+    <string name="nm_drink_request_changed">ข้อเสนอเครื่องดื่มเปลี่ยนไป ไม่มีการหักเหรียญ</string>
+    <string name="nm_drink_request_error">ให้เครื่องดื่มไม่สำเร็จ ไม่มีการหักเหรียญ</string>
 </resources>
