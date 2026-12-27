@@ -69,14 +69,13 @@ object ContextEstimate {
         if (!systemPrompt.isNullOrEmpty()) total = add(total, MESSAGE_OVERHEAD, text(systemPrompt))
         for (message in messages) {
             total = add(total, MESSAGE_OVERHEAD, text(message.reasoningContent.orEmpty()))
-            // Providers serialize structured parts instead of the aggregate content string.
-            // Counting both would charge the assistant's visible text twice.
+            // Structured parts replace the legacy text and images in the outgoing request.
             if (message.contentParts.isEmpty()) {
                 total = add(total, text(message.content))
+                for (imagePart in message.imageParts) total = add(total, image(imagePart.data, imageTokens))
             } else {
                 for (contentPart in message.contentParts) total = add(total, part(contentPart, imageTokens))
             }
-            for (imagePart in message.imageParts) total = add(total, image(imagePart.data, imageTokens))
             // Native audio is not tokenized as its base64 transport text. Keep the previous
             // audio boundary: its model-dependent cost is known only from provider usage.
         }

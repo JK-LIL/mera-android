@@ -1,7 +1,14 @@
 package io.github.nanomuse.chat
 
+/** A user's choice for one run, including its tool turns and fallback routes. */
+enum class ContextCompactIntent { DEFAULT, COMPACT_ONCE, SEND_DIRECT }
+
 /** A run's bounded summary attempts, independent of the provider's performance target. */
-class ContextMaintenance(private val maxCompactions: Int = 3) {
+class ContextMaintenance(
+    private val maxCompactions: Int = 3,
+    private val intent: ContextCompactIntent = ContextCompactIntent.DEFAULT,
+    private val autoCompactEnabled: () -> Boolean = { false },
+) {
     enum class Action { PROCEED, COMPACTED, STOP }
 
     var attempts: Int = 0
@@ -13,13 +20,6 @@ class ContextMaintenance(private val maxCompactions: Int = 3) {
         private set
 
     init { require(maxCompactions > 0) }
-
-    fun reset() {
-        attempts = 0
-        softDeferred = false
-        usedCalibrationProbe = false
-        calibrationProbeGranted = false
-    }
 
     /**
      * The caller trims locally before this check and remeasures after installing a summary.
@@ -36,11 +36,12 @@ class ContextMaintenance(private val maxCompactions: Int = 3) {
         calibrationProbeGranted = false
         if (budget.window <= 0) return Action.PROCEED
         val tokens = measure()
-        if (tokens <= 0 || tokens < budget.compactThreshold) return Action.PROCEED
         val atHardLimit = tokens >= budget.hardLimit
-        if (!atHardLimit && softDeferred) return Action.PROCEED
-        if (attempts >= maxCompactions || budget.window < 32_000) {
-            softDeferred = true
+        val explicit = intent == ContextCompactIntent.COMPACT_ONCE && attempts == 0
+        if (!explicit && !atHardLimit && (softDeferred || !budget.needsCompaction(tokens))) {
+            return Action.PROCEED
+        }
+        if (!canAttempt(budget)) {
             return capacityAction(budget, tokens, measureUncalibrated())
         }
 
@@ -58,19 +59,36 @@ class ContextMaintenance(private val maxCompactions: Int = 3) {
         return Action.COMPACTED
     }
 
-    /** A provider rejected this exact request. First trim its prepared view, then (only if
-     * necessary) rebuild from the installed checkpoint. Never retry an unchanged request. */
+    /** A rejected request may be retried only after local preparation shrinks it within budget. */
     internal suspend fun recoverOverflow(
+        budget: ContextBudget.Plan,
         measure: () -> Int,
         forceTrim: suspend (afterCheckpoint: Boolean) -> Unit,
         compact: suspend () -> Boolean,
     ): Boolean {
         val rejected = measure()
+        fun fitsAndSmaller(): Boolean {
+            val current = measure()
+            return current < rejected && (budget.window <= 0 || current < budget.hardLimit)
+        }
+
         forceTrim(false)
-        if (measure() < rejected) return true
+        if (fitsAndSmaller()) return true
+        if (!canAttempt(budget)) return false
+
+        attempts += 1
         if (!compact()) return false
         forceTrim(true)
-        return measure() < rejected
+        return fitsAndSmaller()
+    }
+
+    private fun canAttempt(budget: ContextBudget.Plan): Boolean {
+        if (!budget.canCompact || attempts >= maxCompactions) return false
+        return when (intent) {
+            ContextCompactIntent.DEFAULT -> autoCompactEnabled()
+            ContextCompactIntent.COMPACT_ONCE -> attempts == 0
+            ContextCompactIntent.SEND_DIRECT -> false
+        }
     }
 
     private fun capacityAction(budget: ContextBudget.Plan, measured: Int, raw: Int): Action {

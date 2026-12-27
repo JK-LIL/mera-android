@@ -6,6 +6,40 @@ import org.junit.Test
 
 class ContextBudgetTest {
     @Test
+    fun `send estimate uses actual output reserve instead of the legacy 108k line`() {
+        val wideOutput = ContextBudget.forModel(128_000, 16_384, fixedTokens = 4_000)
+        assertEquals(100_854, wideOutput.compactThreshold)
+        assertEquals(ContextBudget.Preflight.COMPACT_THEN_SEND, ContextBudget.preflight(wideOutput, 102_000, true))
+        assertEquals(ContextBudget.Preflight.ASK_USER, ContextBudget.preflight(wideOutput, 102_000, false))
+        val narrowOutput = ContextBudget.forModel(128_000, 4_096, fixedTokens = 4_000)
+        assertEquals(111_913, narrowOutput.compactThreshold)
+        assertEquals(ContextBudget.Preflight.PROCEED, ContextBudget.preflight(narrowOutput, 109_000, true))
+        assertEquals(ContextBudget.Preflight.PROCEED, ContextBudget.preflight(narrowOutput, 109_000, false))
+    }
+
+    @Test
+    fun `preflight changes at shared soft and hard lines across window boundaries`() {
+        for (window in listOf(31_999, 32_000, 63_999, 64_000, 127_999, 128_000)) {
+            val plan = ContextBudget.forModel(window, 16_384, fixedTokens = 4_000)
+            assertEquals(ContextBudget.Preflight.PROCEED, ContextBudget.preflight(plan, plan.compactThreshold - 1, true))
+            for (tokens in listOf(plan.compactThreshold, plan.compactThreshold + 1, plan.hardLimit - 1)) {
+                assertEquals(
+                    if (window < 32_000) ContextBudget.Preflight.PROCEED else ContextBudget.Preflight.COMPACT_THEN_SEND,
+                    ContextBudget.preflight(plan, tokens, true),
+                )
+            }
+            for (tokens in listOf(plan.hardLimit, plan.hardLimit + 1)) {
+                assertEquals(
+                    if (window < 32_000) ContextBudget.Preflight.EXHAUSTED else ContextBudget.Preflight.ASK_USER,
+                    ContextBudget.preflight(plan, tokens, false),
+                )
+            }
+        }
+        val fixedOverBudget = ContextBudget.forModel(128_000, 16_384, fixedTokens = 120_000)
+        assertEquals(ContextBudget.Preflight.EXHAUSTED, ContextBudget.preflight(fixedOverBudget, 120_000, true))
+    }
+
+    @Test
     fun `own key 128k requests are not constrained by a 32k maintenance target`() {
         val budget = ContextBudget.forModel(128_000, 8_192, fixedTokens = 2_000)
         assertEquals(8_192, budget.outputReserve)

@@ -8,7 +8,7 @@ import org.junit.Test
 class ContextToolSequenceTest {
     @Test fun `Unicode tool growth is remeasured and no gain cannot loop forever`() = runTest {
         val budget = ContextBudget.forModel(65536, 4096)
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         var retained = "task instruction"
         var compacted = 0
         var stopped = false
@@ -35,13 +35,13 @@ class ContextToolSequenceTest {
         val budget = ContextBudget.forModel(65536, 4096)
         var tokens = budget.hardLimit + 1
         assertEquals(ContextMaintenance.Action.COMPACTED,
-            ContextMaintenance().check(budget, { tokens }) { _, _ ->
+            ContextMaintenance(autoCompactEnabled = { true }).check(budget, { tokens }) { _, _ ->
                 tokens = budget.targetTokens
                 true
             })
         assertTrue(tokens < budget.hardLimit)
         try {
-            ContextMaintenance().check(budget, { budget.hardLimit }) { _, _ ->
+            ContextMaintenance(autoCompactEnabled = { true }).check(budget, { budget.hardLimit }) { _, _ ->
                 throw CancellationException("stopped")
             }
             fail("cancellation must escape")

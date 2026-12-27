@@ -59,7 +59,7 @@ class ContextRecoveryTest {
     fun `old 32038 token main chat proceeds and later large results offload before any summary`() = runTest {
         val original = mainChatAt(32_038)
         val activeRequest = original.last()
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         assertEquals(ContextMaintenance.Action.PROCEED, guard.check(budget, { measure(original) }) { _, _ ->
             error("The existing conversation and new question fit without a summary")
         })
@@ -99,7 +99,7 @@ class ContextRecoveryTest {
         val original = mainChatAt(budget.compactThreshold + 100)
         var outbound = original
         var checkpoint: String? = null
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         val action = guard.check(budget, { measure(outbound) }) { _, _ ->
             val complete = CompactSummary.collect(flow {
                 repeat(3) {
@@ -134,7 +134,7 @@ class ContextRecoveryTest {
         for (tokens in listOf(budget.compactThreshold, budget.hardLimit)) {
             val original = mainChatAt(tokens)
             var checkpoint = "上一次成功保存的摘要"
-            val guard = ContextMaintenance()
+            val guard = ContextMaintenance(autoCompactEnabled = { true })
             var idleFailure: CompactSummaryIdleTimeoutException? = null
             val action = guard.check(budget, { measure(original) }) { _, _ ->
                 try {
@@ -168,7 +168,7 @@ class ContextRecoveryTest {
         var checkpoint = "之前的有效摘要"
         var action: ContextMaintenance.Action? = null
         var providerCancelled = false
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         val job = launch {
             action = guard.check(budget, { measure(outbound) }) { _, _ ->
                 val complete = CompactSummary.collect(flow {
@@ -204,7 +204,7 @@ class ContextRecoveryTest {
         val raw = ContextEstimate.request(messages)
         meter.observe(snapshot, budget.hardLimit + 1, raw)
         var measured = 0
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         val action = guard.check(
             budget,
             measure = { meter.estimate(snapshot, raw, calibration).also { measured = it } },

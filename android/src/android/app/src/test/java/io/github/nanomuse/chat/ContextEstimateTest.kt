@@ -138,6 +138,29 @@ class ContextEstimateTest {
     }
 
     @Test
+    fun `mirrored image representations count once without conflating identical uploads`() {
+        val bytes = byteArrayOf(3, 7, 11)
+        val legacy = LLMMessage.ImagePart(bytes.copyOf(), "image/png")
+        val image = AgentContentPart.ImageData(bytes, "image/png")
+        val part = AgentContentPart.Text("check this")
+        val plain = user(part.text)
+        fun estimate(message: LLMMessage) = ContextEstimate.request(listOf(message), imageTokens = { 1_000 })
+        val baseline = estimate(plain)
+        val mirror = plain.copy(contentParts = listOf(part, image), imageParts = listOf(legacy))
+        assertEquals(baseline + 1_000, estimate(mirror))
+        assertEquals(baseline + 2_000, estimate(mirror.copy(
+            contentParts = listOf(part, image, image.copy(data = bytes.copyOf())),
+            imageParts = listOf(legacy, legacy),
+        )))
+        assertEquals(baseline + 2_000, estimate(plain.copy(imageParts = listOf(legacy, legacy))))
+
+        // The provider sends the non-vision replacement text, not its legacy image mirror.
+        val elided = mirror.copy(contentParts = listOf(part, AgentContentPart.Text("[Image]")))
+        assertEquals(baseline + ContextEstimate.text("[Image]"), estimate(elided))
+        assertEquals(baseline + 1_000, estimate(mirror)) // The source still contains the image.
+    }
+
+    @Test
     fun `native audio bytes do not turn a short prompt into a full text context`() {
         val message = user("请转录这段录音。")
         val audio = LLMMessage.AudioPart(

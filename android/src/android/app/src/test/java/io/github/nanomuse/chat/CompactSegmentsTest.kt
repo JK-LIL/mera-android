@@ -68,7 +68,7 @@ class CompactSegmentsTest {
         assertEquals(305_465, ContextEstimate.request(history))
         val active = CompactSummary.activeTaskReference(history.last(ContextTurns::isUserRequest))
         val budget = ContextBudget.forModel(128_000, 16_384)
-        val guard = ContextMaintenance()
+        val guard = ContextMaintenance(autoCompactEnabled = { true })
         var outbound: List<LLMMessage> = history
         val seen = StringBuilder()
         var sent = 0
@@ -257,7 +257,8 @@ class CompactSegmentsTest {
         var prepared = original
         var history = original
         val retries = mutableListOf<Boolean>()
-        val reduced = ContextMaintenance().recoverOverflow(
+        val reduced = ContextMaintenance(autoCompactEnabled = { true }).recoverOverflow(
+            budget = ContextBudget.forModel(128_000, 8_192),
             measure = { ContextEstimate.request(prepared) },
             forceTrim = { reload ->
                 retries += reload
@@ -275,11 +276,14 @@ class CompactSegmentsTest {
     }
 
     @Test fun `overflow avoids duplicate compaction and never retries an unchanged request`() = runTest {
+        val budget = ContextBudget.forModel(128_000, 8_192)
         var tokens = 100
-        assertTrue(ContextMaintenance().recoverOverflow({ tokens }, { tokens = 50 }) { error("already smaller") })
+        assertTrue(ContextMaintenance(autoCompactEnabled = { true }).recoverOverflow(budget, { tokens }, { tokens = 50 }) {
+            error("already smaller")
+        })
         for (installed in listOf(false, true)) {
             val trims = mutableListOf<Boolean>()
-            assertFalse(ContextMaintenance().recoverOverflow({ tokens }, { trims += it }) { installed })
+            assertFalse(ContextMaintenance(autoCompactEnabled = { true }).recoverOverflow(budget, { tokens }, { trims += it }) { installed })
             assertEquals(if (installed) listOf(false, true) else listOf(false), trims)
         }
     }

@@ -3,6 +3,18 @@ package io.github.nanomuse.chat
 /** Request budgets derived from the active model, including its configured context cap. */
 object ContextBudget {
     private const val DEFAULT_OUTPUT_TOKENS = 4_096
+    private const val MIN_COMPACTION_WINDOW = 32_000
+
+    enum class Preflight { PROCEED, COMPACT_THEN_SEND, ASK_USER, EXHAUSTED }
+
+    /** Advisory estimate before request preparation; the loop remeasures after local trimming. */
+    fun preflight(budget: Plan, estimatedTokens: Int, autoCompactEnabled: Boolean): Preflight = when {
+        budget.window <= 0 -> Preflight.PROCEED
+        budget.needsCompaction(estimatedTokens) ->
+            if (autoCompactEnabled) Preflight.COMPACT_THEN_SEND else Preflight.ASK_USER
+        estimatedTokens >= budget.hardLimit -> Preflight.EXHAUSTED
+        else -> Preflight.PROCEED
+    }
 
     data class Plan(
         val window: Int,
@@ -14,6 +26,11 @@ object ContextBudget {
         val targetTokens: Int,
         val offloadTarget: Int,
     ) {
+        // A summary cannot recover space already consumed by fixed instructions and schemas.
+        internal val canCompact: Boolean get() = window >= MIN_COMPACTION_WINDOW && fixedTokens < hardLimit
+
+        internal fun needsCompaction(tokens: Int): Boolean = canCompact && tokens >= compactThreshold
+
         /** Budget for replayed turns after charging the system prompt, schemas and summary. */
         fun replayBudget(summaryTokens: Int = 0): Int =
             (targetTokens.toLong() - fixedTokens - summaryTokens.coerceAtLeast(0))
