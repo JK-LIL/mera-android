@@ -1268,7 +1268,9 @@
     <string name="nm_context_limit_reached">El contexto está cerca del límite del modelo y no se pudo reducir. Intenta reducirlo de nuevo o inicia un chat nuevo.</string>
     <string name="nm_context_compact_timeout">La reducción del contexto agotó el tiempo de espera tras %1$d segundos (%2$d llamadas al modelo).</string>
     <string name="nm_context_compact_idle_timeout">La compactación se detuvo tras %1$d segundos sin respuesta (%2$d llamadas al modelo).</string>
-    <string name="nm_context_compact_no_gain">El resumen no redujo el contexto. Se conservó el contenido original.</string>
+    <string name="nm_compact_summary_not_used">Resumen generado, pero no utilizado</string>
+    <string name="nm_context_compact_no_gain">El resumen y los mensajes conservados no eran más cortos que el contexto original. Se conservó el contenido original.</string>
+    <string name="nm_compact_context_token_estimates">Tokens de contexto estimados: %1$d → %2$d (si se usa el resumen)</string>
     <string name="nm_context_compact_incomplete">El modelo no devolvió un resumen completo. Se conservó el contexto original.</string>
     <string name="nm_remote_ambiguous">Coincide más de un dispositivo. Elige uno en Cuenta → Dispositivos.</string>
     <string name="nm_remote_attachments">Las menciones a dispositivos solo envían texto. Quita los adjuntos antes de enviar.</string>

@@ -1276,7 +1276,9 @@
     <string name="nm_context_limit_reached">Контекст близок к пределу модели, и сократить его не удалось. Повторите сокращение или начните новый чат.</string>
     <string name="nm_context_compact_timeout">Время ожидания сокращения контекста истекло через %1$d секунд (%2$d вызовов модели).</string>
     <string name="nm_context_compact_idle_timeout">Сжатие остановлено после %1$d секунд без ответа (вызовов модели: %2$d).</string>
-    <string name="nm_context_compact_no_gain">Сводка не сократила контекст. Исходное содержимое сохранено.</string>
+    <string name="nm_compact_summary_not_used">Сводка создана, но не использована</string>
+    <string name="nm_context_compact_no_gain">Сводка вместе с сохранёнными сообщениями не была короче исходного контекста. Исходное содержимое сохранено.</string>
+    <string name="nm_compact_context_token_estimates">Оценка числа токенов контекста: %1$d → %2$d (если использовать сводку)</string>
     <string name="nm_context_compact_incomplete">Модель не вернула полную сводку. Исходный контекст сохранён.</string>
     <string name="nm_remote_ambiguous">Подходит несколько устройств. Выберите в разделе Аккаунт → Устройства.</string>
     <string name="nm_remote_attachments">Упоминание устройства отправляет только текст. Сначала удалите вложения.</string>

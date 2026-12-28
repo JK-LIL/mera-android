@@ -1268,7 +1268,9 @@
     <string name="nm_context_limit_reached">Der Kontext ist nahe am Modelllimit und konnte nicht gekürzt werden. Versuche erneut, ihn zu kürzen, oder starte einen neuen Chat.</string>
     <string name="nm_context_compact_timeout">Das Kürzen des Kontexts wurde nach %1$d Sekunden abgebrochen (%2$d Modellaufrufe).</string>
     <string name="nm_context_compact_idle_timeout">Die Komprimierung wurde nach %1$d Sekunden ohne Antwort gestoppt (%2$d Modellaufrufe).</string>
-    <string name="nm_context_compact_no_gain">Die Zusammenfassung hat den Kontext nicht verkürzt. Der ursprüngliche Inhalt wurde beibehalten.</string>
+    <string name="nm_compact_summary_not_used">Zusammenfassung erstellt, aber nicht verwendet</string>
+    <string name="nm_context_compact_no_gain">Die Zusammenfassung und die beibehaltenen Nachrichten waren zusammen nicht kürzer als der ursprüngliche Kontext. Der ursprüngliche Inhalt wurde beibehalten.</string>
+    <string name="nm_compact_context_token_estimates">Geschätzte Kontext-Tokens: %1$d → %2$d (bei Verwendung)</string>
     <string name="nm_context_compact_incomplete">Das Modell hat keine vollständige Zusammenfassung zurückgegeben. Der ursprüngliche Kontext wurde beibehalten.</string>
     <string name="nm_remote_ambiguous">Mehrere Geräte passen. Wähle ein Gerät unter Konto → Geräte.</string>
     <string name="nm_remote_attachments">Geräteerwähnungen senden nur Text. Entferne vor dem Senden die Anhänge.</string>

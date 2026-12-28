@@ -1268,7 +1268,9 @@
     <string name="nm_context_limit_reached">Malapit na ang konteksto sa limitasyon ng modelo at hindi ito napaikli. Subukang paikliin muli o magsimula ng bagong chat.</string>
     <string name="nm_context_compact_timeout">Lumampas sa takdang oras ang pagpapaikli ng konteksto pagkalipas ng %1$d segundo (%2$d tawag sa modelo).</string>
     <string name="nm_context_compact_idle_timeout">Huminto ang pagpapaikli ng konteksto matapos ang %1$d segundo na walang tugon (%2$d tawag sa modelo).</string>
-    <string name="nm_context_compact_no_gain">Hindi napaikli ng buod ang konteksto. Pinanatili ang orihinal na nilalaman.</string>
+    <string name="nm_compact_summary_not_used">Nabuo ang buod, pero hindi ginamit</string>
+    <string name="nm_context_compact_no_gain">Hindi mas maikli sa orihinal na konteksto ang pinagsamang buod at mga mensaheng pinanatili. Pinanatili ang orihinal na nilalaman.</string>
+    <string name="nm_compact_context_token_estimates">Tinatayang token sa konteksto: %1$d → %2$d (kung gagamitin ang buod)</string>
     <string name="nm_context_compact_incomplete">Hindi nagbalik ang modelo ng kumpletong buod. Pinanatili ang orihinal na konteksto.</string>
     <string name="nm_remote_ambiguous">Higit sa isang device ang tumutugma. Pumili sa Account → Mga device.</string>
     <string name="nm_remote_attachments">Text lang ang ipinapadala ng pagbanggit sa device. Alisin muna ang mga attachment.</string>

@@ -1269,7 +1269,9 @@
     <string name="nm_context_limit_reached">Le contexte approche de la limite du modèle et n’a pas pu être réduit. Réessayez la réduction ou démarrez une nouvelle discussion.</string>
     <string name="nm_context_compact_timeout">La réduction du contexte a dépassé le délai de %1$d secondes (%2$d appels au modèle).</string>
     <string name="nm_context_compact_idle_timeout">La compression s’est arrêtée après %1$d secondes sans réponse (%2$d appels au modèle).</string>
-    <string name="nm_context_compact_no_gain">Le résumé n’a pas réduit le contexte. Le contenu original a été conservé.</string>
+    <string name="nm_compact_summary_not_used">Résumé généré mais non utilisé</string>
+    <string name="nm_context_compact_no_gain">Le résumé et les messages conservés n’étaient pas plus courts que le contexte d’origine. Le contenu d’origine a été conservé.</string>
+    <string name="nm_compact_context_token_estimates">Estimation des jetons du contexte : %1$d → %2$d (si le résumé était utilisé)</string>
     <string name="nm_context_compact_incomplete">Le modèle n’a pas renvoyé de résumé complet. Le contexte original a été conservé.</string>
     <string name="nm_remote_ambiguous">Plusieurs appareils correspondent. Choisissez dans Compte → Appareils.</string>
     <string name="nm_remote_attachments">Les mentions d’appareils envoient uniquement du texte. Retirez les pièces jointes avant l’envoi.</string>

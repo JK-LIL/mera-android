@@ -1264,7 +1264,9 @@
     <string name="nm_context_limit_reached">Konteks mendekati batas model dan tidak dapat diperpendek. Coba ringkas lagi atau mulai percakapan baru.</string>
     <string name="nm_context_compact_timeout">Peringkasan konteks kehabisan waktu setelah %1$d detik (%2$d panggilan model).</string>
     <string name="nm_context_compact_idle_timeout">Pemadatan berhenti setelah %1$d detik tanpa respons (%2$d panggilan model).</string>
-    <string name="nm_context_compact_no_gain">Ringkasan tidak memperpendek konteks. Konten asli tetap disimpan.</string>
+    <string name="nm_compact_summary_not_used">Ringkasan dibuat, tetapi tidak digunakan</string>
+    <string name="nm_context_compact_no_gain">Gabungan ringkasan dan pesan yang dipertahankan tidak lebih pendek dari konteks asli. Konten asli tetap dipertahankan.</string>
+    <string name="nm_compact_context_token_estimates">Perkiraan token konteks: %1$d → %2$d (jika ringkasan digunakan)</string>
     <string name="nm_context_compact_incomplete">Model tidak mengembalikan ringkasan lengkap. Konteks asli tetap disimpan.</string>
     <string name="nm_remote_ambiguous">Lebih dari satu perangkat cocok. Pilih di Akun → Perangkat.</string>
     <string name="nm_remote_attachments">Sebutan perangkat hanya mengirim teks. Hapus lampiran sebelum mengirim.</string>

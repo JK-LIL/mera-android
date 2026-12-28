@@ -78,6 +78,7 @@ private fun ChatCompactionPanel(
     modifier: Modifier,
 ) {
     val progress = active ?: interruption?.progress
+    val rejection = interruption?.takeIf { active == null && it.reason == CompactInterruptionReason.NO_REDUCTION }
     // Keep details open if this run stops, but start a new run collapsed.
     var expanded by remember(progress?.startedAtMs) { mutableStateOf(false) }
     val status = when {
@@ -90,7 +91,7 @@ private fun ChatCompactionPanel(
         else -> when (interruption?.reason) {
             CompactInterruptionReason.CANCELED -> R.string.nm_compact_canceled
             CompactInterruptionReason.INCOMPLETE -> R.string.nm_context_compact_incomplete
-            CompactInterruptionReason.NO_REDUCTION -> R.string.nm_context_compact_no_gain
+            CompactInterruptionReason.NO_REDUCTION -> R.string.nm_compact_summary_not_used
             CompactInterruptionReason.FAILED -> R.string.nm_compact_failed
             CompactInterruptionReason.INTERRUPTED, null -> R.string.nm_compact_interrupted
         }
@@ -128,8 +129,12 @@ private fun ChatCompactionPanel(
                     }
                 }
             }
-            if (expanded && progress != null) {
-                ChatCompactionDetails(progress, running = active != null)
+            val expandedProgress = if (expanded) progress else null
+            if (rejection != null || expandedProgress != null) {
+                // Keep controls outside the scroll area and start a new rejection at its explanation.
+                key(rejection != null) {
+                    ChatCompactionDetails(expandedProgress, running = active != null, rejection = rejection)
+                }
             }
             if (active == null && interruption?.canResume == true) {
                 TextButton(onClick = onResume, modifier = Modifier.align(Alignment.End)) {
@@ -141,30 +146,44 @@ private fun ChatCompactionPanel(
 }
 
 @Composable
-private fun ChatCompactionDetails(progress: CompactProgress, running: Boolean) {
+private fun ChatCompactionDetails(
+    progress: CompactProgress?,
+    running: Boolean,
+    rejection: CompactInterruption?,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().heightIn(max = 144.dp)
             .verticalScroll(rememberScrollState()).padding(end = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        progress.segmentIndex?.let { segment ->
-            val total = progress.segmentCount
-            ChatCompactionMetric(
-                if (total == null) stringResource(R.string.nm_compact_segment, segment)
-                else stringResource(R.string.nm_compact_segment_total, segment, total),
-            )
-        }
-        ChatCompactionMetric(stringResource(R.string.nm_compact_chars, progress.receivedChars))
-        if (running) {
-            val lastDeltaAt = progress.lastDeltaAtMillis
-            if (lastDeltaAt == null) {
-                ChatCompactionMetric(stringResource(R.string.nm_compact_no_delta))
-            } else {
-                ChatCompactionDeltaAge(lastDeltaAt)
+        if (rejection != null) {
+            ChatCompactionMetric(stringResource(R.string.nm_context_compact_no_gain))
+            val before = rejection.beforeTokens
+            val after = rejection.afterTokens
+            if (before != null && after != null) {
+                ChatCompactionMetric(stringResource(R.string.nm_compact_context_token_estimates, before, after))
             }
         }
-        ChatCompactionMetric(stringResource(R.string.nm_compact_attempts, progress.continuationAttempts))
-        ChatCompactionMetric(stringResource(R.string.nm_compact_retries, progress.retryCount))
+        if (progress != null) {
+            progress.segmentIndex?.let { segment ->
+                val total = progress.segmentCount
+                ChatCompactionMetric(
+                    if (total == null) stringResource(R.string.nm_compact_segment, segment)
+                    else stringResource(R.string.nm_compact_segment_total, segment, total),
+                )
+            }
+            ChatCompactionMetric(stringResource(R.string.nm_compact_chars, progress.receivedChars))
+            if (running) {
+                val lastDeltaAt = progress.lastDeltaAtMillis
+                if (lastDeltaAt == null) {
+                    ChatCompactionMetric(stringResource(R.string.nm_compact_no_delta))
+                } else {
+                    ChatCompactionDeltaAge(lastDeltaAt)
+                }
+            }
+            ChatCompactionMetric(stringResource(R.string.nm_compact_attempts, progress.continuationAttempts))
+            ChatCompactionMetric(stringResource(R.string.nm_compact_retries, progress.retryCount))
+        }
     }
 }
 

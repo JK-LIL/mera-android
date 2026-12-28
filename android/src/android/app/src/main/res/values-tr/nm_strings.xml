@@ -1268,7 +1268,9 @@
     <string name="nm_context_limit_reached">Bağlam model sınırına yaklaştı ve kısaltılamadı. Kısaltmayı yeniden deneyin veya yeni bir sohbet başlatın.</string>
     <string name="nm_context_compact_timeout">Bağlamı kısaltma işlemi %1$d saniye sonra zaman aşımına uğradı (%2$d model çağrısı).</string>
     <string name="nm_context_compact_idle_timeout">Sıkıştırma, %1$d saniye yanıt alınamadığı için durduruldu (%2$d model çağrısı).</string>
-    <string name="nm_context_compact_no_gain">Özet bağlamı kısaltmadı. Orijinal içerik korundu.</string>
+    <string name="nm_compact_summary_not_used">Özet oluşturuldu ancak kullanılmadı</string>
+    <string name="nm_context_compact_no_gain">Özet ve korunan mesajların toplamı özgün bağlamdan daha kısa değildi. Özgün içerik korundu.</string>
+    <string name="nm_compact_context_token_estimates">Tahmini bağlam belirteci sayısı: %1$d → %2$d (özet kullanılırsa)</string>
     <string name="nm_context_compact_incomplete">Model eksiksiz bir özet döndürmedi. Orijinal bağlam korundu.</string>
     <string name="nm_remote_ambiguous">Birden fazla cihaz eşleşiyor. Hesap → Cihazlar bölümünden seçin.</string>
     <string name="nm_remote_attachments">Cihaz bahsetmeleri yalnızca metin gönderir. Göndermeden önce ekleri kaldırın.</string>

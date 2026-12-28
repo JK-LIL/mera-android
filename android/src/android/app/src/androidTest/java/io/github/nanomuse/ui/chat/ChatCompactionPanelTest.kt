@@ -1,8 +1,12 @@
 package io.github.nanomuse.ui.chat
 
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.openminis.app.R
@@ -125,6 +131,57 @@ class ChatCompactionPanelTest {
         action(R.string.common_close).performClick()
         text(R.string.nm_context_compact_incomplete).assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(1, 1, 1), listOf(stops, resumes, dismisses)) }
+    }
+
+    @Test fun unusedSummaryExplainsWhyAndKeepsControlsReachableOnANarrowPane() {
+        val progress = MutableStateFlow<CompactProgress?>(null)
+        val rejection = CompactInterruption(
+            canResume = false,
+            reason = CompactInterruptionReason.NO_REDUCTION,
+            progress = CompactProgress(startedAtMs = 1L, receivedChars = 400),
+            beforeTokens = 60_000,
+            afterTokens = 61_000,
+        )
+        val interruption = MutableStateFlow<CompactInterruption?>(rejection)
+        var dismisses = 0
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.6f)) {
+                    ChatCompactionHost(
+                        "session", progress, interruption,
+                        onStop = {}, onResume = {},
+                        onDismiss = { dismisses++; interruption.value = null },
+                        modifier = Modifier.width(240.dp),
+                    )
+                }
+            }
+        }
+
+        val reason = text(R.string.nm_context_compact_no_gain)
+        val estimate = text(R.string.nm_compact_context_token_estimates, 60_000, 61_000)
+        val close = action(R.string.common_close)
+        text(R.string.nm_compact_summary_not_used).assertIsDisplayed()
+        close.assertIsDisplayed()
+        text(R.string.nm_compact_resume).assertDoesNotExist()
+        reason.performScrollTo().assertIsDisplayed()
+        estimate.performScrollTo().assertIsDisplayed()
+        action(R.string.nm_compact_show_details).performClick()
+        text(R.string.nm_compact_chars, 400).performScrollTo().assertIsDisplayed()
+        action(R.string.nm_compact_hide_details).assertIsDisplayed()
+        close.assertIsDisplayed()
+
+        listOf(rejection.copy(beforeTokens = null), rejection.copy(afterTokens = null)).forEach { missingEstimate ->
+            compose.runOnIdle { interruption.value = missingEstimate }
+            estimate.assertDoesNotExist()
+            reason.performScrollTo().assertIsDisplayed()
+        }
+        compose.runOnIdle { interruption.value = rejection.copy(reason = CompactInterruptionReason.INTERRUPTED) }
+        text(R.string.nm_compact_interrupted).assertIsDisplayed()
+        text(R.string.nm_compact_summary_not_used).assertDoesNotExist()
+        reason.assertDoesNotExist()
+        estimate.assertDoesNotExist()
+        close.performClick()
+        compose.runOnIdle { assertEquals(1, dismisses) }
     }
 
     @Test fun optionalDirectSendDisappearsAtHardLimitWithoutChangingOtherChoices() {

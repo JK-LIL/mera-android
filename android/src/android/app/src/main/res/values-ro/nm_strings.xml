@@ -1272,7 +1272,9 @@
     <string name="nm_context_limit_reached">Contextul este aproape de limita modelului și nu a putut fi redus. Încearcă din nou reducerea sau începe o conversație nouă.</string>
     <string name="nm_context_compact_timeout">Reducerea contextului a depășit timpul de așteptare după %1$d secunde (%2$d apeluri către model).</string>
     <string name="nm_context_compact_idle_timeout">Comprimarea s-a oprit după %1$d secunde fără răspuns (%2$d apeluri către model).</string>
-    <string name="nm_context_compact_no_gain">Rezumatul nu a redus contextul. Conținutul original a fost păstrat.</string>
+    <string name="nm_compact_summary_not_used">Rezumat generat, dar nefolosit</string>
+    <string name="nm_context_compact_no_gain">Rezumatul împreună cu mesajele păstrate nu a fost mai scurt decât contextul original. Conținutul original a fost păstrat.</string>
+    <string name="nm_compact_context_token_estimates">Estimare tokenuri de context: %1$d → %2$d (dacă se folosește rezumatul)</string>
     <string name="nm_context_compact_incomplete">Modelul nu a returnat un rezumat complet. Contextul original a fost păstrat.</string>
     <string name="nm_remote_ambiguous">Se potrivesc mai multe dispozitive. Alege din Cont → Dispozitive.</string>
     <string name="nm_remote_attachments">Mențiunile dispozitivelor trimit doar text. Elimină atașamentele înainte de trimitere.</string>

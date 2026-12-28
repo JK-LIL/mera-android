@@ -1264,7 +1264,9 @@
     <string name="nm_context_limit_reached">Konteks menghampiri had model dan tidak dapat dipendekkan. Cuba ringkaskan semula atau mulakan perbualan baharu.</string>
     <string name="nm_context_compact_timeout">Peringkasan konteks tamat masa selepas %1$d saat (%2$d panggilan model).</string>
     <string name="nm_context_compact_idle_timeout">Pemadatan dihentikan selepas %1$d saat tanpa respons (%2$d panggilan model).</string>
-    <string name="nm_context_compact_no_gain">Ringkasan tidak memendekkan konteks. Kandungan asal dikekalkan.</string>
+    <string name="nm_compact_summary_not_used">Ringkasan dihasilkan tetapi tidak digunakan</string>
+    <string name="nm_context_compact_no_gain">Ringkasan bersama mesej yang dikekalkan tidak lebih pendek daripada konteks asal. Kandungan asal dikekalkan.</string>
+    <string name="nm_compact_context_token_estimates">Anggaran token konteks: %1$d → %2$d (jika ringkasan digunakan)</string>
     <string name="nm_context_compact_incomplete">Model tidak mengembalikan ringkasan lengkap. Konteks asal dikekalkan.</string>
     <string name="nm_remote_ambiguous">Lebih daripada satu peranti sepadan. Pilih dalam Akaun → Peranti.</string>
     <string name="nm_remote_attachments">Sebutan peranti hanya menghantar teks. Alih keluar lampiran sebelum menghantar.</string>
