@@ -1695,4 +1695,27 @@
     <string name="nm_storage_clear_chats">Hindi maibabalik ang mga file na tinanggal sa mga napiling chat. Mananatili ang mga mensahe, naka-paste na text at media na ginagamit ng ibang chat o hindi matukoy kung saang chat kabilang.</string>
     <string name="nm_storage_delete_failed">Hindi na-delete ang ilang item. Suriin ang listahan at subukang muli.</string>
     <string name="nm_storage_read_failed">Hindi mabasa ang folder na ito.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Assistant sa pagdagdag ng prompt</string>
+    <string name="nm_injection_revisit_title">Paalala sa pagbabalik</string>
+    <string name="nm_injection_revisit_description">Kapag binuksan mo ulit ang app, ipapaalala sa AI sa susunod mong mensahe kung gaano ka katagal nawala. Walang awtomatikong ipapadalang mensahe.</string>
+    <string name="nm_injection_revisit_hours">Pinakamaikling tagal ng pagkawala (oras)</string>
+    <string name="nm_injection_revisit_hours_error">Maglagay ng buong bilang mula 1 hanggang 168.</string>
+    <string name="nm_injection_revisit_notice">Ipaalala sa AI: %1$s oras na ang lumipas.</string>
+    <string name="nm_injection_device_time_title">Oras ng device</string>
+    <string name="nm_injection_weather_title">Lagay ng panahon</string>
+    <string name="nm_injection_off">Naka-off</string>
+    <string name="nm_injection_tool">Tool kapag kailangan</string>
+    <string name="nm_injection_always">Laging isamang prompt</string>
+    <string name="nm_injection_weather_city">Lungsod</string>
+    <string name="nm_injection_weather_privacy">Kapag humingi ng lagay ng panahon, ipapadala sa Open-Meteo ang lungsod na inilagay mo at ang mga coordinate na natukoy para rito. Hindi gagamitin ang lokasyon ng device mo.</string>
+    <string name="nm_injection_city_error">Maglagay ng wastong pangalan ng lungsod (2 hanggang 64 na character).</string>
+    <string name="nm_injection_custom_title">Sariling prompt na laging isinasama</string>
+    <string name="nm_injection_custom_label">Sariling prompt</string>
+    <string name="nm_injection_position">Posisyon ng prompt</string>
+    <string name="nm_injection_after_persona">Pagkatapos ng paglalarawan sa karakter</string>
+    <string name="nm_injection_bottom">Sa dulo ng konteksto</string>
+    <string name="nm_injection_after_persona_hint">Idinaragdag sa paglalarawan sa karakter bago ang history ng chat.</string>
+    <string name="nm_injection_bottom_hint">Idinaragdag pagkatapos ng input mo sa bawat turn, nang hindi isinasama sa history ng chat.</string>
 </resources>

@@ -1691,4 +1691,27 @@
     <string name="nm_storage_clear_chats">Fail yang dipadam daripada sembang yang dipilih tidak boleh dipulihkan. Mesej, teks yang ditampal serta media yang digunakan oleh sembang lain atau tidak jelas pemiliknya akan dikekalkan.</string>
     <string name="nm_storage_delete_failed">Sesetengah item tidak dapat dipadamkan. Semak senarai dan cuba lagi.</string>
     <string name="nm_storage_read_failed">Folder ini tidak dapat dibaca.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Pembantu penyisipan gesaan</string>
+    <string name="nm_injection_revisit_title">Peringatan apabila kembali</string>
+    <string name="nm_injection_revisit_description">Apabila aplikasi dibuka semula, AI akan dimaklumkan melalui mesej anda yang seterusnya tentang berapa lama anda tidak menggunakan aplikasi. Tiada mesej dihantar secara automatik.</string>
+    <string name="nm_injection_revisit_hours">Tempoh minimum tidak menggunakan aplikasi (jam)</string>
+    <string name="nm_injection_revisit_hours_error">Masukkan nombor bulat dari 1 hingga 168.</string>
+    <string name="nm_injection_revisit_notice">Ingatkan AI: %1$s jam telah berlalu.</string>
+    <string name="nm_injection_device_time_title">Waktu peranti</string>
+    <string name="nm_injection_weather_title">Cuaca</string>
+    <string name="nm_injection_off">Mati</string>
+    <string name="nm_injection_tool">Alat apabila diperlukan</string>
+    <string name="nm_injection_always">Gesaan tetap</string>
+    <string name="nm_injection_weather_city">Bandar</string>
+    <string name="nm_injection_weather_privacy">Apabila cuaca diminta, nama bandar yang anda masukkan dan koordinat yang dikenal pasti dihantar kepada Open-Meteo. Lokasi peranti anda tidak digunakan.</string>
+    <string name="nm_injection_city_error">Masukkan nama bandar yang sah (2 hingga 64 aksara).</string>
+    <string name="nm_injection_custom_title">Gesaan tetap tersuai</string>
+    <string name="nm_injection_custom_label">Gesaan tersuai</string>
+    <string name="nm_injection_position">Kedudukan gesaan</string>
+    <string name="nm_injection_after_persona">Selepas penerangan watak</string>
+    <string name="nm_injection_bottom">Di penghujung konteks</string>
+    <string name="nm_injection_after_persona_hint">Ditambah pada penerangan watak sebelum sejarah sembang.</string>
+    <string name="nm_injection_bottom_hint">Ditambah selepas input anda pada setiap giliran, tanpa dimasukkan ke dalam sejarah sembang.</string>
 </resources>

@@ -1691,4 +1691,27 @@
     <string name="nm_storage_clear_chats">선택한 대화의 파일을 삭제하면 복구할 수 없습니다. 메시지와 붙여넣은 텍스트, 다른 대화에서 사용하는 미디어와 어느 대화에 속하는지 알 수 없는 미디어는 유지됩니다.</string>
     <string name="nm_storage_delete_failed">일부 항목을 삭제하지 못했습니다. 목록을 확인하고 다시 시도하세요.</string>
     <string name="nm_storage_read_failed">이 폴더를 읽을 수 없습니다.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">프롬프트 삽입 도우미</string>
+    <string name="nm_injection_revisit_title">돌아왔을 때 알림</string>
+    <string name="nm_injection_revisit_description">앱을 다시 열고 다음 메시지를 보내면 자리를 비운 시간을 AI에게 알려 줍니다. 메시지가 자동으로 전송되지는 않습니다.</string>
+    <string name="nm_injection_revisit_hours">최소 자리 비움 시간(시간 단위)</string>
+    <string name="nm_injection_revisit_hours_error">1~168 사이의 정수를 입력하세요.</string>
+    <string name="nm_injection_revisit_notice">AI에게 알림: %1$s시간이 지났습니다.</string>
+    <string name="nm_injection_device_time_title">기기 시간</string>
+    <string name="nm_injection_weather_title">날씨</string>
+    <string name="nm_injection_off">끄기</string>
+    <string name="nm_injection_tool">필요할 때 도구로 조회</string>
+    <string name="nm_injection_always">프롬프트에 항상 추가</string>
+    <string name="nm_injection_weather_city">도시</string>
+    <string name="nm_injection_weather_privacy">날씨를 조회할 때 입력한 도시 이름과 해당 도시에서 확인한 좌표가 Open-Meteo로 전송됩니다. 기기의 위치 정보는 사용하지 않습니다.</string>
+    <string name="nm_injection_city_error">올바른 도시 이름을 입력하세요(2~64자).</string>
+    <string name="nm_injection_custom_title">항상 추가할 맞춤 프롬프트</string>
+    <string name="nm_injection_custom_label">맞춤 프롬프트</string>
+    <string name="nm_injection_position">프롬프트 위치</string>
+    <string name="nm_injection_after_persona">캐릭터 설명 뒤</string>
+    <string name="nm_injection_bottom">컨텍스트 맨 끝</string>
+    <string name="nm_injection_after_persona_hint">대화 기록 앞에 있는 캐릭터 설명에 덧붙입니다.</string>
+    <string name="nm_injection_bottom_hint">매 턴마다 사용자 입력 뒤에 덧붙이며, 대화 기록에는 추가하지 않습니다.</string>
 </resources>

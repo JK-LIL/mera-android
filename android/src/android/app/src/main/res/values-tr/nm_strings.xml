@@ -1695,4 +1695,27 @@
     <string name="nm_storage_clear_chats">Seçili sohbetlerden silinen dosyalar geri alınamaz. Mesajlar, yapıştırılan metinler ve başka sohbetlerde kullanılan veya hangi sohbete ait olduğu belirsiz olan medya korunur.</string>
     <string name="nm_storage_delete_failed">Bazı öğeler silinemedi. Listeyi kontrol edip tekrar deneyin.</string>
     <string name="nm_storage_read_failed">Bu klasör okunamadı.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">İstem Ekleme Asistanı</string>
+    <string name="nm_injection_revisit_title">Dönüş hatırlatıcısı</string>
+    <string name="nm_injection_revisit_description">Uygulamayı yeniden açtığınızda, sonraki mesajınız yapay zekâya ne kadar süredir uygulamayı kullanmadığınızı hatırlatır. Otomatik olarak mesaj gönderilmez.</string>
+    <string name="nm_injection_revisit_hours">En kısa uzak kalma süresi (saat)</string>
+    <string name="nm_injection_revisit_hours_error">1 ile 168 arasında bir tam sayı girin.</string>
+    <string name="nm_injection_revisit_notice">Yapay zekâya hatırlat: Aradan %1$s saat geçti.</string>
+    <string name="nm_injection_device_time_title">Cihaz saati</string>
+    <string name="nm_injection_weather_title">Hava durumu</string>
+    <string name="nm_injection_off">Kapalı</string>
+    <string name="nm_injection_tool">İsteğe bağlı araç</string>
+    <string name="nm_injection_always">Kalıcı istem</string>
+    <string name="nm_injection_weather_city">Şehir</string>
+    <string name="nm_injection_weather_privacy">Hava durumu istendiğinde, girdiğiniz şehir ve şehir için bulunan koordinatlar Open-Meteo hizmetine gönderilir. Cihazınızın konumu kullanılmaz.</string>
+    <string name="nm_injection_city_error">Geçerli bir şehir adı girin (2 ile 64 karakter arasında).</string>
+    <string name="nm_injection_custom_title">Özel kalıcı istem</string>
+    <string name="nm_injection_custom_label">Özel istem</string>
+    <string name="nm_injection_position">İstemin konumu</string>
+    <string name="nm_injection_after_persona">Karakter açıklamasından sonra</string>
+    <string name="nm_injection_bottom">Bağlamın sonunda</string>
+    <string name="nm_injection_after_persona_hint">Sohbet geçmişinden önce karakter açıklamasına eklenir.</string>
+    <string name="nm_injection_bottom_hint">Her turda girdinizin sonuna eklenir ancak sohbet geçmişine kaydedilmez.</string>
 </resources>

@@ -1703,4 +1703,27 @@
     <string name="nm_storage_clear_chats">Удаление файлов выбранных чатов нельзя отменить. Сообщения и вставленный текст сохранятся, как и медиафайлы, которые используются в других чатах или чью принадлежность не удалось определить.</string>
     <string name="nm_storage_delete_failed">Не удалось удалить некоторые объекты. Проверьте список и повторите попытку.</string>
     <string name="nm_storage_read_failed">Не удалось прочитать эту папку.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Помощник по добавлению промптов</string>
+    <string name="nm_injection_revisit_title">Напоминание о возвращении</string>
+    <string name="nm_injection_revisit_description">Когда вы снова откроете приложение, следующее сообщение напомнит ИИ, как долго вас не было. Сообщения не отправляются автоматически.</string>
+    <string name="nm_injection_revisit_hours">Минимальное время отсутствия (в часах)</string>
+    <string name="nm_injection_revisit_hours_error">Введите целое число от 1 до 168.</string>
+    <string name="nm_injection_revisit_notice">Напомнить ИИ, сколько времени прошло (в часах): %1$s.</string>
+    <string name="nm_injection_device_time_title">Время на устройстве</string>
+    <string name="nm_injection_weather_title">Погода</string>
+    <string name="nm_injection_off">Выключено</string>
+    <string name="nm_injection_tool">Инструмент по запросу</string>
+    <string name="nm_injection_always">Постоянный промпт</string>
+    <string name="nm_injection_weather_city">Город</string>
+    <string name="nm_injection_weather_privacy">При запросе погоды в Open-Meteo отправляются название введённого города и найденные для него координаты. Местоположение устройства не используется.</string>
+    <string name="nm_injection_city_error">Введите допустимое название города (от 2 до 64 символов).</string>
+    <string name="nm_injection_custom_title">Свой постоянный промпт</string>
+    <string name="nm_injection_custom_label">Свой промпт</string>
+    <string name="nm_injection_position">Расположение промпта</string>
+    <string name="nm_injection_after_persona">После описания персонажа</string>
+    <string name="nm_injection_bottom">В конце контекста</string>
+    <string name="nm_injection_after_persona_hint">Дополняет описание персонажа перед историей чата.</string>
+    <string name="nm_injection_bottom_hint">Добавляется после вашего ввода при каждом обращении, но не сохраняется в истории чата.</string>
 </resources>

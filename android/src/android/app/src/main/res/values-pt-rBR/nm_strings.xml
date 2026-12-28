@@ -1696,4 +1696,27 @@
     <string name="nm_storage_clear_chats">Não é possível desfazer a exclusão dos arquivos das conversas selecionadas. Mensagens, textos colados e mídias usadas em outras conversas ou de origem incerta serão mantidos.</string>
     <string name="nm_storage_delete_failed">Não foi possível excluir alguns itens. Confira a lista e tente de novo.</string>
     <string name="nm_storage_read_failed">Não foi possível ler esta pasta.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Assistente de injeção de prompts</string>
+    <string name="nm_injection_revisit_title">Lembrete ao voltar</string>
+    <string name="nm_injection_revisit_description">Ao reabrir o app, sua próxima mensagem informará à IA por quanto tempo você ficou ausente. Nenhuma mensagem é enviada automaticamente.</string>
+    <string name="nm_injection_revisit_hours">Tempo mínimo de ausência (em horas)</string>
+    <string name="nm_injection_revisit_hours_error">Digite um número inteiro de 1 a 168.</string>
+    <string name="nm_injection_revisit_notice">Lembrar à IA quanto tempo passou (em horas): %1$s.</string>
+    <string name="nm_injection_device_time_title">Hora do dispositivo</string>
+    <string name="nm_injection_weather_title">Condições do tempo</string>
+    <string name="nm_injection_off">Desativado</string>
+    <string name="nm_injection_tool">Ferramenta sob demanda</string>
+    <string name="nm_injection_always">Prompt persistente</string>
+    <string name="nm_injection_weather_city">Cidade</string>
+    <string name="nm_injection_weather_privacy">Ao consultar o tempo, a cidade informada e as coordenadas obtidas para ela são enviadas ao Open-Meteo. A localização do dispositivo não é usada.</string>
+    <string name="nm_injection_city_error">Digite um nome de cidade válido (de 2 a 64 caracteres).</string>
+    <string name="nm_injection_custom_title">Prompt persistente personalizado</string>
+    <string name="nm_injection_custom_label">Prompt personalizado</string>
+    <string name="nm_injection_position">Posição do prompt</string>
+    <string name="nm_injection_after_persona">Após a descrição do personagem</string>
+    <string name="nm_injection_bottom">No final do contexto</string>
+    <string name="nm_injection_after_persona_hint">É acrescentado à descrição do personagem antes do histórico da conversa.</string>
+    <string name="nm_injection_bottom_hint">É acrescentado depois da sua entrada a cada turno, sem aparecer no histórico da conversa.</string>
 </resources>

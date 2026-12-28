@@ -1695,4 +1695,27 @@
     <string name="nm_storage_clear_chats">Das Löschen von Dateien der ausgewählten Chats lässt sich nicht rückgängig machen. Nachrichten und eingefügter Text bleiben erhalten, ebenso Medien, die andere Chats verwenden oder deren Zuordnung unklar ist.</string>
     <string name="nm_storage_delete_failed">Einige Einträge konnten nicht gelöscht werden. Prüfe die Liste und versuche es erneut.</string>
     <string name="nm_storage_read_failed">Dieser Ordner konnte nicht gelesen werden.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Assistent zur Prompt-Injektion</string>
+    <string name="nm_injection_revisit_title">Rückkehr-Erinnerung</string>
+    <string name="nm_injection_revisit_description">Wenn du die App wieder öffnest, erfährt die KI mit deiner nächsten Nachricht, wie lange du weg warst. Es wird keine Nachricht automatisch gesendet.</string>
+    <string name="nm_injection_revisit_hours">Mindestdauer der Abwesenheit (Stunden)</string>
+    <string name="nm_injection_revisit_hours_error">Gib eine ganze Zahl zwischen 1 und 168 ein.</string>
+    <string name="nm_injection_revisit_notice">Erinnere die KI an die vergangene Zeit (in Stunden): %1$s.</string>
+    <string name="nm_injection_device_time_title">Gerätezeit</string>
+    <string name="nm_injection_weather_title">Wetter</string>
+    <string name="nm_injection_off">Aus</string>
+    <string name="nm_injection_tool">Werkzeug auf Abruf</string>
+    <string name="nm_injection_always">Dauerhafter Prompt</string>
+    <string name="nm_injection_weather_city">Stadt</string>
+    <string name="nm_injection_weather_privacy">Bei einer Wetterabfrage werden die eingegebene Stadt und ihre ermittelten Koordinaten an Open-Meteo gesendet. Der Standort deines Geräts wird nicht verwendet.</string>
+    <string name="nm_injection_city_error">Gib einen gültigen Stadtnamen ein (2 bis 64 Zeichen).</string>
+    <string name="nm_injection_custom_title">Eigener dauerhafter Prompt</string>
+    <string name="nm_injection_custom_label">Eigener Prompt</string>
+    <string name="nm_injection_position">Position des Prompts</string>
+    <string name="nm_injection_after_persona">Nach der Charakterbeschreibung</string>
+    <string name="nm_injection_bottom">Am Ende des Kontexts</string>
+    <string name="nm_injection_after_persona_hint">Ergänzt die Charakterbeschreibung vor dem Chatverlauf.</string>
+    <string name="nm_injection_bottom_hint">Wird nach deiner Eingabe in jeder Runde eingefügt, ohne im Chatverlauf zu erscheinen.</string>
 </resources>

@@ -1696,4 +1696,27 @@
     <string name="nm_storage_clear_chats">La suppression des fichiers des discussions sélectionnées est définitive. Les messages et le texte collé sont conservés, ainsi que les médias utilisés ailleurs ou dont l’origine est incertaine.</string>
     <string name="nm_storage_delete_failed">Certains éléments n’ont pas pu être supprimés. Vérifiez la liste et réessayez.</string>
     <string name="nm_storage_read_failed">Impossible de lire ce dossier.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Assistant d’insertion d’invites</string>
+    <string name="nm_injection_revisit_title">Rappel au retour</string>
+    <string name="nm_injection_revisit_description">Quand vous rouvrez l’application, votre prochain message indiquera à l’IA la durée de votre absence. Aucun message n’est envoyé automatiquement.</string>
+    <string name="nm_injection_revisit_hours">Durée minimale d’absence (en heures)</string>
+    <string name="nm_injection_revisit_hours_error">Saisissez un nombre entier de 1 à 168.</string>
+    <string name="nm_injection_revisit_notice">Rappeler à l’IA le temps écoulé (en heures) : %1$s.</string>
+    <string name="nm_injection_device_time_title">Heure de l’appareil</string>
+    <string name="nm_injection_weather_title">Météo</string>
+    <string name="nm_injection_off">Désactivé</string>
+    <string name="nm_injection_tool">Outil à la demande</string>
+    <string name="nm_injection_always">Invite persistante</string>
+    <string name="nm_injection_weather_city">Ville</string>
+    <string name="nm_injection_weather_privacy">Lors d’une demande météo, la ville saisie et les coordonnées obtenues pour cette ville sont transmises à Open-Meteo. La localisation de votre appareil n’est pas utilisée.</string>
+    <string name="nm_injection_city_error">Saisissez un nom de ville valide (de 2 à 64 caractères).</string>
+    <string name="nm_injection_custom_title">Invite persistante personnalisée</string>
+    <string name="nm_injection_custom_label">Invite personnalisée</string>
+    <string name="nm_injection_position">Emplacement de l’invite</string>
+    <string name="nm_injection_after_persona">Après la description du personnage</string>
+    <string name="nm_injection_bottom">À la fin du contexte</string>
+    <string name="nm_injection_after_persona_hint">S’ajoute à la description du personnage avant l’historique de la discussion.</string>
+    <string name="nm_injection_bottom_hint">S’ajoute après votre saisie à chaque tour, sans être enregistré dans l’historique de la discussion.</string>
 </resources>

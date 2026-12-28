@@ -1699,4 +1699,27 @@
     <string name="nm_storage_clear_chats">Ștergerea fișierelor din conversațiile selectate este definitivă. Se păstrează mesajele, textul lipit și fișierele media folosite în alte conversații sau a căror origine nu poate fi stabilită.</string>
     <string name="nm_storage_delete_failed">Unele elemente nu au putut fi șterse. Verifică lista și încearcă din nou.</string>
     <string name="nm_storage_read_failed">Acest dosar nu a putut fi citit.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Asistent de inserare a prompturilor</string>
+    <string name="nm_injection_revisit_title">Memento la revenire</string>
+    <string name="nm_injection_revisit_description">Când redeschizi aplicația, următorul tău mesaj îi amintește asistentului IA cât timp ai lipsit. Niciun mesaj nu este trimis automat.</string>
+    <string name="nm_injection_revisit_hours">Durata minimă a absenței (în ore)</string>
+    <string name="nm_injection_revisit_hours_error">Introdu un număr întreg de la 1 la 168.</string>
+    <string name="nm_injection_revisit_notice">Amintește-i asistentului IA cât timp a trecut (în ore): %1$s.</string>
+    <string name="nm_injection_device_time_title">Ora dispozitivului</string>
+    <string name="nm_injection_weather_title">Vreme</string>
+    <string name="nm_injection_off">Dezactivat</string>
+    <string name="nm_injection_tool">Instrument la cerere</string>
+    <string name="nm_injection_always">Prompt persistent</string>
+    <string name="nm_injection_weather_city">Oraș</string>
+    <string name="nm_injection_weather_privacy">La solicitarea datelor meteo, orașul introdus și coordonatele determinate pentru acesta sunt trimise către Open-Meteo. Locația dispozitivului nu este folosită.</string>
+    <string name="nm_injection_city_error">Introdu un nume valid de oraș (între 2 și 64 de caractere).</string>
+    <string name="nm_injection_custom_title">Prompt persistent personalizat</string>
+    <string name="nm_injection_custom_label">Prompt personalizat</string>
+    <string name="nm_injection_position">Poziția promptului</string>
+    <string name="nm_injection_after_persona">După descrierea personajului</string>
+    <string name="nm_injection_bottom">La sfârșitul contextului</string>
+    <string name="nm_injection_after_persona_hint">Se adaugă la descrierea personajului, înaintea istoricului conversației.</string>
+    <string name="nm_injection_bottom_hint">Se adaugă după textul pe care îl introduci la fiecare tură, fără a fi inclus în istoricul conversației.</string>
 </resources>

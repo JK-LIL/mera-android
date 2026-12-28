@@ -1691,4 +1691,27 @@
     <string name="nm_storage_clear_chats">File yang dihapus dari chat terpilih tidak bisa dipulihkan. Pesan, teks yang ditempel, serta media yang digunakan chat lain atau tidak jelas pemiliknya tetap disimpan.</string>
     <string name="nm_storage_delete_failed">Beberapa item tidak dapat dihapus. Periksa daftar dan coba lagi.</string>
     <string name="nm_storage_read_failed">Folder ini tidak dapat dibaca.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Asisten penyisipan prompt</string>
+    <string name="nm_injection_revisit_title">Pengingat saat kembali</string>
+    <string name="nm_injection_revisit_description">Saat aplikasi dibuka kembali, pesan berikutnya akan memberi tahu AI berapa lama Anda tidak membuka aplikasi. Tidak ada pesan yang dikirim secara otomatis.</string>
+    <string name="nm_injection_revisit_hours">Durasi minimum tidak menggunakan aplikasi (jam)</string>
+    <string name="nm_injection_revisit_hours_error">Masukkan bilangan bulat dari 1 hingga 168.</string>
+    <string name="nm_injection_revisit_notice">Ingatkan AI: sudah %1$s jam berlalu.</string>
+    <string name="nm_injection_device_time_title">Waktu perangkat</string>
+    <string name="nm_injection_weather_title">Cuaca</string>
+    <string name="nm_injection_off">Nonaktif</string>
+    <string name="nm_injection_tool">Alat sesuai permintaan</string>
+    <string name="nm_injection_always">Prompt tetap</string>
+    <string name="nm_injection_weather_city">Kota</string>
+    <string name="nm_injection_weather_privacy">Saat cuaca diminta, nama kota yang Anda masukkan dan koordinat hasil pencariannya dikirim ke Open-Meteo. Lokasi perangkat Anda tidak digunakan.</string>
+    <string name="nm_injection_city_error">Masukkan nama kota yang valid (2 hingga 64 karakter).</string>
+    <string name="nm_injection_custom_title">Prompt tetap kustom</string>
+    <string name="nm_injection_custom_label">Prompt kustom</string>
+    <string name="nm_injection_position">Posisi prompt</string>
+    <string name="nm_injection_after_persona">Setelah deskripsi karakter</string>
+    <string name="nm_injection_bottom">Di akhir konteks</string>
+    <string name="nm_injection_after_persona_hint">Ditambahkan ke deskripsi karakter sebelum riwayat chat.</string>
+    <string name="nm_injection_bottom_hint">Ditambahkan setelah input Anda pada setiap giliran, tanpa masuk ke riwayat chat.</string>
 </resources>

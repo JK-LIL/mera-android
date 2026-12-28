@@ -1691,4 +1691,27 @@
     <string name="nm_storage_clear_chats">เมื่อลบไฟล์จากแชทที่เลือกแล้วจะกู้คืนไม่ได้ ข้อความ ข้อความที่วาง และสื่อที่แชทอื่นยังใช้อยู่หรือระบุไม่ได้ว่าเป็นของแชทใดจะยังอยู่</string>
     <string name="nm_storage_delete_failed">ลบบางรายการไม่ได้ โปรดตรวจสอบรายการแล้วลองอีกครั้ง</string>
     <string name="nm_storage_read_failed">ไม่สามารถอ่านโฟลเดอร์นี้ได้</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">ผู้ช่วยแทรกพรอมต์</string>
+    <string name="nm_injection_revisit_title">เตือนเมื่อกลับมา</string>
+    <string name="nm_injection_revisit_description">เมื่อเปิดแอปอีกครั้ง ข้อความถัดไปของคุณจะบอก AI ว่าคุณไม่ได้ใช้แอปมานานเท่าไร แอปจะไม่ส่งข้อความโดยอัตโนมัติ</string>
+    <string name="nm_injection_revisit_hours">ระยะเวลาขั้นต่ำที่ไม่ได้ใช้แอป (ชั่วโมง)</string>
+    <string name="nm_injection_revisit_hours_error">ป้อนจำนวนเต็มตั้งแต่ 1 ถึง 168</string>
+    <string name="nm_injection_revisit_notice">เตือน AI ว่าผ่านไปแล้ว %1$s ชั่วโมง</string>
+    <string name="nm_injection_device_time_title">เวลาของอุปกรณ์</string>
+    <string name="nm_injection_weather_title">สภาพอากาศ</string>
+    <string name="nm_injection_off">ปิด</string>
+    <string name="nm_injection_tool">เครื่องมือตามคำขอ</string>
+    <string name="nm_injection_always">พรอมต์ที่เพิ่มทุกครั้ง</string>
+    <string name="nm_injection_weather_city">เมือง</string>
+    <string name="nm_injection_weather_privacy">เมื่อขอข้อมูลสภาพอากาศ ชื่อเมืองที่คุณกรอกและพิกัดที่ค้นหาได้ของเมืองนั้นจะถูกส่งไปยัง Open-Meteo โดยไม่ใช้ตำแหน่งของอุปกรณ์</string>
+    <string name="nm_injection_city_error">ป้อนชื่อเมืองที่ถูกต้อง (2 ถึง 64 อักขระ)</string>
+    <string name="nm_injection_custom_title">พรอมต์กำหนดเองที่เพิ่มทุกครั้ง</string>
+    <string name="nm_injection_custom_label">พรอมต์กำหนดเอง</string>
+    <string name="nm_injection_position">ตำแหน่งของพรอมต์</string>
+    <string name="nm_injection_after_persona">หลังคำอธิบายตัวละคร</string>
+    <string name="nm_injection_bottom">ท้ายบริบท</string>
+    <string name="nm_injection_after_persona_hint">เพิ่มต่อท้ายคำอธิบายตัวละครก่อนประวัติแชท</string>
+    <string name="nm_injection_bottom_hint">เพิ่มหลังข้อมูลที่คุณป้อนในแต่ละรอบ โดยไม่บันทึกลงในประวัติแชท</string>
 </resources>

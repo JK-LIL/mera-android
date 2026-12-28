@@ -1703,4 +1703,27 @@
     <string name="nm_storage_clear_chats">Usunięcia plików z wybranych rozmów nie można cofnąć. Pozostaną wiadomości, wklejony tekst oraz multimedia używane w innych rozmowach lub o nieustalonym pochodzeniu.</string>
     <string name="nm_storage_delete_failed">Nie udało się usunąć niektórych elementów. Sprawdź listę i spróbuj ponownie.</string>
     <string name="nm_storage_read_failed">Nie można odczytać tego folderu.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Asystent wstawiania promptów</string>
+    <string name="nm_injection_revisit_title">Przypomnienie po powrocie</string>
+    <string name="nm_injection_revisit_description">Po ponownym otwarciu aplikacji kolejna wiadomość poinformuje AI o długości Twojej nieobecności. Żadna wiadomość nie jest wysyłana automatycznie.</string>
+    <string name="nm_injection_revisit_hours">Minimalny czas nieobecności (w godzinach)</string>
+    <string name="nm_injection_revisit_hours_error">Wpisz liczbę całkowitą od 1 do 168.</string>
+    <string name="nm_injection_revisit_notice">Przypomnij AI o upływie czasu (w godzinach): %1$s.</string>
+    <string name="nm_injection_device_time_title">Czas urządzenia</string>
+    <string name="nm_injection_weather_title">Pogoda</string>
+    <string name="nm_injection_off">Wyłączone</string>
+    <string name="nm_injection_tool">Narzędzie na żądanie</string>
+    <string name="nm_injection_always">Stały prompt</string>
+    <string name="nm_injection_weather_city">Miasto</string>
+    <string name="nm_injection_weather_privacy">Podczas sprawdzania pogody wpisana nazwa miasta i ustalone współrzędne są przesyłane do Open-Meteo. Lokalizacja urządzenia nie jest używana.</string>
+    <string name="nm_injection_city_error">Wpisz poprawną nazwę miasta (od 2 do 64 znaków).</string>
+    <string name="nm_injection_custom_title">Własny stały prompt</string>
+    <string name="nm_injection_custom_label">Własny prompt</string>
+    <string name="nm_injection_position">Miejsce wstawienia promptu</string>
+    <string name="nm_injection_after_persona">Po opisie postaci</string>
+    <string name="nm_injection_bottom">Na końcu kontekstu</string>
+    <string name="nm_injection_after_persona_hint">Uzupełnia opis postaci przed historią rozmowy.</string>
+    <string name="nm_injection_bottom_hint">W każdej turze jest dodawany po Twojej treści, ale nie trafia do historii rozmowy.</string>
 </resources>
