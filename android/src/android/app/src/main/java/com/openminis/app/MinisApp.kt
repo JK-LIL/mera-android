@@ -675,6 +675,7 @@ class MinisApp : Application(), ImageLoaderFactory {
         io.github.nanomuse.sync.DocsSync.init(this) // nanoMuse: living Markdown docs (SOUL/USER/MEMORY) shared across devices
         io.github.nanomuse.sync.ProviderSync.init(this) // nanoMuse: own-key API providers shared across devices
         io.github.nanomuse.account.AccountData.init(this) // nanoMuse: whose chat is whose (contract C12)
+        io.github.nanomuse.injection.InjectionRuntime.init(this)
         io.github.nanomuse.sync.ConversationSync.init(this) // nanoMuse: the conversations, the same on every device
         // nanoMuse: the provider store starts empty and loads asynchronously. Restore the
         // account before joining, even if the first Activity already reached the foreground.

@@ -35,6 +35,19 @@ import io.github.nanomuse.chat.ContextErrors // nanoMuse
 import io.github.nanomuse.chat.CheckpointReplay // nanoMuse
 import io.github.nanomuse.chat.ContextTurns // nanoMuse
 import io.github.nanomuse.chat.SessionTitles // nanoMuse
+import io.github.nanomuse.injection.InjectionMode
+import io.github.nanomuse.injection.InjectionOrigin
+import io.github.nanomuse.injection.InjectionRuntime
+import io.github.nanomuse.injection.InjectionTurn
+import io.github.nanomuse.injection.REVISIT_TOOL
+import io.github.nanomuse.injection.RevisitRecord
+import io.github.nanomuse.injection.TIME_TOOL
+import io.github.nanomuse.injection.WEATHER_TOOL
+import io.github.nanomuse.injection.appendInjectionSuffix
+import io.github.nanomuse.injection.definition
+import io.github.nanomuse.injection.executeInjectionTool
+import io.github.nanomuse.injection.injectionToolNamed
+import io.github.nanomuse.injection.revisitHoursText
 import com.openminis.app.data.db.MessageEntity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Compress
@@ -3067,6 +3080,7 @@ class ChatViewModel(
         text: String,
         attachments: List<InputAttachment> = _attachments.value,
         localApproval: Boolean = false,
+        injectionOrigin: InjectionOrigin = InjectionOrigin.OTHER,
     ): ContextBudget.Preflight {
         _pendingDirectSendAllowed.value = true
         val provider = currentProvider ?: return ContextBudget.Preflight.PROCEED
@@ -3074,17 +3088,20 @@ class ChatViewModel(
         val expanded = _pastedTexts.value.fold(text) { draft, paste ->
             draft.replace(PastedText.placeholderFor(paste.id), paste.text)
         }
-        val tools = if (localApproval) agentTools + io.github.nanomuse.care.DrinkRequestTool.definition else agentTools
+        val injection = InjectionRuntime.preview(context, injectionOrigin)
+        val requestInjection = injection?.request()
+        val tools = (if (localApproval) agentTools + io.github.nanomuse.care.DrinkRequestTool.definition else agentTools) +
+            requestInjection?.tools.orEmpty().map { it.definition }
         // Attachment dimensions and final file references are known only after preparation.
         val model = nmResolvedModel(provider)
         val attachmentTokens = attachments.sumOf { attachment ->
             ContextEstimate.text(attachment.fileName) + if (attachment.isImage && model.hasImageInput) 1_024L else 64L
         }
-        val systemPrompt = buildSystemPrompt()
+        val systemPrompt = buildSystemPrompt(injection)
         val fixed = ContextEstimate.request(emptyList(), systemPrompt, tools)
         val budget = ContextBudget.forModel(window, provider.effectiveMaxOutputTokens(model), fixed)
         // nanoMuse: this draft is an uncovered turn, just as it will be in the prepared request.
-        val newMessage = LLMMessage(LLMMessage.Role.USER, expanded)
+        val newMessage = LLMMessage(LLMMessage.Role.USER, expanded + requestInjection?.suffix.orEmpty())
         val history = applyRequestImageBudget(dropOrphanedToolParts(effectiveAgentHistoryUncounted(
             history = agentHistory + newMessage, budget = budget,
         )), preview = true)
@@ -3111,6 +3128,7 @@ class ChatViewModel(
     private var pendingSendText: String? = null
     private var nmPendingFeedScope: String? = null // nanoMuse: parked alongside the composer text.
     private var nmPendingLocalApproval = false // nanoMuse: preserve composer origin across compaction.
+    private var nmPendingInjectionOrigin = InjectionOrigin.OTHER
 
     private val _showCompactBeforeSendPrompt = MutableStateFlow(false)
     val showCompactBeforeSendPrompt: StateFlow<Boolean> = _showCompactBeforeSendPrompt.asStateFlow()
@@ -3130,6 +3148,7 @@ class ChatViewModel(
         pendingSendText = null
         sendMessage(text, skipContextCheck = true, feedScope = nmPendingFeedScope.also { nmPendingFeedScope = null },
             localApproval = nmPendingLocalApproval.also { nmPendingLocalApproval = false },
+            injectionOrigin = nmPendingInjectionOrigin.also { nmPendingInjectionOrigin = InjectionOrigin.OTHER },
             compactIntent = ContextCompactIntent.COMPACT_ONCE)
     }
 
@@ -3141,6 +3160,7 @@ class ChatViewModel(
         pendingSendText = null
         sendMessage(text, skipContextCheck = true, feedScope = nmPendingFeedScope.also { nmPendingFeedScope = null },
             localApproval = nmPendingLocalApproval.also { nmPendingLocalApproval = false },
+            injectionOrigin = nmPendingInjectionOrigin.also { nmPendingInjectionOrigin = InjectionOrigin.OTHER },
             compactIntent = ContextCompactIntent.SEND_DIRECT)
     }
 
@@ -3150,6 +3170,7 @@ class ChatViewModel(
         pendingSendText?.let { _inputText.value = it }
         pendingSendText = null
         nmPendingLocalApproval = false // nanoMuse: a dismissed draft has no live approval scope.
+        nmPendingInjectionOrigin = InjectionOrigin.OTHER
     }
 
     // nanoMuse: local trims precede summaries, and an early failure can still leave room.
@@ -4855,6 +4876,7 @@ class ChatViewModel(
         pendingSendText = null
         nmPendingFeedScope = null
         nmPendingLocalApproval = false
+        nmPendingInjectionOrigin = InjectionOrigin.OTHER
         val sid = activeSessionId
         io.github.nanomuse.guard.Grants.clearSession(sid) // nanoMuse: "allow for this chat" ends with the chat
         // T-streaming-side-channel: ensure no stale stream delta survives a
@@ -5848,7 +5870,8 @@ class ChatViewModel(
      * Mirrors iOS AIChatViewModel.enqueuePrompt().
      */
     fun enqueuePrompt(text: String, feedScope: String? = null, localApproval: Boolean = false,
-                      compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT) { // nanoMuse: keep the choice on the prompt.
+                      compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT,
+                      injectionOrigin: InjectionOrigin = InjectionOrigin.OTHER) { // nanoMuse: keep the choice on the prompt.
         val trimmed = text.trim()
         val pendingAttachments = _attachments.value
         if ((trimmed.isBlank() && pendingAttachments.isEmpty()) || !_isStreaming.value) return
@@ -5860,6 +5883,7 @@ class ChatViewModel(
             feedScope = feedScope, // nanoMuse: preserve local composer origin while queued.
             localApproval = localApproval, // nanoMuse: preserve the origin through the queue.
             compactIntent = compactIntent, // nanoMuse: never use the running turn's choice.
+            injectionOrigin = injectionOrigin,
         )
         _promptQueue.value = _promptQueue.value + prompt
 
@@ -5920,13 +5944,44 @@ class ChatViewModel(
      * the next API call; chat history reconstruction would just hide it.
      */
     // nanoMuse: a queued user turn gets a new maintenance budget, not the prior turn's choice.
-    private data class InjectedTurn(val newAssistantId: String, val compactIntent: ContextCompactIntent)
+    private data class InjectedTurn(
+        val newAssistantId: String,
+        val compactIntent: ContextCompactIntent,
+        val injection: InjectionTurn?,
+    )
+
+    private suspend fun nmSaveUserTurn(
+        sid: String, partsJson: String, origin: InjectionOrigin,
+    ): Pair<MessageEntity, InjectionTurn?> {
+        var withReceipt: String? = null
+        val (row, turn) = InjectionRuntime.saveTurn(context, origin, canStore = { elapsed ->
+            withReceipt = RevisitRecord.append(partsJson, elapsed).takeIf {
+                it.length <= ChatRepository.MAX_MESSAGE_PARTS_JSON_LENGTH
+            }
+            withReceipt != null
+        }) { revisit ->
+            chatRepository.appendMessage(sid, "user", if (revisit == null) partsJson else checkNotNull(withReceipt))
+        }
+        return row to turn?.copy(userId = row.id)
+    }
+
+    private fun nmRevisitBlock(userId: String, millis: Long): AssistantBlock {
+        val notice = context.getString(R.string.nm_injection_revisit_notice, revisitHoursText(millis))
+        return AssistantBlock(
+            id = "$REVISIT_TOOL:$userId", kind = "tool_use", toolName = REVISIT_TOOL,
+            toolTitle = notice, content = notice, toolStatus = ToolBlockStatus.SUCCESS,
+        )
+    }
+
+    private fun List<QueuedPrompt>.nmInjectionOrigin(): InjectionOrigin =
+        if (isNotEmpty() && all { it.injectionOrigin == InjectionOrigin.LOCAL }) InjectionOrigin.LOCAL else InjectionOrigin.OTHER
 
     // nanoMuse: preserve the existing batch for ordinary prompts, isolate every explicit decision.
     private suspend fun nmTakeQueuedTurn(): List<QueuedPrompt> = withContext(Dispatchers.Main.immediate) {
         val pending = _promptQueue.value
         if (pending.isEmpty() || nmPauseForCompact) return@withContext emptyList()
-        val batch = pending.takeWhile { it.compactIntent == ContextCompactIntent.DEFAULT }
+        val origin = pending.first().injectionOrigin
+        val batch = pending.takeWhile { it.compactIntent == ContextCompactIntent.DEFAULT && it.injectionOrigin == origin }
             .ifEmpty { pending.take(1) }
         _promptQueue.value = pending.drop(batch.size)
         nmInvalidateCompactCheckpoint()
@@ -6020,7 +6075,7 @@ class ChatViewModel(
             prepared.attachedFilesXml,
             bodyPartsJson = queuedPaste?.partsJson,
         )
-        val userEntity = chatRepository.appendMessage(sid, "user", userPartsJson)
+        val (userEntity, injection) = nmSaveUserTurn(sid, userPartsJson, queued.nmInjectionOrigin())
         // nanoMuse: an injected non-composer turn cannot inherit the previous turn's local receipt.
         if (queued.any { !it.localApproval }) {
             kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]?.enabled = false
@@ -6077,6 +6132,7 @@ class ChatViewModel(
                 imageUris = prepared.imageUris,
                 attachmentNames = prepared.attachmentNames,
                 attachmentUris = prepared.nonImageUris,
+                toolBlocks = listOfNotNull(injection?.revisitMillis?.let { nmRevisitBlock(userEntity.id, it) }),
             )
             val nextAssistantMsg = ChatMessage(
                 id = newAssistantId,
@@ -6101,7 +6157,7 @@ class ChatViewModel(
             "injectQueuedPromptsAsNewTurn: injected ${queued.size} queued prompt(s) as new turn, " +
                 "finishedId=$finishedAssistantId newId=$newAssistantId",
         )
-        return InjectedTurn(newAssistantId, queued.first().compactIntent) // nanoMuse: carry only this batch's choice.
+        return InjectedTurn(newAssistantId, queued.first().compactIntent, injection)
     }
 
     /**
@@ -6173,7 +6229,14 @@ class ChatViewModel(
                 prepared.attachedFilesXml,
                 bodyPartsJson = drainPaste?.partsJson,
             )
-            val savedUser = chatRepository.appendMessage(sid, "user", userPartsJson)
+            val (savedUser, injection) = nmSaveUserTurn(sid, userPartsJson, queued.nmInjectionOrigin())
+            injection?.revisitMillis?.let { elapsed ->
+                withContext(Dispatchers.Main.immediate) {
+                    val visibleId = "queued_msg_${queued.first().id}"
+                    val block = nmRevisitBlock(savedUser.id, elapsed)
+                    _messages.value = _messages.value.map { if (it.id == visibleId) it.copy(toolBlocks = listOf(block)) else it }
+                }
+            }
             io.github.nanomuse.feed.FeedChatEvidence.recorded(context, queued.map { it.feedScope }.distinct().singleOrNull(), savedUser, _memoryEnabled.value) // nanoMuse
             io.github.nanomuse.sync.ConversationSync.sent(sid) // nanoMuse: pushed at send (C8), then "working" (C9)
 
@@ -6200,6 +6263,7 @@ class ChatViewModel(
                         fallbackProviders = fallbackProviders,
                         fallbackStrategy = fallbackStrategy,
                         compactIntent = queued.first().compactIntent, // nanoMuse: never inherit from the preceding loop.
+                        injection = injection,
                     )
                 }
                 nmAfterTurn() // nanoMuse: queued prompts complete turns too
@@ -6321,10 +6385,12 @@ class ChatViewModel(
 
     // nanoMuse: only a send from the local composer may nominate personal Feed material.
     fun sendMessage(text: String) = nmRouteMessage(text, null)
+    fun nmSendPerson(text: String) = nmRouteMessage(text, null, injectionOrigin = InjectionOrigin.LOCAL)
     fun nmSendComposer(text: String) = nmRouteMessage(text,
         io.github.nanomuse.feed.FeedChatEvidence.scope(context, realSessionId.ifEmpty { sessionId }, _memoryEnabled.value),
-        localApproval = true)
-    private fun nmRouteMessage(text: String, feedScope: String?, localApproval: Boolean = false) {
+        localApproval = true, injectionOrigin = InjectionOrigin.LOCAL)
+    private fun nmRouteMessage(text: String, feedScope: String?, localApproval: Boolean = false,
+                               injectionOrigin: InjectionOrigin = InjectionOrigin.OTHER) {
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
         // Mera is the fixed character now. Old face requests are ordinary chat messages, and a
         // picker left from the old flow must not keep a card or swallow the next message.
@@ -6335,8 +6401,9 @@ class ChatViewModel(
         // nanoMuse: explicit device work is routed before any local model or avatar action.
         if (nmRemoteBridge.send(text, io.github.nanomuse.hub.Hub.others(context),
                 _attachments.value.isNotEmpty() || _pastedTexts.value.isNotEmpty(), _isCompacting.value)) return
-        if (_isStreaming.value) { enqueuePrompt(text, feedScope, localApproval); return } // nanoMuse: carry the author through the queue.
-        sendMessage(text, skipContextCheck = false, feedScope = feedScope, localApproval = localApproval) // nanoMuse: composer origin.
+        if (_isStreaming.value) { enqueuePrompt(text, feedScope, localApproval, injectionOrigin = injectionOrigin); return }
+        sendMessage(text, skipContextCheck = false, feedScope = feedScope, localApproval = localApproval,
+            injectionOrigin = injectionOrigin)
     }
 
     // nanoMuse: only the adapter touches upstream state; the lifecycle lives in RemoteChatBridge.
@@ -6399,10 +6466,10 @@ class ChatViewModel(
         _attachments.value = next.attachments
         // nanoMuse: an explicit queued choice already passed the local dialog, including its attachments.
         if (next.compactIntent == ContextCompactIntent.DEFAULT) {
-            nmRouteMessage(next.text, next.feedScope, next.localApproval)
+            nmRouteMessage(next.text, next.feedScope, next.localApproval, next.injectionOrigin)
         } else {
             sendMessage(next.text, skipContextCheck = true, feedScope = next.feedScope,
-                localApproval = next.localApproval, compactIntent = next.compactIntent)
+                localApproval = next.localApproval, compactIntent = next.compactIntent, injectionOrigin = next.injectionOrigin)
         }
         if (_inputText.value.isEmpty() || _inputText.value == draft) {
             _inputText.value = draft
@@ -6790,7 +6857,8 @@ class ChatViewModel(
     // nanoMuse: the optional receipt identifies the exact headless invocation's user row.
     private fun sendMessage(text: String, skipContextCheck: Boolean, headless: io.github.nanomuse.hub.HeadlessTurn.Receipt? = null,
                             feedScope: String? = null, localApproval: Boolean = false,
-                            compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT) { // nanoMuse: per-send choice, not VM state.
+                            compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT,
+                            injectionOrigin: InjectionOrigin = InjectionOrigin.OTHER) { // nanoMuse: per-send choice, not VM state.
         // [T-android-paste-mediaref] `[Pasted#N]` markers are NOT expanded here
         // any more.
         //
@@ -6811,7 +6879,7 @@ class ChatViewModel(
         val trimmed = text.trim()
         // While streaming, enqueue instead of silently dropping (iOS: send vs enqueuePrompt).
         if (_isStreaming.value) {
-            enqueuePrompt(text, feedScope, localApproval, compactIntent) // nanoMuse: preserve origin and choice if streaming started.
+            enqueuePrompt(text, feedScope, localApproval, compactIntent, injectionOrigin)
             return
         }
         // T180: allow attachments-only sends (no caption). Mirrors iOS, where
@@ -6831,7 +6899,7 @@ class ChatViewModel(
         // be the one that goes out over-length.
         if (!skipContextCheck) {
             // nanoMuse: automatic maintenance uses the live preference after local trimming.
-            when (checkContextBeforeSend(text, localApproval = localApproval)) {
+            when (checkContextBeforeSend(text, localApproval = localApproval, injectionOrigin = injectionOrigin)) {
                 ContextBudget.Preflight.PROCEED, ContextBudget.Preflight.COMPACT_THEN_SEND -> Unit
                 ContextBudget.Preflight.EXHAUSTED -> {
                     _error.value = context.getString(R.string.nm_context_limit_reached)
@@ -6843,6 +6911,7 @@ class ChatViewModel(
                     // owns it; cancelCompactBeforeSend puts it back.
                     nmPendingFeedScope = feedScope // nanoMuse: retain consent across pre-send compaction.
                     nmPendingLocalApproval = localApproval // nanoMuse: retain composer origin.
+                    nmPendingInjectionOrigin = injectionOrigin
                     pendingSendText = text
                     _inputText.value = ""
                     _showCompactBeforeSendPrompt.value = true
@@ -6944,7 +7013,7 @@ class ChatViewModel(
                 prepared.attachedFilesXml,
                 bodyPartsJson = pasted?.partsJson,
             )
-            val persistedUser = chatRepository.appendMessage(activeSessionId, "user", userPartsJson)
+            val (persistedUser, injection) = nmSaveUserTurn(activeSessionId, userPartsJson, injectionOrigin)
             userRowSaved = true // nanoMuse: errors after this point must not re-stage the same message.
             if (pasted != null) _pastedTexts.value = _pastedTexts.value.filterNot { it.id in pasted.consumedIds }
             io.github.nanomuse.feed.FeedChatEvidence.recorded(context, feedScope, persistedUser, _memoryEnabled.value) // nanoMuse: keeps only the row reference.
@@ -6977,6 +7046,7 @@ class ChatViewModel(
                 // ChatMessage.attachmentNames depends on.
                 attachmentNames = prepared.attachmentNames + (pasted?.uiNames ?: emptyList()),
                 attachmentUris = prepared.nonImageUris + (pasted?.uiUris ?: emptyList()),
+                toolBlocks = listOfNotNull(injection?.revisitMillis?.let { nmRevisitBlock(persistedUser.id, it) }),
             )
             _messages.value = _messages.value + userMsg
             val imageParts = prepared.imageParts
@@ -7092,6 +7162,7 @@ class ChatViewModel(
                             oneTurnOnly = headless != null, // nanoMuse: queued messages start after the receipt.
                             headless = headless, // nanoMuse: the last tool-free reply belongs to this invocation.
                             compactIntent = compactIntent, // nanoMuse: only this send owns the dialog choice.
+                            injection = injection,
                         )
                         AppLogger.info(TAG_STREAM, "send runAgentLoop RETURN normal")
                         // nanoMuse: settle this turn before draining unrelated queued prompts.
@@ -7671,6 +7742,7 @@ class ChatViewModel(
         oneTurnOnly: Boolean = false, // nanoMuse: a temporary provider cannot take another turn.
         headless: io.github.nanomuse.hub.HeadlessTurn.Receipt? = null, // nanoMuse: record the final row, not intermediate text.
         compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT, // nanoMuse: shared by tool turns and fallback routes.
+        injection: InjectionTurn? = null,
     ) {
         AppLogger.info(TAG_STREAM, "runAgentLoop ENTER provider=${provider.javaClass.simpleName} historySize=${agentHistory.size}")
         // [T-android-mem-probe-trust] Send-path context shape. The existing
@@ -7735,8 +7807,12 @@ class ChatViewModel(
         val drinkOrigin = kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]
         var drinkTurn = io.github.nanomuse.care.DrinkRequestTurn()
         fun drinkRequestAvailable() = headless == null && drinkOrigin?.enabled == true
+        var injectionTurn = injection
+        var includeRevisit = true
+        var injectionSnapshotPrepared = false
         fun toolsForTurn(): List<AgentToolDefinition> = agentTools.let { tools ->
-            if (drinkRequestAvailable()) tools + io.github.nanomuse.care.DrinkRequestTool.definition else tools
+            (if (drinkRequestAvailable()) tools + io.github.nanomuse.care.DrinkRequestTool.definition else tools) +
+                injectionTurn?.request()?.tools.orEmpty().map { it.definition }
         }
         val allToolBlocks = mutableListOf<AssistantBlock>()
         // Per-tool ring of the most recent `accumulated` JSON snapshots emitted
@@ -7796,13 +7872,23 @@ class ChatViewModel(
         // Fallback state — mirrors iOS streamWithGroupFallback
         var currentProvider = provider
         var requestSystemPrompt = systemPrompt // nanoMuse: measure the prompt the provider receives.
+        fun promptForInjection(turn: InjectionTurn?): String? {
+            if (turn == null || (turn.request().persona == null && turn.config.timeMode == InjectionMode.OFF)) return systemPrompt
+            val prompt = buildSystemPrompt(turn)
+            // Preserve the CLI identity that is required at the very beginning of OAuth prompts.
+            val prefix = io.github.nanomuse.cloud.ClaudeSignIn.identifier
+            return if (prefix.isNotEmpty() && systemPrompt?.startsWith(prefix) == true && prompt?.startsWith(prefix) != true) {
+                "$prefix\n\n${prompt.orEmpty()}"
+            } else prompt
+        }
+        var injectedSystemPrompt = promptForInjection(injectionTurn)
 
         // nanoMuse: scheduled and remote headless requests never read local care data.
         suspend fun carePromptForRequest(): String? = if (headless == null) {
             io.github.nanomuse.care.MeraCarePrompt.appendStatus(
-                systemPrompt.orEmpty(), io.github.nanomuse.care.MeraCare.snapshot(context),
+                injectedSystemPrompt.orEmpty(), io.github.nanomuse.care.MeraCare.snapshot(context),
             )
-        } else systemPrompt
+        } else injectedSystemPrompt
 
         // nanoMuse: prepare one outbound view and use it for both measurement and sending.
         // Original messages remain intact. Rebuilding the view on Continue reuses hashed files.
@@ -7847,18 +7933,21 @@ class ChatViewModel(
             requestBudget = ContextBudget.forModel(window,
                 currentProvider.effectiveMaxOutputTokens(nmResolvedModel(currentProvider)), fixed)
         }
+        fun outboundHistory(): List<LLMMessage> = appendInjectionSuffix(
+            effectiveAgentHistory(), injectionTurn?.userId, injectionTurn?.request(includeRevisit)?.suffix,
+        )
         fun rawTokens(messages: List<LLMMessage>): Int = ContextEstimate.request(
             messages, requestSystemPrompt, toolsForTurn(), imageTokens = ::nmReplayImageTokens, // nanoMuse: reuse image costs on the prepared turn.
         )
         fun measureRawTokens(): Int = rawTokens(preparedMessages ?:
-            applyRequestImageBudget(effectiveAgentHistory(), preview = true))
+            applyRequestImageBudget(outboundHistory(), preview = true))
         fun usageSnapshot(messages: List<LLMMessage>) = usageMeter.snapshot(
             calibrationKey.orEmpty(), currentProvider.model.id, messages, requestSystemPrompt, toolsForTurn(), // nanoMuse: fingerprint the outgoing prompt and tools.
             requestVariant = "${currentProvider.javaClass.name}|${_thinkingLevel.value}",
         )
         fun measureContextTokens(): Int {
             alignContextEstimate()
-            val messages = preparedMessages ?: applyRequestImageBudget(effectiveAgentHistory(), preview = true)
+            val messages = preparedMessages ?: applyRequestImageBudget(outboundHistory(), preview = true)
             return usageMeter.estimate(usageSnapshot(messages), rawTokens(messages), contextEstimate)
                 .also { lastContextTokens = it }
         }
@@ -7876,7 +7965,7 @@ class ChatViewModel(
                     nmHistoryBudget = requestBudget
                 }
             }
-            val source = if (force || reusePrepared) preparedMessages ?: effectiveAgentHistory() else effectiveAgentHistory()
+            val source = if (force || reusePrepared) preparedMessages ?: outboundHistory() else outboundHistory()
             val messages = applyRequestImageBudget(source)
             preparedMessages = messages
             // nanoMuse: trial/pre-trim views must not invalidate known usage. Only the final
@@ -8040,6 +8129,10 @@ class ChatViewModel(
             SessionActivityTracker.markReplyIncomplete(activeSessionId)
         }
         agentTurns@ for (turn in 0 until MAX_AGENT_TURNS) {
+            if (!injectionSnapshotPrepared) {
+                injectionTurn = injectionTurn?.let { InjectionRuntime.refreshSnapshot(context, it) }
+                injectionSnapshotPrepared = true
+            }
             // Each tool continuation starts with a fresh snapshot for the preflight budget.
             requestSystemPrompt = carePromptForRequest() // nanoMuse: snapshot care before preflight.
             // Sanitize history before each API call (mirrors iOS pre-API validation)
@@ -9050,6 +9143,9 @@ class ChatViewModel(
                 )
             }
 
+            // A completed network iteration ends delivery of the one-shot reminder. Fallbacks
+            // inside that iteration reuse the same snapshot without making another record.
+            includeRevisit = false
             // If no tool calls, we're done
             if (toolCalls.isEmpty()) {
                 AppLogger.info(TAG_STREAM, "runAgentLoop turn=$turn no tool calls → break (finishReason=$turnFinishReason)")
@@ -9169,7 +9265,10 @@ class ChatViewModel(
                     withContext(Dispatchers.Main) { setInlineError(hint) }
                 }
                 // nanoMuse: only a completed model reply may finish a headless turn.
-                if (turnText.isNotBlank()) headless?.finalReply(savedReply, turnFinishReason)
+                if (turnText.isNotBlank()) {
+                    headless?.finalReply(savedReply, turnFinishReason)
+                    if (savedReply != null && finishedCleanly && turnFinishReason != null) InjectionRuntime.recordExchange(injectionTurn)
+                }
                 // Auto-title after first exchange
                 if (turn == 0) generateSessionTitleIfNeeded()
                 loopExitedNormally = true
@@ -9224,7 +9323,8 @@ class ChatViewModel(
                 // AIChatViewModel.swift.
                 // nanoMuse: a drink choice must be explicit; do not repair checkout arguments.
                 val drinkRequest = name == io.github.nanomuse.care.DrinkRequestTool.NAME
-                val repairs = if (drinkRequest) emptyList() else com.openminis.app.provider.ToolJsonRepair.repair(
+                val injectionTool = injectionToolNamed(name)
+                val repairs = if (drinkRequest || injectionTool != null) emptyList() else com.openminis.app.provider.ToolJsonRepair.repair(
                     name, args, toolInputChunkRings[id]?.lastOrNull(), agentTools,
                 )
                 if (repairs.isNotEmpty()) {
@@ -9338,7 +9438,11 @@ class ChatViewModel(
                 // model can self-correct on the next turn without us spawning
                 // shells or touching the filesystem on `{}` args.
                 // nanoMuse: checkout validates its own strict schema and local origin.
-                val preflightError = if (drinkRequest) null else preflightValidateToolCall(name, args, agentTools)
+                val preflightError = when {
+                    drinkRequest -> null
+                    injectionTool != null -> if (args.length() == 0) null else "This tool takes no arguments."
+                    else -> preflightValidateToolCall(name, args, agentTools)
+                }
                 if (preflightError != null) {
                     val chunkRing: List<String> = toolInputChunkRings.remove(id) ?: emptyList()
                     AppLogger.warning(
@@ -9389,6 +9493,14 @@ class ChatViewModel(
                     io.github.nanomuse.care.DrinkRequestTool.execute(
                         context, nmDrinkRequests,
                         drinkTurn.takeIf { drinkRequestAvailable() }, args,
+                    )
+                } else if (injectionTool != null) {
+                    val local = injectionTurn
+                    executeInjectionTool(
+                        injectionTool,
+                        InjectionRuntime.activeTools(context, local),
+                        InjectionRuntime::timeNow,
+                        { if (local == null) null else InjectionRuntime.weatherNow(context, local) },
                     )
                 } else {
                     android.util.Log.d("ToolChain[VM]", "[turn=$turn] executeTool START name=$name args=${argsStr.take(200)}")
@@ -9589,6 +9701,10 @@ class ChatViewModel(
                     assistantId = handled.newAssistantId
                     // nanoMuse: this is a new user send, unlike a retry, fallback or tool continuation.
                     contextMaintenance = maintenanceFor(handled.compactIntent)
+                    injectionTurn = handled.injection
+                    includeRevisit = true
+                    injectionSnapshotPrepared = false
+                    injectedSystemPrompt = promptForInjection(injectionTurn)
                     contextOverflowRetried = false
                     preparedMessages = null
                     usageMeter.clear()
@@ -10688,7 +10804,7 @@ class ChatViewModel(
         return entity.id
     }
 
-    private fun buildSystemPrompt(): String? {
+    private fun buildSystemPrompt(injection: InjectionTurn? = null): String? {
         // Cache-friendly layout: keep `base` byte-stable by stripping out anything
         // that varies per request, then append a "Runtime context" suffix at the
         // very end with all the dynamic bits (date, timezone, locale, configured
@@ -10765,7 +10881,8 @@ Memory system (currently DISABLED):
         // nanoMuse: Mera's own character follows SOUL.md's identity and custom personality;
         // it yields to SOUL.md, the person's settings and the safety/tool rules below.
         // Keep the sessions CLI list below in sync with the read-only SessionsOffloadHandler.
-        val base = io.github.nanomuse.agent.MeraPersona.withIdentity(identitySection) + """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
+        val persona = io.github.nanomuse.agent.MeraPersona.withIdentity(identitySection)
+        val base = """You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.
 
 Available tools:
 - shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. Prefer this for most tasks — it is a real Linux environment with persistent filesystem. Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. When you need to wait before checking results (e.g. polling, waiting for a process), use the `delay` parameter instead of `sleep` in the command — delay blocks the agent flow without occupying the shell, so other concurrent tasks can use it during the wait. This avoids resource contention. Execution discipline for long-running or dispatched work: make tool calls immediately instead of describing intentions, and keep working until the task is complete. Without a scheduler or timed-callback tool, `delay` is your ONLY wait mechanism within a turn — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. If polling to completion is genuinely not worth blocking the turn, close honestly instead: state that the task keeps running in the background, that you will only learn its outcome when the user next messages (or they ask you to check), and — if something must fire on a schedule beyond this conversation — point them to the options under 'Scheduled tasks' later in this prompt (native alarm reminder or a system-level schedule; those notify the USER, they do not wake you).
@@ -10903,7 +11020,11 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             - Current date: $dateStr ($tzId)
             - Device language: $lang
             - minis-model-use models available: $modelUseCount
-        """.trimIndent()
+        """.trimIndent().let { prompt ->
+            if (injection != null && injection.config.timeMode != InjectionMode.OFF) {
+                prompt.replace("- Current date: $dateStr ($tzId)\n", "")
+            } else prompt
+        }
         val namingAddendum = if (nmFirstConversation.isBoundTo(sessionKey)) {
             nmFirstConversation.promptAddendum()
         } else {
@@ -10911,7 +11032,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         }
         return io.github.nanomuse.chat.PromptCacheLayout.build(
             stableSections = listOf(
-                io.github.nanomuse.chat.PromptDiet.prompt(base), // nanoMuse: the minis-* paragraphs condensed (PromptDiet)
+                injection?.request()?.takeIf { it.persona != null }?.let {
+                    it.afterPersona(persona) + io.github.nanomuse.chat.PromptDiet.prompt(base)
+                } ?: io.github.nanomuse.chat.PromptDiet.prompt(persona + base), // nanoMuse: keep default prompt byte-identical.
                 io.github.nanomuse.guard.RiskPolicy.promptParagraph(),
                 io.github.nanomuse.hands.Hands.promptParagraph(context),
             ),
@@ -12681,6 +12804,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
                             }
                         }
                         // toolResult in user messages handled in first pass above
+                        else -> if (entity.role == "user") RevisitRecord.elapsed(obj)?.let { elapsed ->
+                            if (blocks.none { it.toolName == REVISIT_TOOL }) blocks.add(nmRevisitBlock(entity.id, elapsed))
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -12707,7 +12833,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             // or messages that were entirely a system-reminder). A user message that is
             // *only* an image attachment (no caption) still has visible content and must
             // not be skipped — restoredImageUris carries it.
-            if (entity.role == "user" && text.isBlank() && restoredImageUris.isEmpty()) return@mapNotNull null
+            if (entity.role == "user" && text.isBlank() && restoredImageUris.isEmpty() && blocks.isEmpty()) return@mapNotNull null
             // Skip assistant messages that became empty after stripping system-reminders
             // and have no tool / thinking blocks to fall back on — would otherwise
             // render as a phantom blank assistant bubble.
@@ -13000,6 +13126,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      */
     private fun friendlyToolTitle(toolName: String): String = when (toolName) {
         io.github.nanomuse.care.DrinkRequestTool.NAME -> context.getString(R.string.nm_drink_request_title) // nanoMuse: use the local checkout title.
+        TIME_TOOL -> context.getString(R.string.nm_injection_device_time_title)
+        WEATHER_TOOL -> context.getString(R.string.nm_injection_weather_title)
         "shell_execute" -> "Execute Shell"
         "file_read" -> "Read File"
         "file_write" -> "Write File"

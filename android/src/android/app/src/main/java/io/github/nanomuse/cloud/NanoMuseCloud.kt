@@ -1253,6 +1253,7 @@ object NanoMuseCloud {
             }
             .putLong(KEY_CHECKED_AT, System.currentTimeMillis())
             .apply()
+        io.github.nanomuse.injection.InjectionRuntime.accountChanged(context)
         migrateMediaModels(context, reply.optJSONArray("models"))
     }
 

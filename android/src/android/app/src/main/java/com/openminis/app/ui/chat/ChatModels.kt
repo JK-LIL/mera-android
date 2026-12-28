@@ -208,6 +208,7 @@ data class QueuedPrompt(
     val feedScope: String? = null, // nanoMuse: opt-in receipt for locally authored queued text.
     val localApproval: Boolean = false, // nanoMuse: only the native composer can mark a local instruction.
     val compactIntent: io.github.nanomuse.chat.ContextCompactIntent = io.github.nanomuse.chat.ContextCompactIntent.DEFAULT, // nanoMuse: per-send decision.
+    val injectionOrigin: io.github.nanomuse.injection.InjectionOrigin = io.github.nanomuse.injection.InjectionOrigin.OTHER,
 )
 
 /**
