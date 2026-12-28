@@ -413,6 +413,8 @@ class BackupExporter(
         put("boundaryMessageId", c.boundaryMessageId?.let(::JsonPrimitive) ?: JsonNull)
         put("firstKeptMessageId", c.firstKeptMessageId?.let(::JsonPrimitive) ?: JsonNull)
         put("lastCompactedMessageId", c.lastCompactedMessageId?.let(::JsonPrimitive) ?: JsonNull)
+        // nanoMuse: the marker version defines whether uiBoundarySortOrder is an accepted replay cap.
+        put("version", JsonPrimitive(c.version))
     }
 
     private fun folderRecord(f: FolderEntity): JsonElement = buildJsonObject {

@@ -527,6 +527,10 @@ class BackupImporter(
                         boundaryMessageId = c.str("boundaryMessageId"),
                         firstKeptMessageId = c.str("firstKeptMessageId"),
                         lastCompactedMessageId = c.str("lastCompactedMessageId"),
+                        // nanoMuse: restore the replay-cap interpretation together with the anchor and cap.
+                        version = c.int("version")?.takeIf {
+                            it in 1..io.github.nanomuse.chat.CheckpointReplay.BOUNDED_REPLAY_MARKER
+                        } ?: 1,
                     )
                 )
                 report.imported += 1
