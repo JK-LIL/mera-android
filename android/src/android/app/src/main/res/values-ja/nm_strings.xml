@@ -377,6 +377,8 @@
     <string name="nm_avatar_use_this">これにする</string>
     <string name="nm_avatar_use_this_hint">次に、表情（作業中、待機中、完了、おっと）をこの画像からバックグラウンドで描きます。</string>
     <string name="nm_avatar_footer">画像は端末内のアプリ専用領域にあり、ファイルマネージャーからは開けません。メニューの「ギャラリーに保存」で、顔とその表情、クリップを Pictures と Movies の nanoMuse/avatar にコピーできます。顔 1 つにつきプロバイダから 5 枚の画像を使います: 選んだ 1 枚と 4 つの表情です。</string>
+    <string name="nm_avatar_local_profile_scope">選んだ写真やクリップはエージェントのプロフィールに表示できます。チャットやふれあいでは Mera の姿は変わりません。</string>
+    <string name="nm_avatar_remove_local_clips">すべてのクリップを削除</string>
     <string name="nm_own_photo_choose">写真を選択</string>
     <string name="nm_own_photo_picker_unavailable">このスマートフォンでは写真の選択画面を開けませんでした。</string>
     <string name="nm_own_photo_remove">写真を外す</string>
@@ -384,7 +386,7 @@
     <string name="nm_own_photo_failed">写真を更新できませんでした。画像ファイルとスマートフォンの空き容量を確認してください。</string>
     <string name="nm_own_clip_title">自分の動画</string>
     <string name="nm_own_clip_body">待機中とクリップを設定していない状態では、このクリップを無音で繰り返し再生します。MP4・MOV（H.264 推奨）またはアニメーション GIF に対応、最長 15 秒、最大 30 MB です。</string>
-    <string name="nm_own_clip_on">自分の動画が有効で、すべての状態で再生されます。静止画が使われる場所では描かれた画像がそのまま使われます。「標準の顔」で取り除けます。</string>
+    <string name="nm_own_clip_on">現在の状態に専用のクリップがない場合、プレビューとプロフィールでメインのクリップが再生されます。</string>
     <string name="nm_own_clip_local">動画はこの端末にだけ保存されます。nanoMuse Cloud にアップロードされず、他の端末にも同期されません。</string>
     <string name="nm_own_clip_choose">動画を選ぶ</string>
     <string name="nm_own_clip_replace">動画を差し替える</string>

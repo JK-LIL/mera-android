@@ -68,8 +68,8 @@ import io.github.nanomuse.guard.Grants
 import io.github.nanomuse.guard.RiskClass
 import io.github.nanomuse.guard.RiskText
 import io.github.nanomuse.sysfiles.SystemFiles
-import io.github.nanomuse.ui.avatar.AgentAvatarDisc
 import io.github.nanomuse.ui.avatar.AgentMood
+import io.github.nanomuse.ui.avatar.CustomizableAgentAvatar
 import io.github.nanomuse.ui.home.MuseRoundButton
 import io.github.nanomuse.ui.home.MuseTones
 import kotlinx.coroutines.Dispatchers
@@ -81,15 +81,15 @@ import java.util.Date
 const val ROUTE_AGENT_PROFILE = "nanomuse/profile"
 
 /**
- * Mera's agent page, reached by tapping the character: a larger Mera with its edit badge, the
- * name, "online", and four panes: what it did today, the approvals it holds, its daily routines,
- * and its soul & memory. The pen keeps "Edit name".
+ * Mera's agent page: the portrait with its edit badge, the name, "online", and four panes for
+ * activity, approvals, routines, and soul & memory. The pen opens name editing or Avatar Studio.
  */
 @Composable
 fun AgentProfileScreen(
     chatRepository: ChatRepository,
     onBack: () -> Unit,
     onEditName: () -> Unit,
+    onOpenAvatarStudio: () -> Unit,
     onOpenSession: (String) -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenRoutines: () -> Unit,
@@ -108,7 +108,7 @@ fun AgentProfileScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // ×, the larger Mera with its pen badge.
+            // × and the portrait with its pen badge.
             Box(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 MuseRoundButton(
                     icon = Icons.Outlined.Close,
@@ -117,11 +117,12 @@ fun AgentProfileScreen(
                     modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp),
                 )
                 Box(Modifier.align(Alignment.TopCenter)) {
-                    AgentAvatarDisc(
+                    CustomizableAgentAvatar(
                         mood = AgentMood.IDLE,
-                        discSize = 112.dp,
+                        size = 112.dp,
                         contentDescription = stringResource(R.string.nm_avatar_content_description),
                         onClick = { penMenu = true },
+                        localMediaOnly = true,
                     )
                     // The pen badge, bottom-right of the face.
                     Box(Modifier.align(Alignment.BottomEnd)) {
@@ -140,6 +141,10 @@ fun AgentProfileScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.nm_profile_edit_name)) },
                                 onClick = { penMenu = false; onEditName() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.nm_profile_avatar_studio)) },
+                                onClick = { penMenu = false; onOpenAvatarStudio() },
                             )
                         }
                     }

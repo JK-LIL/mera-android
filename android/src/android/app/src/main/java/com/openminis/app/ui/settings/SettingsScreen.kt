@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Link // nanoMuse: the Connectors row
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Face // nanoMuse: the Avatar Studio row
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Feedback
@@ -97,6 +98,7 @@ fun SettingsScreen(
     // the route yet.
     onSoulClick: () -> Unit = {},
     onSystemFilesClick: () -> Unit = {}, // nanoMuse
+    onAvatarClick: () -> Unit = {}, // nanoMuse: Avatar Studio
     onModelsClick: () -> Unit = {}, // nanoMuse: Settings → Models (the four slots: chat, the screen, pictures, clips)
     onAnnouncementsClick: () -> Unit = {}, // nanoMuse: reopen official service notices.
     onCloudClick: () -> Unit = {}, // nanoMuse: Settings → nanoMuse Cloud (the starter allowance)
@@ -230,6 +232,9 @@ fun SettingsScreen(
             // -- The agent --
             io.github.nanomuse.ui.muse.MuseCard {
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_soul), icon = Icons.Outlined.AutoAwesome, onClick = onSoulClick)
+                io.github.nanomuse.ui.muse.MuseRowDivider()
+                // nanoMuse: customize the profile portrait without replacing Mera in chat.
+                io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_avatar_title), icon = Icons.Outlined.Face, onClick = onAvatarClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_memory), icon = Icons.Outlined.Psychology, onClick = onMemoryClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()

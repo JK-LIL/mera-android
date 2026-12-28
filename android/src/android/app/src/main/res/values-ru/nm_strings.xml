@@ -386,6 +386,8 @@
     <string name="nm_avatar_use_this">Использовать этот</string>
     <string name="nm_avatar_use_this_hint">Дальше из него в фоне рисуются настроения: работает, ждёт, готово, ошибка.</string>
     <string name="nm_avatar_footer">Картинки лежат в собственном хранилище приложения на этом телефоне, которое не откроет ни один файловый менеджер. «Сохранить в галерею» в меню копирует образ, его настроения и клипы в Pictures и Movies в папку nanoMuse/avatar. Каждый образ стоит пять изображений у вашего провайдера: одно выбранное плюс четыре настроения.</string>
+    <string name="nm_avatar_local_profile_scope">Ваши фотографии и клипы могут отображаться в профиле агента. В чате и при взаимодействии Мера не меняется.</string>
+    <string name="nm_avatar_remove_local_clips">Удалить все клипы</string>
     <string name="nm_own_photo_choose">Выбрать фото</string>
     <string name="nm_own_photo_picker_unavailable">Не удалось открыть окно выбора фото на этом телефоне.</string>
     <string name="nm_own_photo_remove">Убрать фото</string>
@@ -393,7 +395,7 @@
     <string name="nm_own_photo_failed">Не удалось обновить фото. Проверьте файл изображения и свободное место на телефоне.</string>
     <string name="nm_own_clip_title">Ваш собственный клип</string>
     <string name="nm_own_clip_body">Клип повторяется без звука в покое и для настроений без своего ролика. Подходят MP4 или MOV (рекомендуем H.264) и анимированный GIF, не более 15 секунд и 30 МБ.</string>
-    <string name="nm_own_clip_on">Ваш клип включён и играет в каждом состоянии; там, где показывается неподвижная картинка, по-прежнему используются нарисованные. «Лицо по умолчанию» убирает его.</string>
+    <string name="nm_own_clip_on">Основной клип воспроизводится в предпросмотре и профиле, если для текущего состояния нет отдельного клипа.</string>
     <string name="nm_own_clip_local">Клип остаётся на этом телефоне. Он не загружается в nanoMuse Cloud и не синхронизируется с другими вашими устройствами.</string>
     <string name="nm_own_clip_choose">Выбрать клип</string>
     <string name="nm_own_clip_replace">Заменить клип</string>

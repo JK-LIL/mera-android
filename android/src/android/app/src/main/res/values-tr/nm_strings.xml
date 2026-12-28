@@ -380,6 +380,8 @@
     <string name="nm_avatar_use_this">Bunu kullan</string>
     <string name="nm_avatar_use_this_hint">Ruh halleri (çalışıyor, bekliyor, tamamlandı, hata) bundan sonra arka planda ondan çizilir.</string>
     <string name="nm_avatar_footer">Resimler bu telefonda uygulamanın kendi depolama alanında durur; hiçbir dosya yöneticisi oraya giremez. Menüdeki “Galeriye kaydet”, yüzü, ruh hallerini ve klipleri Pictures ve Movies altındaki nanoMuse/avatar klasörüne kopyalar. Her yüz sağlayıcından beş görsel tutar: seçtiğin bir tane artı dört ruh hali.</string>
+    <string name="nm_avatar_local_profile_scope">Fotoğraflarınız ve klipleriniz ajan profilinde görünebilir. Mera sohbette ve etkileşimlerde aynı kalır.</string>
+    <string name="nm_avatar_remove_local_clips">Tüm klipleri kaldır</string>
     <string name="nm_own_photo_choose">Fotoğraf seç</string>
     <string name="nm_own_photo_picker_unavailable">Bu telefonda fotoğraf seçici açılamadı.</string>
     <string name="nm_own_photo_remove">Fotoğrafı kaldır</string>
@@ -387,7 +389,7 @@
     <string name="nm_own_photo_failed">Fotoğraf güncellenemedi. Görüntü dosyasını ve telefonunuzdaki boş alanı kontrol edin.</string>
     <string name="nm_own_clip_title">Kendi klibiniz</string>
     <string name="nm_own_clip_body">Bu klip beklemede ve ayrı klibi olmayan ruh hâllerinde sessizce tekrarlanır. H.264 kodlamalı MP4 veya MOV ya da hareketli GIF kullanabilirsiniz, en fazla 15 saniye ve 30 MB.</string>
-    <string name="nm_own_clip_on">Klibiniz açık ve her ruh halinde oynuyor; sabit bir görüntünün gösterildiği yerlerde çizilen resimler kullanılmaya devam eder. “Varsayılan yüz” onu kaldırır.</string>
+    <string name="nm_own_clip_on">Geçerli ruh hâlinin kendi klibi yoksa ana klibiniz önizlemede ve profilde oynatılır.</string>
     <string name="nm_own_clip_local">Klip bu telefonda kalır. nanoMuse Cloud\'a yüklenmez ve diğer cihazlarınızla eşitlenmez.</string>
     <string name="nm_own_clip_choose">Klip seç</string>
     <string name="nm_own_clip_replace">Klibi değiştir</string>

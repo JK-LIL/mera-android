@@ -380,6 +380,8 @@
     <string name="nm_avatar_use_this">Dieses verwenden</string>
     <string name="nm_avatar_use_this_hint">Die Stimmungen (arbeitet, wartet, fertig, hoppla) werden als Nächstes daraus gezeichnet, im Hintergrund.</string>
     <string name="nm_avatar_footer">Bilder liegen im eigenen Speicher der App auf diesem Telefon, den kein Dateimanager öffnen kann. „In Galerie speichern“ im Menü kopiert das Gesicht, seine Stimmungen und Clips nach Pictures und Movies unter nanoMuse/avatar. Jedes Gesicht kostet fünf Bilder bei deinem Anbieter: das gewählte plus vier Stimmungen.</string>
+    <string name="nm_avatar_local_profile_scope">Deine Fotos und Clips können im Agentenprofil erscheinen. Im Chat und bei Interaktionen bleibt Mera unverändert.</string>
+    <string name="nm_avatar_remove_local_clips">Alle Clips entfernen</string>
     <string name="nm_own_photo_choose">Foto auswählen</string>
     <string name="nm_own_photo_picker_unavailable">Die Fotoauswahl ließ sich auf diesem Smartphone nicht öffnen.</string>
     <string name="nm_own_photo_remove">Foto entfernen</string>
@@ -387,7 +389,7 @@
     <string name="nm_own_photo_failed">Das Foto konnte nicht aktualisiert werden. Prüfe die Bilddatei und den freien Speicherplatz auf deinem Smartphone.</string>
     <string name="nm_own_clip_title">Dein eigener Clip</string>
     <string name="nm_own_clip_body">Der Clip läuft im Ruhezustand und bei Stimmungen ohne eigenen Clip stumm in einer Schleife. Nutze ein MP4 oder MOV (H.264 empfohlen) oder ein animiertes GIF, höchstens 15 Sekunden und 30 MB.</string>
-    <string name="nm_own_clip_on">Dein Clip ist aktiv und läuft für jede Stimmung; wo ein Standbild gezeigt wird, bleiben die gezeichneten Bilder. „Standardgesicht“ entfernt ihn.</string>
+    <string name="nm_own_clip_on">Dein Hauptclip läuft in der Vorschau und im Profil, wenn für die aktuelle Stimmung kein eigener Clip gewählt ist.</string>
     <string name="nm_own_clip_local">Der Clip bleibt auf diesem Telefon. Er wird weder zu nanoMuse Cloud hochgeladen noch mit deinen anderen Geräten synchronisiert.</string>
     <string name="nm_own_clip_choose">Clip auswählen</string>
     <string name="nm_own_clip_replace">Clip ersetzen</string>

@@ -386,6 +386,8 @@
     <string name="nm_avatar_use_this">Użyj tego</string>
     <string name="nm_avatar_use_this_hint">Nastroje (praca, czekanie, gotowe, ups) rysowane są z niego w następnej kolejności, w tle.</string>
     <string name="nm_avatar_footer">Obrazki leżą we własnej pamięci aplikacji na tym telefonie, której nie otworzy żaden menedżer plików. „Zapisz w galerii” w menu kopiuje twarz, jej nastroje i klipy do Pictures i Movies w nanoMuse/avatar. Każda twarz to pięć obrazów od twojego dostawcy: jeden wybrany przez ciebie plus cztery nastroje.</string>
+    <string name="nm_avatar_local_profile_scope">Twoje zdjęcia i klipy mogą pojawić się w profilu agenta. Mera nie zmienia się w czacie ani podczas interakcji.</string>
+    <string name="nm_avatar_remove_local_clips">Usuń wszystkie klipy</string>
     <string name="nm_own_photo_choose">Wybierz zdjęcie</string>
     <string name="nm_own_photo_picker_unavailable">Nie udało się otworzyć okna wyboru zdjęć na tym telefonie.</string>
     <string name="nm_own_photo_remove">Usuń zdjęcie</string>
@@ -393,7 +395,7 @@
     <string name="nm_own_photo_failed">Nie udało się zmienić zdjęcia. Sprawdź plik obrazu i ilość wolnego miejsca w telefonie.</string>
     <string name="nm_own_clip_title">Twój własny klip</string>
     <string name="nm_own_clip_body">Klip odtwarza się w pętli bez dźwięku w spoczynku i przy nastrojach bez własnego klipu. Użyj pliku MP4 lub MOV (zalecamy H.264) albo animowanego GIF-a, maksymalnie 15 sekund i 30 MB.</string>
-    <string name="nm_own_clip_on">Twój klip jest włączony i gra w każdym nastroju; tam, gdzie pokazywany jest nieruchomy obraz, nadal używane są narysowane obrazy. „Domyślna twarz” go usuwa.</string>
+    <string name="nm_own_clip_on">Główny klip odtwarza się w podglądzie i profilu, jeśli bieżący nastrój nie ma własnego klipu.</string>
     <string name="nm_own_clip_local">Klip zostaje na tym telefonie. Nie jest wysyłany do nanoMuse Cloud ani synchronizowany z Twoimi innymi urządzeniami.</string>
     <string name="nm_own_clip_choose">Wybierz klip</string>
     <string name="nm_own_clip_replace">Zamień klip</string>

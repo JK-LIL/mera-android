@@ -380,6 +380,8 @@
     <string name="nm_avatar_use_this">Gamitin ito</string>
     <string name="nm_avatar_use_this_hint">Ang mga mood (gumagawa, naghihintay, tapos na, nagkamali) ay iguguhit mula rito sa susunod, sa background.</string>
     <string name="nm_avatar_footer">Nasa sariling storage ng app sa teleponong ito ang mga larawan, na hindi mabubuksan ng file manager. Kinokopya ng “I-save sa gallery” sa menu ang mukha, ang mga mood nito at ang mga clip sa Pictures at Movies sa ilalim ng nanoMuse/avatar. Ang bawat mukha ay nagkakahalaga ng limang larawan mula sa provider mo: isang pinili mo at apat na mood.</string>
+    <string name="nm_avatar_local_profile_scope">Maaaring lumabas sa profile ng agent ang mga larawan at clip mo. Hindi nagbabago si Mera sa chat at sa mga interaksiyon.</string>
+    <string name="nm_avatar_remove_local_clips">Alisin lahat ng clip</string>
     <string name="nm_own_photo_choose">Pumili ng larawan</string>
     <string name="nm_own_photo_picker_unavailable">Hindi mabuksan ang tagapili ng larawan sa teleponong ito.</string>
     <string name="nm_own_photo_remove">Alisin ang larawan</string>
@@ -387,7 +389,7 @@
     <string name="nm_own_photo_failed">Hindi ma-update ang larawan. Tingnan ang file ng larawan at ang bakanteng espasyo sa telepono mo.</string>
     <string name="nm_own_clip_title">Ang sarili mong clip</string>
     <string name="nm_own_clip_body">Paulit-ulit na ipe-play ang clip nang walang tunog kapag nagpapahinga at sa mga mood na walang sariling clip. Gumamit ng MP4 o MOV (inirerekomenda ang H.264) o animated GIF, hanggang 15 segundo at 30 MB.</string>
-    <string name="nm_own_clip_on">Naka-on ang clip mo at tumutugtog ito sa bawat mood; kung saan ipinapakita ang isang still, ginagamit pa rin ang mga iginuhit na larawan. Inaalis ito ng “Default na mukha”.</string>
+    <string name="nm_own_clip_on">Magpe-play ang pangunahing clip mo sa preview at profile kung walang sariling clip ang kasalukuyang mood.</string>
     <string name="nm_own_clip_local">Nananatili ang clip sa teleponong ito. Hindi ito ina-upload sa nanoMuse Cloud o sini-sync sa iba mong device.</string>
     <string name="nm_own_clip_choose">Pumili ng clip</string>
     <string name="nm_own_clip_replace">Palitan ang clip</string>

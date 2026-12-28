@@ -1,7 +1,12 @@
 # The avatar studio
 
-The agent's face is the bundled dragon until you ask for another; inspiration cards do
-not change that default. On the phone since
+On Mera for Android, **Settings → Avatar** and the profile's **Avatar studio…** menu
+open the Studio. [Personal photos](#your-own-photo-on-android) and [clips](#your-own-clip)
+can appear in the profile. Drawn or synced faces can appear in the Studio preview, but the
+chat header, quick interaction and full-screen pet keep using Mera.
+
+In nanoMuse, the agent's face is the bundled dragon until you ask for another. Inspiration
+cards only fill in a description and style. On the phone since
 0.1.20 and, from 0.1.23, on the web app and the desktop through the runtime
 (`nanomuse/avatar/studio.py`), the studio draws one from a description, in the chat:
 
@@ -26,9 +31,9 @@ not change that default. On the phone since
 4. **The poses.** The pick is the idle still; four edits of it are the other moods (working
    with headphones at a laptop, waiting with a crystal ball, happy hugging a star, sorry with a
    sweat drop), the set the dragon has. They land in the workspace under
-   `avatar/<face>/<mood>.webp`; the profile's `avatar` becomes the face id; every app on the
-   account shows it (through `/api/files/avatar/<face>/<mood>.webp`). A pose that could not
-   be drawn shows the idle picture instead.
+   `avatar/<face>/<mood>.webp` on the runtime, and the account profile's `avatar` becomes
+   the face ID. Clients that display the account avatar can use these stills. A pose that
+   could not be drawn shows the idle picture instead.
 
 The inspiration assets are labelled as AI-generated in their canonical `source.json`. They
 were made through authenticated, metered Bailian model-inference HTTP APIs, not Model Studio's
@@ -74,36 +79,38 @@ use them), `POST /api/avatar/moods` draws the poses and clips of the worn face a
 of finished sessions are cleared after a day; faces stay in the workspace as long as the
 profile, or you, want them.
 
-With a nanoMuse Cloud account the face follows you to every device ([docs/cloud.md](cloud.md)):
-the stills go to the relay once, the other devices wear them from `avatar/sync-<hash>/`
-with the description and style in their `face.json`, and a device keeps the face it drew,
-clips and all, when the account's pictures are the ones it already wears.
+A nanoMuse Cloud account can sync the drawn stills to other devices ([docs/cloud.md](cloud.md)).
+The stills go to the relay once, and the other devices can use them from `avatar/sync-<hash>/`
+with the description and style in `face.json`. A device keeps the face it drew, including its
+clips, when it already has the account's pictures. Mera for Android can preview the account face
+in the Studio without replacing the portrait in the profile or the avatar in chat.
 
 ## Your own photo on Android
 
 Open **Settings → Avatar → Choose a photo**. Pick a picture on your phone, check
 the circular preview and tap **Use**. **Cancel** leaves the current avatar in place.
 Switching accounts closes the preview without saving the photo. You can choose
-another photo or tap **Remove photo** to show your account avatar again. Your
-original picture stays in the gallery.
+another photo or tap **Remove photo**. The profile goes back to Mera when there is
+no photo or clip to show. Your original picture stays in the gallery.
 
 The phone keeps a cropped copy with this account's local files. It shows in the
-chat and profile, except when one of your own clips plays. Choosing a photo does
-not upload it to nanoMuse Cloud, send it to a model or make a video. Studio
-generation, share cards and profile sync keep using the account avatar.
+Studio preview and the profile, except when one of your own clips plays. It does
+not change the chat avatar. Choosing a photo does not upload it to nanoMuse Cloud,
+send it to a model or make a video. It does not change the account avatar.
 
 ## Your own clip
 
-A short video of your own can take the place of the clips. On the phone, pick one under the
-pen on the face in the profile (*Your own clip…*) or in the *Your own clip* section of the
-avatar studio. On the desktop, use the avatar studio or the profile drawer. The main picker
+A short video of your own can take the place of the clips. In Mera for Android, use
+**Settings → Avatar → Your own clip**. Choose a file and confirm with **Use**. The
+profile shows the resting clip or, if you did not set one, the main clip. **Remove all
+clips** keeps any photo you chose. Remove the photo too if you want the profile to
+show Mera. On iPhone, use the pen menu in the profile (*Your own clip…*) or the
+Avatar Studio. On desktop, use the Studio or the profile drawer. The main picker
 sets the default clip. It loops silently for any mood without a separate clip. Pick a clip
 beside a mood to change just that mood.
-Where a still is shown (under the clip until its first frame
-is on screen, in the share cards, in the tiles) the stills of a studio face keep their place,
-and with no studio face the clip's first frame is the still. Before anything changes, a
-preview plays the clip in the face's own round frame, with *Use* and *Cancel*; *Default face*
-removes the clip, and the studio face or the dragon shows again.
+The preview plays the clip in a round frame before anything changes, with **Use** and
+**Cancel**. On iPhone and desktop, a drawn face still supplies its existing still images
+and **Default face** removes the clip.
 
 On Android, you can import a clip without generating a studio avatar first. The app creates
 its local folder for the preview. If saving a replacement fails, the previous clip stays in

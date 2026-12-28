@@ -32,7 +32,15 @@ is described in [MERALAB.md](../MERALAB.md).
   layout. Mera blinks occasionally at rest and still types or sips her served
   drink while working. The avatar animation pauses when the header is hidden or
   the app goes into the background. You can still hide her face in Appearance
-  settings. The character profile, Studio and full-screen pet are unchanged.
+  settings.
+- **Profile avatar.** Open **Settings → Avatar**, or choose **Avatar studio…**
+  from the pen menu in the character profile. Pick a photo, video or animated GIF,
+  preview it and tap **Use**. The profile shows the local clip for its resting mood,
+  the main clip or the photo, in that order. Remove the photo and all clips in the
+  Studio to return to Mera. Synced faces, emoji and inspiration cards do not replace
+  the profile portrait. The chat header, quick interaction and full-screen pet always
+  use Mera. The `avatar` and `face` settings links open the Studio too. See
+  [The avatar studio](avatar.md#your-own-photo-on-android).
 - **Interaction refresh requests.** One main-window coordinator requests the highest
   supported refresh rate at the current display's physical resolution during touch and
   key input, navigation, tab changes and drawer transitions, with a 900 ms tail. Chat
@@ -1152,9 +1160,7 @@ The default is **Extra large**. The preview on the profile page has its own size
 
 ## Emoji avatars from another device
 
-An emoji avatar chosen on desktop or web also appears on Android, with its background colour. The phone keeps the emoji beside the drawn avatar, so it survives a restart and follows the existing account isolation. An empty emoji uses ✨ and an invalid colour uses blue (`#0064d4`).
-
-Drawn faces and personal clips retain their existing priority. Renaming the agent or changing connectors leaves an unchanged remote appearance alone. Resetting the avatar explicitly returns to the dragon. Choosing an emoji on Android is not part of this change.
+An emoji avatar chosen on desktop or web can appear in Android's Avatar Studio preview with its background colour. The phone keeps it with the same account's data. When no personal photo or clip is shown in the preview, the emoji can appear in place of Mera. It does not replace Mera in the chat or profile. Android does not offer an emoji picker.
 
 ## App lock
 

@@ -381,6 +381,8 @@
     <string name="nm_avatar_use_this">Utiliser celui-ci</string>
     <string name="nm_avatar_use_this_hint">Les humeurs (au travail, en attente, terminé, oups) en seront dessinées ensuite, en arrière-plan.</string>
     <string name="nm_avatar_footer">Les images sont dans le stockage propre de l’application sur ce téléphone, qu’aucun gestionnaire de fichiers ne peut ouvrir. « Enregistrer dans la galerie », dans le menu, copie le visage, ses humeurs et ses clips vers Pictures et Movies sous nanoMuse/avatar. Chaque visage coûte cinq images chez votre fournisseur : celle que vous avez choisie plus quatre humeurs.</string>
+    <string name="nm_avatar_local_profile_scope">Tes photos et clips peuvent apparaître dans le profil de l’agent. Mera reste la même dans le chat et pendant les interactions.</string>
+    <string name="nm_avatar_remove_local_clips">Retirer tous les clips</string>
     <string name="nm_own_photo_choose">Choisir une photo</string>
     <string name="nm_own_photo_picker_unavailable">Impossible d’ouvrir le sélecteur de photos sur ce téléphone.</string>
     <string name="nm_own_photo_remove">Retirer la photo</string>
@@ -388,7 +390,7 @@
     <string name="nm_own_photo_failed">Impossible de mettre à jour la photo. Vérifiez le fichier image et l’espace disponible sur votre téléphone.</string>
     <string name="nm_own_clip_title">Votre propre clip</string>
     <string name="nm_own_clip_body">Le clip passe en boucle sans son au repos et pour les humeurs sans clip dédié. Utilisez un MP4 ou MOV (H.264 recommandé) ou un GIF animé, 15 secondes et 30 Mo au plus.</string>
-    <string name="nm_own_clip_on">Votre clip est actif et joue pour chaque humeur ; là où une image fixe est montrée, les images dessinées restent. « Visage par défaut » le retire.</string>
+    <string name="nm_own_clip_on">Ton clip principal est lu dans l’aperçu et dans le profil si l’humeur actuelle n’a pas de clip propre.</string>
     <string name="nm_own_clip_local">Le clip reste sur ce téléphone. Il n\'est ni envoyé à nanoMuse Cloud ni synchronisé avec vos autres appareils.</string>
     <string name="nm_own_clip_choose">Choisir un clip</string>
     <string name="nm_own_clip_replace">Remplacer le clip</string>

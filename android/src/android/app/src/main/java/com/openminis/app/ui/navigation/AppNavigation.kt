@@ -363,7 +363,13 @@ fun AppNavigation(
             // parser already resolved the path → route mapping so we
             // just navigate.
             is DeepLinkAction.OpenSettingsScreen -> {
-                navController.safeNavigate(initialDeepLink.route)
+                // nanoMuse: the cold-start Studio link is not a tap. The start entry can
+                // still be STARTED here, so safeNavigate would silently drop the link.
+                if (initialDeepLink.route == io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) {
+                    navController.navigate(initialDeepLink.route) { launchSingleTop = true }
+                } else {
+                    navController.safeNavigate(initialDeepLink.route)
+                }
             }
             is DeepLinkAction.OpenPermissionSettings -> {
                 navController.safeNavigate(Routes.PERMISSIONS)
@@ -679,14 +685,13 @@ fun AppNavigation(
         composable(io.github.nanomuse.ui.sysfiles.ROUTE_MEMORY_IMPORT) {
             io.github.nanomuse.ui.sysfiles.MemoryImportScreen(onBack = { navController.safePopBackStack() })
         }
-        // nanoMuse: old avatar/face links now land on Mera's profile; the studio is gone.
+        // nanoMuse: the avatar studio, shared by Settings, the profile and avatar/face links.
         composable(io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) {
-            LaunchedEffect(Unit) {
-                navController.navigate(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) {
-                    popUpTo(io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) { inclusive = true }
-                    launchSingleTop = true
-                }
-            }
+            io.github.nanomuse.ui.avatar.AvatarStudioScreen(
+                onBack = { navController.safePopBackStack() },
+                onOpenSoul = { navController.safeNavigate(Routes.SOUL) },
+                onOpenMediaModels = { navController.safeNavigate(io.github.nanomuse.ui.media.ROUTE_MEDIA_MODELS) },
+            )
         }
         // nanoMuse: Settings → Models — the four slots (chat, the screen, pictures, clips), each
         // row a picker; and the "Use it for" card after a provider of the person's own is saved.
@@ -795,13 +800,13 @@ fun AppNavigation(
                 onOpenDevices = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) },
             )
         }
-        // nanoMuse: the agent's page behind Mera — today's activity, approvals, daily,
-        // soul & memory; the pen offers "Edit name".
+        // nanoMuse: Mera's agent profile, with a link to the Avatar Studio in the pen menu.
         composable(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) {
             io.github.nanomuse.ui.profile.AgentProfileScreen(
                 chatRepository = chatRepository,
                 onBack = { navController.safePopBackStack() },
                 onEditName = { navController.safeNavigate(Routes.SOUL) },
+                onOpenAvatarStudio = { navController.safeNavigate(io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) },
                 onOpenSession = { id ->
                     io.github.nanomuse.ui.home.HomeBus.showSession(id)
                     navController.safePopBackStack()
@@ -879,6 +884,7 @@ fun AppNavigation(
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
                 onSoulClick = { navController.safeNavigate(Routes.SOUL) },
                 onSystemFilesClick = { navController.safeNavigate(io.github.nanomuse.ui.sysfiles.ROUTE_SYSTEM_FILES) }, // nanoMuse
+                onAvatarClick = { navController.safeNavigate(io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) }, // nanoMuse
                 onModelsClick = { navController.safeNavigate(io.github.nanomuse.ui.models.ROUTE_MODELS) }, // nanoMuse
                 onCloudClick = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) }, // nanoMuse
                 onHandsClick = { navController.safeNavigate(io.github.nanomuse.ui.hands.ROUTE_HANDS) }, // nanoMuse

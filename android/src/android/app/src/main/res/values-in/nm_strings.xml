@@ -377,6 +377,8 @@
     <string name="nm_avatar_use_this">Pakai yang ini</string>
     <string name="nm_avatar_use_this_hint">Ekspresinya (bekerja, menunggu, selesai, ups) digambar dari gambar ini berikutnya, di latar belakang.</string>
     <string name="nm_avatar_footer">Gambar ada di penyimpanan milik aplikasi di ponsel ini, yang tidak bisa dibuka pengelola file. “Simpan ke galeri” di menu menyalin wajah, ekspresinya, dan klipnya ke Pictures dan Movies di nanoMuse/avatar. Setiap wajah memakai lima gambar dari penyediamu: satu yang kamu pilih ditambah empat ekspresi.</string>
+    <string name="nm_avatar_local_profile_scope">Foto dan klip Anda dapat tampil di profil agen. Mera tetap sama di obrolan dan saat berinteraksi.</string>
+    <string name="nm_avatar_remove_local_clips">Hapus semua klip</string>
     <string name="nm_own_photo_choose">Pilih foto</string>
     <string name="nm_own_photo_picker_unavailable">Pemilih foto tidak dapat dibuka di ponsel ini.</string>
     <string name="nm_own_photo_remove">Lepas foto</string>
@@ -384,7 +386,7 @@
     <string name="nm_own_photo_failed">Foto tidak dapat diperbarui. Periksa file gambar dan ruang penyimpanan yang tersedia di ponsel Anda.</string>
     <string name="nm_own_clip_title">Klip Anda sendiri</string>
     <string name="nm_own_clip_body">Klip ini diputar berulang tanpa suara saat diam dan untuk suasana yang belum punya klip sendiri. Gunakan MP4 atau MOV (disarankan H.264) atau GIF animasi, maksimal 15 detik dan 30 MB.</string>
-    <string name="nm_own_clip_on">Klip Anda aktif dan diputar untuk setiap suasana; di tempat gambar diam ditampilkan, gambar yang digambar tetap dipakai. “Wajah bawaan” menghapusnya.</string>
+    <string name="nm_own_clip_on">Klip utama Anda diputar di pratinjau dan profil jika suasana saat ini tidak memiliki klip sendiri.</string>
     <string name="nm_own_clip_local">Klip tetap di ponsel ini. Tidak diunggah ke nanoMuse Cloud dan tidak disinkronkan ke perangkat Anda yang lain.</string>
     <string name="nm_own_clip_choose">Pilih klip</string>
     <string name="nm_own_clip_replace">Ganti klip</string>

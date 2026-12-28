@@ -210,11 +210,14 @@ internal fun CustomizableAgentAvatar(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
+    localMediaOnly: Boolean = false,
 ) {
-    val custom by AvatarStore.current.collectAsState()
-    val emoji by AvatarStore.emoji.collectAsState()
+    // The profile opts in only to media the person explicitly imported on this phone.
+    // Keep synced/previously drawn looks available in the Studio without wearing them here.
+    val custom = if (localMediaOnly) null else AvatarStore.current.collectAsState().value
+    val emoji = if (localMediaOnly) null else AvatarStore.emoji.collectAsState().value
+    val clips = if (localMediaOnly) emptyMap() else io.github.nanomuse.avatar.AvatarMotion.clips.collectAsState().value
     val ownPhoto by OwnPhoto.current.collectAsState()
-    val clips by io.github.nanomuse.avatar.AvatarMotion.clips.collectAsState()
     val ownClip by io.github.nanomuse.avatar.OwnClip.current.collectAsState()
     val ownPoster by io.github.nanomuse.avatar.OwnClip.poster.collectAsState()
     val ownMoods by io.github.nanomuse.avatar.OwnClip.moods.collectAsState()

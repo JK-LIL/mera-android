@@ -109,9 +109,11 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 - Fixed Gemini tool calls failing with a missing `thought_signature` error on model ids without `gemini-3` in the name, such as Gemini 4 or a rerouted Gemini 2.5.
 - Returned nanoMuse Cloud's WizShot web form and its HTTPS input requirements when `nanomuse-media video` is used on that model, instead of accepting a local path and ending in a generic `video_failed`.
 - Added a Japanese Ideas list and translated the Enter key label in the hands overlay as エンター.
-- Added a photo picker and preview under Settings → Avatar. Each account keeps its own photo on this phone, and the synced avatar stays unchanged. For #1100.
+- Restored Settings → Avatar, the profile menu entry and the `avatar` and `face` settings links. Confirmed photos, videos and animated GIFs can appear on the profile, and removing them restores Mera. Mera stays unchanged in chat and interactions, and local media does not change the synced avatar. For #1100.
+
+  恢复了「设置 → 形象」、角色档案菜单入口和 `avatar`、`face` 设置深链接。确认使用的照片、短视频和 GIF 动图可以显示在角色档案，移除后恢复 Mera。聊天和互动里的 Mera 不变，本地素材不会更改同步的形象。
 - Kept the previous avatar clip if saving its replacement failed and explained how to retry. For #1100.
-- Added animated GIF support for custom avatar clips (default and per-mood) in the avatar studio and profile menu, keeping the 15-second and 30 MB limits and refusing static or corrupted GIFs. For #1047.
+- Added animated GIF support for custom avatar clips (default and per-mood) in the Avatar Studio, keeping the 15-second and 30 MB limits and refusing static or corrupted GIFs. For #1047.
 - Fixed **Background screen setup** staying on the connecting step after a connection timed out or was interrupted, including after the pairing was revoked in Android. **Pair again** and **Forget this pairing** now stay available while it connects. For #1124.
 
 ### iOS

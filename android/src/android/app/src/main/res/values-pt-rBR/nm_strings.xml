@@ -381,6 +381,8 @@
     <string name="nm_avatar_use_this">Usar este</string>
     <string name="nm_avatar_use_this_hint">Os humores (trabalhando, esperando, concluído, ops) são desenhados a partir dele em seguida, em segundo plano.</string>
     <string name="nm_avatar_footer">As imagens ficam no armazenamento próprio do app neste celular, que nenhum gerenciador de arquivos abre. “Salvar na galeria”, no menu, copia o rosto, seus humores e seus clipes para Pictures e Movies em nanoMuse/avatar. Cada rosto custa cinco imagens do seu provedor: a que você escolheu mais quatro humores.</string>
+    <string name="nm_avatar_local_profile_scope">Suas fotos e clipes podem aparecer no perfil do agente. Mera continua igual no chat e nas interações.</string>
+    <string name="nm_avatar_remove_local_clips">Remover todos os clipes</string>
     <string name="nm_own_photo_choose">Escolher foto</string>
     <string name="nm_own_photo_picker_unavailable">Não foi possível abrir o seletor de fotos neste celular.</string>
     <string name="nm_own_photo_remove">Remover foto</string>
@@ -388,7 +390,7 @@
     <string name="nm_own_photo_failed">Não foi possível atualizar a foto. Verifique o arquivo de imagem e o espaço disponível no celular.</string>
     <string name="nm_own_clip_title">Seu próprio clipe</string>
     <string name="nm_own_clip_body">O clipe se repete sem som em repouso e nos estados sem clipe próprio. Use MP4 ou MOV (H.264 recomendado) ou um GIF animado, de até 15 segundos e 30 MB.</string>
-    <string name="nm_own_clip_on">Seu clipe está ativo e toca em todos os humores; onde uma imagem parada é mostrada, as desenhadas continuam em uso. “Rosto padrão” o remove.</string>
+    <string name="nm_own_clip_on">Seu clipe principal toca na prévia e no perfil se o estado atual não tiver um clipe próprio.</string>
     <string name="nm_own_clip_local">O clipe fica neste telefone. Não é enviado ao nanoMuse Cloud nem sincronizado com seus outros dispositivos.</string>
     <string name="nm_own_clip_choose">Escolher um clipe</string>
     <string name="nm_own_clip_replace">Substituir o clipe</string>
