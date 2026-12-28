@@ -380,8 +380,6 @@
     <string name="nm_avatar_use_this">Bunu kullan</string>
     <string name="nm_avatar_use_this_hint">Ruh halleri (çalışıyor, bekliyor, tamamlandı, hata) bundan sonra arka planda ondan çizilir.</string>
     <string name="nm_avatar_footer">Resimler bu telefonda uygulamanın kendi depolama alanında durur; hiçbir dosya yöneticisi oraya giremez. Menüdeki “Galeriye kaydet”, yüzü, ruh hallerini ve klipleri Pictures ve Movies altındaki nanoMuse/avatar klasörüne kopyalar. Her yüz sağlayıcından beş görsel tutar: seçtiğin bir tane artı dört ruh hali.</string>
-    <string name="nm_avatar_local_profile_scope">Fotoğraflarınız ve klipleriniz ajan profilinde görünebilir. Mera sohbette ve etkileşimlerde aynı kalır.</string>
-    <string name="nm_avatar_remove_local_clips">Tüm klipleri kaldır</string>
     <string name="nm_own_photo_choose">Fotoğraf seç</string>
     <string name="nm_own_photo_picker_unavailable">Bu telefonda fotoğraf seçici açılamadı.</string>
     <string name="nm_own_photo_remove">Fotoğrafı kaldır</string>
@@ -389,7 +387,7 @@
     <string name="nm_own_photo_failed">Fotoğraf güncellenemedi. Görüntü dosyasını ve telefonunuzdaki boş alanı kontrol edin.</string>
     <string name="nm_own_clip_title">Kendi klibiniz</string>
     <string name="nm_own_clip_body">Bu klip beklemede ve ayrı klibi olmayan ruh hâllerinde sessizce tekrarlanır. H.264 kodlamalı MP4 veya MOV ya da hareketli GIF kullanabilirsiniz, en fazla 15 saniye ve 30 MB.</string>
-    <string name="nm_own_clip_on">Geçerli ruh hâlinin kendi klibi yoksa ana klibiniz önizlemede ve profilde oynatılır.</string>
+    <string name="nm_own_clip_on">Klibiniz açık ve her ruh halinde oynuyor; sabit bir görüntünün gösterildiği yerlerde çizilen resimler kullanılmaya devam eder. “Varsayılan yüz” onu kaldırır.</string>
     <string name="nm_own_clip_local">Klip bu telefonda kalır. nanoMuse Cloud\'a yüklenmez ve diğer cihazlarınızla eşitlenmez.</string>
     <string name="nm_own_clip_choose">Klip seç</string>
     <string name="nm_own_clip_replace">Klibi değiştir</string>
@@ -511,16 +509,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Görsel ve video modelleri</string>
-    <string name="nm_media_intro">Her biri ayrı seçilen üç model: konuştuğun sohbet modeli, avatar ve resimler için bir görsel modeli, avatarı hareket ettiren bir video modeli. Tek bir Alibaba Cloud Model Studio anahtarı üçünü de kapsar.</string>
+    <string name="nm_media_intro">Sohbet, görsel üretimi ve kısa video üretimi için ayrı modeller seçin. Tek bir Alibaba Cloud Model Studio anahtarı üçü için de yeterlidir.</string>
     <string name="nm_media_section_chat">Sohbet modeli</string>
     <string name="nm_media_chat_footer">Varsayılan model grubu. Her konuşma, akış ve günlük rutinler onun üzerinde çalışır.</string>
     <string name="nm_media_section_image">Görsel modeli</string>
-    <string name="nm_media_image_footer">Avatar değişiklikleri, dört aday ve pozlar, ve sohbette istediğin her resim. Liste, sağlayıcının bu anahtar için bildirdiği modellerden çizim yapanlara süzülmüştür. Alibaba Cloud Model Studio: qwen-image-3.0 (çizer ve poz verir; resim başına ¥0.18) ya da Pro katmanı. OpenAI: gpt-image-1. OpenAI görsel uç noktasına sahip her sağlayıcı çalışır.</string>
-    <string name="nm_media_image_off">Biri ayarlanana kadar avatar değiştirilemez ve resim çizilemez. Sorarsan ajan bunu söyler.</string>
+    <string name="nm_media_image_footer">Sohbette istediğiniz görselleri üretir. Liste, sağlayıcının bu anahtar için bildirdiği modellerden çizim yapanlara süzülmüştür. Alibaba Cloud Model Studio: qwen-image-3.0 (resim başına ¥0.18) ya da Pro katmanı. OpenAI: gpt-image-1. OpenAI görsel uç noktasına sahip her sağlayıcı çalışır.</string>
+    <string name="nm_media_image_off">Görsel üretmek için bir görsel modeli ayarlayın.</string>
     <string name="nm_media_need_model">Aşağıya bir model adı yaz</string>
     <string name="nm_media_section_video">Video modeli</string>
-    <string name="nm_media_video_footer">Avatarı hareket ettirir (her durum için kısa, döngülü bir klip) ve istediğin her klibi yapar. Alibaba Cloud Model Studio: wan2.2-i2v-flash (önerilir, 480P’de saniyesi ¥0.10), başka bir Wan modeli ya da MiniMax/MiniMax-H3; liste bu anahtarın kullanabildiklerini gösterir, her biri Model Studio konsolunda modelin kartından bir kez etkinleştirilir. Video saniyesi başına ücretlendirilir; bir avatar birkaç saniyelik dört klip tutar.</string>
-    <string name="nm_media_video_off">İsteğe bağlı. Olmadan avatar hareketsiz kalır ve klip yapılamaz.</string>
+    <string name="nm_media_video_footer">Sohbette istediğiniz kısa videoları üretir. Alibaba Cloud Model Studio: wan2.2-i2v-flash (önerilir, 480P’de saniyesi ¥0.10), başka bir Wan modeli ya da MiniMax/MiniMax-H3; liste bu anahtarın kullanabildiklerini gösterir, her biri Model Studio konsolunda modelin kartından bir kez etkinleştirilir. Video saniyesi başına ücretlendirilir.</string>
+    <string name="nm_media_video_off">Kısa video üretmek için bir video modeli ayarlayın.</string>
     <string name="nm_media_video_off_option">Video modeli yok</string>
     <string name="nm_media_not_set">Ayarlanmadı</string>
     <string name="nm_media_ready">Hazır</string>
@@ -1186,9 +1184,9 @@
     <string name="nm_models_hands_title">Ekranı kullanma</string>
     <string name="nm_models_hands_sub">Ekrana bakar ve senin yerine işlem yapar. Görsel görebilen bir model gerekir.</string>
     <string name="nm_models_image_title">Görsel oluşturma</string>
-    <string name="nm_models_image_sub">Muse’unun portreleri ve istediğin görseller.</string>
+    <string name="nm_models_image_sub">Sohbette istediğiniz görselleri üretir.</string>
     <string name="nm_models_video_title">Klip oluşturma</string>
-    <string name="nm_models_video_sub">Muse’unun kısa klipleri.</string>
+    <string name="nm_models_video_sub">Sohbette istediğiniz kısa videoları üretir.</string>
     <string name="nm_models_chat_applies">Ana sohbet ve yeni sohbetler için geçerlidir; yan sohbet kendi modelini korur.</string>
     <string name="nm_models_media_more">Daha fazla görsel ve klip seçeneği</string>
     <string name="nm_models_media_more_sub">Bir model adı yaz, hangi model olmadan neyin durduğunu gör ya da bir anahtarın hangi video modellerini kullanabildiğini yeniden denetle.</string>

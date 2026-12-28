@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -196,9 +195,9 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                         DropdownMenuItem(text = { Text(stringResource(R.string.nm_avatar_menu_soul)) }, onClick = { menu = false; onOpenSoul() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.nm_avatar_menu_model)) }, onClick = { menu = false; onOpenMediaModels() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.nm_own_clip_menu)) }, onClick = { menu = false; clipChooser.choose() })
-                        if (ownClip != null || ownMoods.isNotEmpty()) {
+                        if (ownClip != null) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.nm_avatar_remove_local_clips)) },
+                                text = { Text(stringResource(R.string.nm_own_clip_default)) },
                                 onClick = { menu = false; io.github.nanomuse.avatar.OwnClip.clear() },
                             )
                         }
@@ -255,13 +254,6 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                         stringResource(moodLabel),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.nm_avatar_local_profile_scope),
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                     // Drop the picker and any unconfirmed preview when the account changes.
                     key(ownPhoto) { OwnPhotoChooser(ownPhoto) }
@@ -479,7 +471,7 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = { clipChooser.choose() },
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                            modifier = Modifier.weight(1f).height(44.dp),
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = MuseTones.fill, contentColor = MaterialTheme.colorScheme.onSurface),
                         ) {
@@ -492,11 +484,11 @@ fun AvatarStudioScreen(onBack: () -> Unit, onOpenSoul: () -> Unit, onOpenMediaMo
                         if (ownClip != null || ownMoods.isNotEmpty()) {
                             Button(
                                 onClick = { io.github.nanomuse.avatar.OwnClip.clear() },
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                modifier = Modifier.weight(1f).height(44.dp),
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(containerColor = MuseTones.fill, contentColor = MaterialTheme.colorScheme.onSurface),
                             ) {
-                                Text(stringResource(R.string.nm_avatar_remove_local_clips), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(stringResource(R.string.nm_own_clip_default), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

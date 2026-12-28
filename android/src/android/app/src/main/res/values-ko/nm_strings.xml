@@ -377,8 +377,6 @@
     <string name="nm_avatar_use_this">이것으로 하기</string>
     <string name="nm_avatar_use_this_hint">표정(작업 중, 기다리는 중, 완료, 이런)은 이어서 백그라운드에서 그립니다.</string>
     <string name="nm_avatar_footer">그림은 이 휴대전화의 앱 전용 저장 공간에 있어 파일 관리자로는 열 수 없습니다. 메뉴의 “갤러리에 저장”이 얼굴과 표정, 클립을 Pictures와 Movies의 nanoMuse/avatar 아래로 복사합니다. 얼굴 하나에 제공자에서 이미지 다섯 장이 듭니다. 고른 한 장과 네 가지 표정.</string>
-    <string name="nm_avatar_local_profile_scope">선택한 사진과 클립은 에이전트 프로필에 표시할 수 있습니다. 채팅이나 상호작용에서는 Mera의 모습이 바뀌지 않습니다.</string>
-    <string name="nm_avatar_remove_local_clips">모든 클립 삭제</string>
     <string name="nm_own_photo_choose">사진 선택</string>
     <string name="nm_own_photo_picker_unavailable">이 휴대전화에서 사진 선택기를 열 수 없습니다.</string>
     <string name="nm_own_photo_remove">사진 해제</string>
@@ -386,7 +384,7 @@
     <string name="nm_own_photo_failed">사진을 변경할 수 없습니다. 이미지 파일과 휴대전화의 여유 저장 공간을 확인하세요.</string>
     <string name="nm_own_clip_title">내 동영상</string>
     <string name="nm_own_clip_body">대기 중이거나 따로 클립을 설정하지 않은 상태에서는 이 클립을 소리 없이 반복 재생합니다. MP4 또는 MOV(H.264 권장)와 애니메이션 GIF를 지원하며 최대 15초, 30 MB입니다.</string>
-    <string name="nm_own_clip_on">현재 상태 전용 클립이 없으면 미리보기와 프로필에서 기본 클립이 재생됩니다.</string>
+    <string name="nm_own_clip_on">내 동영상이 켜져 있고 모든 상태에서 재생됩니다. 정지 화면이 쓰이는 곳에서는 그린 그림이 그대로 쓰입니다. “기본 얼굴”로 제거할 수 있습니다.</string>
     <string name="nm_own_clip_local">동영상은 이 휴대폰에만 남습니다. nanoMuse Cloud에 올라가지 않고 다른 기기와 동기화되지도 않습니다.</string>
     <string name="nm_own_clip_choose">동영상 선택</string>
     <string name="nm_own_clip_replace">동영상 바꾸기</string>
@@ -508,16 +506,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">이미지 및 동영상 모델</string>
-    <string name="nm_media_intro">세 모델을 각각 따로 고릅니다. 대화하는 채팅 모델, 아바타와 그림을 위한 이미지 모델, 아바타를 움직이게 하는 동영상 모델. Alibaba Cloud Model Studio 키 하나로 셋 다 쓸 수 있습니다.</string>
+    <string name="nm_media_intro">채팅, 이미지 생성, 짧은 동영상 생성에 사용할 모델을 각각 선택하세요. Alibaba Cloud Model Studio 키 하나로 세 가지를 모두 사용할 수 있습니다.</string>
     <string name="nm_media_section_chat">채팅 모델</string>
     <string name="nm_media_chat_footer">기본 모델 그룹입니다. 모든 대화, 피드, 매일 루틴이 이 그룹에서 실행됩니다.</string>
     <string name="nm_media_section_image">이미지 모델</string>
-    <string name="nm_media_image_footer">아바타 변경(네 후보와 표정)과 채팅에서 요청하는 모든 그림. 목록은 제공자가 이 키에 대해 알려 주는 것 중 그림을 그리는 모델만 추린 것입니다. Alibaba Cloud Model Studio: qwen-image-3.0(그리기와 표정, 한 장에 ¥0.18) 또는 Pro 등급. OpenAI: gpt-image-1. OpenAI 이미지 엔드포인트가 있는 제공자라면 모두 됩니다.</string>
-    <string name="nm_media_image_off">설정하기 전까지는 아바타를 바꾸거나 그림을 그릴 수 없습니다. 물어보면 에이전트가 그렇게 말해 줍니다.</string>
+    <string name="nm_media_image_footer">채팅에서 요청한 이미지를 만듭니다. 목록은 제공자가 이 키에 대해 알려 주는 것 중 그림을 그리는 모델만 추린 것입니다. Alibaba Cloud Model Studio: qwen-image-3.0(한 장에 ¥0.18) 또는 Pro 등급. OpenAI: gpt-image-1. OpenAI 이미지 엔드포인트가 있는 제공자라면 모두 됩니다.</string>
+    <string name="nm_media_image_off">이미지를 생성하려면 이미지 모델을 설정하세요.</string>
     <string name="nm_media_need_model">아래에 모델 이름 입력</string>
     <string name="nm_media_section_video">동영상 모델</string>
-    <string name="nm_media_video_footer">아바타를 움직이게 하고(상태마다 짧은 반복 클립), 요청하는 모든 클립도 만듭니다. Alibaba Cloud Model Studio: wan2.2-i2v-flash(권장, 480P에서 초당 ¥0.10), 다른 Wan 모델 또는 MiniMax/MiniMax-H3. 목록에는 이 키로 쓸 수 있는 모델이 보이며, 각각 Model Studio 콘솔의 모델 카드에서 한 번 활성화해야 합니다. 동영상 초 단위로 과금되고, 아바타 하나에 몇 초짜리 클립 네 개가 듭니다.</string>
-    <string name="nm_media_video_off">선택 사항입니다. 없으면 아바타는 멈춰 있고 클립을 만들 수 없습니다.</string>
+    <string name="nm_media_video_footer">채팅에서 요청한 짧은 동영상을 만듭니다. Alibaba Cloud Model Studio: wan2.2-i2v-flash(권장, 480P에서 초당 ¥0.10), 다른 Wan 모델 또는 MiniMax/MiniMax-H3. 목록에는 이 키로 쓸 수 있는 모델이 보이며, 각각 Model Studio 콘솔의 모델 카드에서 한 번 활성화해야 합니다. 동영상 초 단위로 과금됩니다.</string>
+    <string name="nm_media_video_off">짧은 동영상을 생성하려면 동영상 모델을 설정하세요.</string>
     <string name="nm_media_video_off_option">동영상 모델 없음</string>
     <string name="nm_media_not_set">설정 안 됨</string>
     <string name="nm_media_ready">준비됨</string>
@@ -1182,9 +1180,9 @@
     <string name="nm_models_hands_title">화면 조작</string>
     <string name="nm_models_hands_sub">화면을 보고 나 대신 조작합니다. 이미지를 볼 수 있는 모델이 필요합니다.</string>
     <string name="nm_models_image_title">이미지 만들기</string>
-    <string name="nm_models_image_sub">뮤즈의 초상과 내가 요청한 이미지.</string>
+    <string name="nm_models_image_sub">채팅에서 요청한 이미지를 만듭니다.</string>
     <string name="nm_models_video_title">영상 만들기</string>
-    <string name="nm_models_video_sub">뮤즈의 짧은 영상.</string>
+    <string name="nm_models_video_sub">채팅에서 요청한 짧은 동영상을 만듭니다.</string>
     <string name="nm_models_chat_applies">메인 채팅과 새 채팅에 적용됩니다. 사이드 채팅은 각자의 모델을 유지합니다.</string>
     <string name="nm_models_media_more">이미지와 영상 옵션 더 보기</string>
     <string name="nm_models_media_more_sub">모델 이름을 직접 입력하거나, 각 모델이 없으면 무엇이 멈추는지 보거나, 키로 쓸 수 있는 영상 모델을 다시 확인합니다.</string>

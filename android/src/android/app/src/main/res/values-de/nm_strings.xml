@@ -380,8 +380,6 @@
     <string name="nm_avatar_use_this">Dieses verwenden</string>
     <string name="nm_avatar_use_this_hint">Die Stimmungen (arbeitet, wartet, fertig, hoppla) werden als Nächstes daraus gezeichnet, im Hintergrund.</string>
     <string name="nm_avatar_footer">Bilder liegen im eigenen Speicher der App auf diesem Telefon, den kein Dateimanager öffnen kann. „In Galerie speichern“ im Menü kopiert das Gesicht, seine Stimmungen und Clips nach Pictures und Movies unter nanoMuse/avatar. Jedes Gesicht kostet fünf Bilder bei deinem Anbieter: das gewählte plus vier Stimmungen.</string>
-    <string name="nm_avatar_local_profile_scope">Deine Fotos und Clips können im Agentenprofil erscheinen. Im Chat und bei Interaktionen bleibt Mera unverändert.</string>
-    <string name="nm_avatar_remove_local_clips">Alle Clips entfernen</string>
     <string name="nm_own_photo_choose">Foto auswählen</string>
     <string name="nm_own_photo_picker_unavailable">Die Fotoauswahl ließ sich auf diesem Smartphone nicht öffnen.</string>
     <string name="nm_own_photo_remove">Foto entfernen</string>
@@ -389,7 +387,7 @@
     <string name="nm_own_photo_failed">Das Foto konnte nicht aktualisiert werden. Prüfe die Bilddatei und den freien Speicherplatz auf deinem Smartphone.</string>
     <string name="nm_own_clip_title">Dein eigener Clip</string>
     <string name="nm_own_clip_body">Der Clip läuft im Ruhezustand und bei Stimmungen ohne eigenen Clip stumm in einer Schleife. Nutze ein MP4 oder MOV (H.264 empfohlen) oder ein animiertes GIF, höchstens 15 Sekunden und 30 MB.</string>
-    <string name="nm_own_clip_on">Dein Hauptclip läuft in der Vorschau und im Profil, wenn für die aktuelle Stimmung kein eigener Clip gewählt ist.</string>
+    <string name="nm_own_clip_on">Dein Clip ist aktiv und läuft für jede Stimmung; wo ein Standbild gezeigt wird, bleiben die gezeichneten Bilder. „Standardgesicht“ entfernt ihn.</string>
     <string name="nm_own_clip_local">Der Clip bleibt auf diesem Telefon. Er wird weder zu nanoMuse Cloud hochgeladen noch mit deinen anderen Geräten synchronisiert.</string>
     <string name="nm_own_clip_choose">Clip auswählen</string>
     <string name="nm_own_clip_replace">Clip ersetzen</string>
@@ -511,16 +509,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Bild- und Videomodelle</string>
-    <string name="nm_media_intro">Drei Modelle, jedes für sich gewählt: das Chatmodell, mit dem du sprichst, ein Bildmodell für Avatar und Bilder, ein Videomodell, das den Avatar bewegt. Ein Schlüssel von Alibaba Cloud Model Studio deckt alle drei ab.</string>
+    <string name="nm_media_intro">Wähle getrennte Modelle für Chat, Bilder und Kurzvideos. Ein Schlüssel für Alibaba Cloud Model Studio reicht für alle drei.</string>
     <string name="nm_media_section_chat">Chatmodell</string>
     <string name="nm_media_chat_footer">Die Standard-Modellgruppe. Jedes Gespräch, der Feed und die täglichen Routinen laufen darauf.</string>
     <string name="nm_media_section_image">Bildmodell</string>
-    <string name="nm_media_image_footer">Avatarwechsel, die vier Kandidaten und die Posen, und jedes Bild, das du im Chat erbittest. Die Liste ist das, was dein Anbieter für diesen Schlüssel meldet, gefiltert auf Modelle, die zeichnen. Alibaba Cloud Model Studio: qwen-image-3.0 (zeichnet und posiert; ¥0,18 pro Bild) oder die Pro-Stufe. OpenAI: gpt-image-1. Jeder Anbieter mit dem OpenAI-Images-Endpunkt funktioniert.</string>
-    <string name="nm_media_image_off">Solange keins festgelegt ist, kann der Avatar nicht geändert werden und keine Bilder können gezeichnet werden. Der Agent sagt das, wenn du fragst.</string>
+    <string name="nm_media_image_footer">Bilder, die du im Chat anforderst. Die Liste ist das, was dein Anbieter für diesen Schlüssel meldet, gefiltert auf Modelle, die zeichnen. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0,18 pro Bild) oder die Pro-Stufe. OpenAI: gpt-image-1. Jeder Anbieter mit dem OpenAI-Images-Endpunkt funktioniert.</string>
+    <string name="nm_media_image_off">Wähle ein Bildmodell, um Bilder zu erstellen.</string>
     <string name="nm_media_need_model">Unten einen Modellnamen eingeben</string>
     <string name="nm_media_section_video">Videomodell</string>
-    <string name="nm_media_video_footer">Bewegt den Avatar (ein kurzer Clip in Schleife für jeden Zustand) und jeden Clip, den du erbittest. Alibaba Cloud Model Studio: wan2.2-i2v-flash (empfohlen, ¥0,10 pro Sekunde bei 480P), ein anderes Wan-Modell oder MiniMax/MiniMax-H3; die Liste zeigt die, die dieser Schlüssel nutzen kann, jedes einmal auf seiner Modellkarte in der Model-Studio-Konsole aktiviert. Abgerechnet pro Sekunde Video; ein Avatar braucht vier Clips von wenigen Sekunden.</string>
-    <string name="nm_media_video_off">Optional. Ohne eins bleibt der Avatar still und es können keine Clips entstehen.</string>
+    <string name="nm_media_video_footer">Kurzvideos, die du im Chat anforderst. Alibaba Cloud Model Studio: wan2.2-i2v-flash (empfohlen, ¥0,10 pro Sekunde bei 480P), ein anderes Wan-Modell oder MiniMax/MiniMax-H3; die Liste zeigt die, die dieser Schlüssel nutzen kann, jedes einmal auf seiner Modellkarte in der Model-Studio-Konsole aktiviert. Abgerechnet pro Sekunde Video.</string>
+    <string name="nm_media_video_off">Wähle ein Videomodell, um Kurzvideos zu erstellen.</string>
     <string name="nm_media_video_off_option">Kein Videomodell</string>
     <string name="nm_media_not_set">Nicht festgelegt</string>
     <string name="nm_media_ready">Bereit</string>
@@ -1186,9 +1184,9 @@
     <string name="nm_models_hands_title">Den Bildschirm bedienen</string>
     <string name="nm_models_hands_sub">Sieht sich den Bildschirm an und handelt für dich. Braucht ein Modell, das Bilder sehen kann.</string>
     <string name="nm_models_image_title">Bilder erzeugen</string>
-    <string name="nm_models_image_sub">Porträts deiner Muse und die Bilder, um die du bittest.</string>
+    <string name="nm_models_image_sub">Bilder, die du im Chat anforderst.</string>
     <string name="nm_models_video_title">Clips erzeugen</string>
-    <string name="nm_models_video_sub">Kurze Clips deiner Muse.</string>
+    <string name="nm_models_video_sub">Kurzvideos, die du im Chat anforderst.</string>
     <string name="nm_models_chat_applies">Gilt für den Hauptchat und für neue Chats; ein Nebenchat behält sein Modell.</string>
     <string name="nm_models_media_more">Weitere Optionen für Bilder und Clips</string>
     <string name="nm_models_media_more_sub">Einen Modellnamen eingeben, sehen, was ohne welches Modell nicht geht, oder erneut prüfen, welche Videomodelle ein Schlüssel nutzen kann.</string>

@@ -1,14 +1,15 @@
 # The avatar studio
 
-On Mera for Android, **Settings → Avatar** and the profile's **Avatar studio…** menu
-open the Studio. [Personal photos](#your-own-photo-on-android) and [clips](#your-own-clip)
-can appear in the profile. Drawn or synced faces can appear in the Studio preview, but the
-chat header, quick interaction and full-screen pet keep using Mera.
+> **Mera for Android uses a fixed avatar.** The chat header, profile and pet interactions
+> keep the built-in Mera. The app does not offer the Avatar Studio or use personal photos,
+> clips or account avatars in Mera's place. Existing custom files are not removed.
+> See the [Mera Android guide](android.md). The instructions below cover nanoMuse clients
+> that still offer the Avatar Studio.
 
 In nanoMuse, the agent's face is the bundled dragon until you ask for another. Inspiration
-cards only fill in a description and style. On the phone since
-0.1.20 and, from 0.1.23, on the web app and the desktop through the runtime
-(`nanomuse/avatar/studio.py`), the studio draws one from a description, in the chat:
+cards only fill in a description and style. The studio can draw a face from a description
+on supported clients, including the web app and desktop through the runtime
+(`nanomuse/avatar/studio.py`):
 
 1. **Ask.** In the chat: 「换个形象：一只戴圆眼镜的橘猫」, "new avatar: a robot owl",
    "change your avatar to a small fox with a scarf". Or on the studio screen (the pen on
@@ -18,8 +19,7 @@ cards only fill in a description and style. On the phone since
    the socket as `{"kind": "studio", "current"}`). The agent is not run for it.
 2. **Your image provider.** On version 1.0.10, select a provider of your own under *Models* to draw and pose an avatar. [Hosted text-to-image](https://cloud.nanomuse.cn/app/?image=generate) draws individual pictures from a description. The four pose edits require a provider that can edit a reference image. The studio keeps the
    generated files on your device and uses the provider you selected.
-   Four illustrated inspiration cards sit above the description on Android, iPhone, web
-   and desktop. Tapping one fills its description and style; it does not replace the face
+   Four illustrated inspiration cards sit above the description on supported nanoMuse clients. Tapping one fills its description and style; it does not replace the face
    until you ask the provider to draw and then choose a result. The examples are
    *Moss Courier*, *Tide Tinker*, *Dusk Moth* and *Copper Acorn*. Their five-state image
    sets are under `assets/avatar-presets/`; generation details and
@@ -52,8 +52,8 @@ the desktop; empty means *Automatic*: the chat model's provider when it draws (q
 on Model Studio), else another image provider configured by the person, else none, and then the chat
 says so plainly instead of trying.
 
-On Android, a Google Gemini provider added with an API key can supply the image model
-for drawing and editing the avatar. Choose its image-capable model in *Settings → Models*;
+On supported nanoMuse Android builds, a Google Gemini provider added with an API key can
+supply the image model for drawing and editing the avatar. Choose its image-capable model in *Settings → Models*;
 image model IDs containing `nano-banana` are recognised too. The app uses Gemini's native
 `generateContent` endpoint with text and image output, and sends the selected picture when
 creating its poses. Imagen models are excluded from this native Gemini list because they
@@ -82,29 +82,19 @@ profile, or you, want them.
 A nanoMuse Cloud account can sync the drawn stills to other devices ([docs/cloud.md](cloud.md)).
 The stills go to the relay once, and the other devices can use them from `avatar/sync-<hash>/`
 with the description and style in `face.json`. A device keeps the face it drew, including its
-clips, when it already has the account's pictures. Mera for Android can preview the account face
-in the Studio without replacing the portrait in the profile or the avatar in chat.
+clips, when it already has the account's pictures.
 
 ## Your own photo on Android
 
-Open **Settings → Avatar → Choose a photo**. Pick a picture on your phone, check
-the circular preview and tap **Use**. **Cancel** leaves the current avatar in place.
-Switching accounts closes the preview without saving the photo. You can choose
-another photo or tap **Remove photo**. The profile goes back to Mera when there is
-no photo or clip to show. Your original picture stays in the gallery.
-
-The phone keeps a cropped copy with this account's local files. It shows in the
-Studio preview and the profile, except when one of your own clips plays. It does
-not change the chat avatar. Choosing a photo does not upload it to nanoMuse Cloud,
-send it to a model or make a video. It does not change the account avatar.
+Upstream nanoMuse Android builds with the Avatar Studio can keep a cropped photo with the
+account's local files. Importing a photo there leaves the original in the gallery and does
+not upload it to nanoMuse Cloud, send it to a model or change the account avatar. These
+photos are not used as the Mera portrait, and Mera for Android does not offer this picker.
 
 ## Your own clip
 
-A short video of your own can take the place of the clips. In Mera for Android, use
-**Settings → Avatar → Your own clip**. Choose a file and confirm with **Use**. The
-profile shows the resting clip or, if you did not set one, the main clip. **Remove all
-clips** keeps any photo you chose. Remove the photo too if you want the profile to
-show Mera. On iPhone, use the pen menu in the profile (*Your own clip…*) or the
+On nanoMuse clients that support custom avatars, a short video of your own can take the
+place of the clips. On iPhone, use the pen menu in the profile (*Your own clip…*) or the
 Avatar Studio. On desktop, use the Studio or the profile drawer. The main picker
 sets the default clip. It loops silently for any mood without a separate clip. Pick a clip
 beside a mood to change just that mood.
@@ -112,8 +102,8 @@ The preview plays the clip in a round frame before anything changes, with **Use*
 **Cancel**. On iPhone and desktop, a drawn face still supplies its existing still images
 and **Default face** removes the clip.
 
-On Android, you can import a clip without generating a studio avatar first. The app creates
-its local folder for the preview. If saving a replacement fails, the previous clip stays in
+On upstream nanoMuse Android builds with the Avatar Studio, you can import a clip without
+first generating a studio avatar. The app creates its local folder for the preview. If saving a replacement fails, the previous clip stays in
 place. Pick the new clip again to retry.
 On iPhone, the preview stays open if saving fails. Your old clip is still in place.
 Tap **Use** to retry or **Cancel** to discard the preview.
@@ -136,8 +126,8 @@ account's other files; on iOS under the app's `Application Support/nanomuse/avat
 (or `own-clip.gif`); on the desktop under `$DSH_HOME/nanomuse/avatar/own-clip.mp4`. It survives
 a new studio face and a reset to the built-in one.
 
-On Android that folder is inside the app's own storage, which no file manager or shell can
-open, so the workbench's menu has *Save to gallery*: it copies the base picture, the mood stills,
+On upstream nanoMuse Android builds with the Avatar Studio, that folder is inside the app's
+private storage. The workbench's menu has *Save to gallery*: it copies the base picture, the mood stills,
 the four candidates of the last generation, the animated moods and your own clips to
 `Pictures/nanoMuse/avatar` (including animated GIF clips) and `Movies/nanoMuse/avatar`, each batch named by the minute it
 was saved, and says how many pictures and clips landed. Nothing goes anywhere but the gallery

@@ -377,8 +377,6 @@
     <string name="nm_avatar_use_this">Pakai yang ini</string>
     <string name="nm_avatar_use_this_hint">Ekspresinya (bekerja, menunggu, selesai, ups) digambar dari gambar ini berikutnya, di latar belakang.</string>
     <string name="nm_avatar_footer">Gambar ada di penyimpanan milik aplikasi di ponsel ini, yang tidak bisa dibuka pengelola file. “Simpan ke galeri” di menu menyalin wajah, ekspresinya, dan klipnya ke Pictures dan Movies di nanoMuse/avatar. Setiap wajah memakai lima gambar dari penyediamu: satu yang kamu pilih ditambah empat ekspresi.</string>
-    <string name="nm_avatar_local_profile_scope">Foto dan klip Anda dapat tampil di profil agen. Mera tetap sama di obrolan dan saat berinteraksi.</string>
-    <string name="nm_avatar_remove_local_clips">Hapus semua klip</string>
     <string name="nm_own_photo_choose">Pilih foto</string>
     <string name="nm_own_photo_picker_unavailable">Pemilih foto tidak dapat dibuka di ponsel ini.</string>
     <string name="nm_own_photo_remove">Lepas foto</string>
@@ -386,7 +384,7 @@
     <string name="nm_own_photo_failed">Foto tidak dapat diperbarui. Periksa file gambar dan ruang penyimpanan yang tersedia di ponsel Anda.</string>
     <string name="nm_own_clip_title">Klip Anda sendiri</string>
     <string name="nm_own_clip_body">Klip ini diputar berulang tanpa suara saat diam dan untuk suasana yang belum punya klip sendiri. Gunakan MP4 atau MOV (disarankan H.264) atau GIF animasi, maksimal 15 detik dan 30 MB.</string>
-    <string name="nm_own_clip_on">Klip utama Anda diputar di pratinjau dan profil jika suasana saat ini tidak memiliki klip sendiri.</string>
+    <string name="nm_own_clip_on">Klip Anda aktif dan diputar untuk setiap suasana; di tempat gambar diam ditampilkan, gambar yang digambar tetap dipakai. “Wajah bawaan” menghapusnya.</string>
     <string name="nm_own_clip_local">Klip tetap di ponsel ini. Tidak diunggah ke nanoMuse Cloud dan tidak disinkronkan ke perangkat Anda yang lain.</string>
     <string name="nm_own_clip_choose">Pilih klip</string>
     <string name="nm_own_clip_replace">Ganti klip</string>
@@ -508,16 +506,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Model gambar &amp; video</string>
-    <string name="nm_media_intro">Tiga model, masing-masing dipilih sendiri: model chat yang kamu ajak bicara, model gambar untuk avatar dan gambar, model video yang membuat avatar bergerak. Satu kunci Alibaba Cloud Model Studio mencakup ketiganya.</string>
+    <string name="nm_media_intro">Pilih model terpisah untuk chat, pembuatan gambar, dan pembuatan video pendek. Satu kunci Alibaba Cloud Model Studio dapat digunakan untuk ketiganya.</string>
     <string name="nm_media_section_chat">Model chat</string>
     <string name="nm_media_chat_footer">Grup model bawaan. Setiap percakapan, feed dan rutinitas harian berjalan di atasnya.</string>
     <string name="nm_media_section_image">Model gambar</string>
-    <string name="nm_media_image_footer">Pergantian avatar, empat kandidat dan ekspresinya, serta gambar apa pun yang kamu minta di chat. Daftarnya adalah yang dilaporkan penyediamu untuk kunci ini, disaring ke model yang bisa menggambar. Alibaba Cloud Model Studio: qwen-image-3.0 (menggambar dan membuat ekspresi; ¥0.18 per gambar) atau tingkat Pro. OpenAI: gpt-image-1. Penyedia mana pun dengan endpoint gambar OpenAI bisa dipakai.</string>
-    <string name="nm_media_image_off">Sebelum ada yang diatur, avatar tidak bisa diganti dan tidak ada gambar yang bisa dibuat. Agen akan menyampaikannya jika kamu meminta.</string>
+    <string name="nm_media_image_footer">Gambar yang kamu minta di chat. Daftarnya adalah yang dilaporkan penyediamu untuk kunci ini, disaring ke model yang bisa menggambar. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 per gambar) atau tingkat Pro. OpenAI: gpt-image-1. Penyedia mana pun dengan endpoint gambar OpenAI bisa dipakai.</string>
+    <string name="nm_media_image_off">Atur model gambar untuk membuat gambar.</string>
     <string name="nm_media_need_model">Ketik nama model di bawah</string>
     <string name="nm_media_section_video">Model video</string>
-    <string name="nm_media_video_footer">Membuat avatar bergerak (klip pendek berulang untuk setiap keadaan) dan klip apa pun yang kamu minta. Alibaba Cloud Model Studio: wan2.2-i2v-flash (disarankan, ¥0.10 per detik pada 480P), model Wan lain atau MiniMax/MiniMax-H3; daftarnya menampilkan yang bisa dipakai kunci ini, masing-masing diaktifkan sekali di kartu modelnya pada konsol Model Studio. Ditagih per detik video; satu avatar memakai empat klip beberapa detik.</string>
-    <string name="nm_media_video_off">Opsional. Tanpa ini, avatar tetap diam dan tidak ada klip yang bisa dibuat.</string>
+    <string name="nm_media_video_footer">Video pendek yang kamu minta di chat. Alibaba Cloud Model Studio: wan2.2-i2v-flash (disarankan, ¥0.10 per detik pada 480P), model Wan lain atau MiniMax/MiniMax-H3; daftarnya menampilkan yang bisa dipakai kunci ini, masing-masing diaktifkan sekali di kartu modelnya pada konsol Model Studio. Ditagih per detik video.</string>
+    <string name="nm_media_video_off">Atur model video untuk membuat video pendek.</string>
     <string name="nm_media_video_off_option">Tanpa model video</string>
     <string name="nm_media_not_set">Belum diatur</string>
     <string name="nm_media_ready">Siap</string>
@@ -1182,9 +1180,9 @@
     <string name="nm_models_hands_title">Mengoperasikan layar</string>
     <string name="nm_models_hands_sub">Melihat layar dan bertindak untukmu. Perlu model yang bisa melihat gambar.</string>
     <string name="nm_models_image_title">Membuat gambar</string>
-    <string name="nm_models_image_sub">Potret Muse-mu dan gambar yang kamu minta.</string>
+    <string name="nm_models_image_sub">Gambar yang kamu minta di chat.</string>
     <string name="nm_models_video_title">Membuat klip</string>
-    <string name="nm_models_video_sub">Klip pendek Muse-mu.</string>
+    <string name="nm_models_video_sub">Video pendek yang kamu minta di chat.</string>
     <string name="nm_models_chat_applies">Berlaku untuk chat utama dan chat baru; chat sampingan tetap memakai modelnya sendiri.</string>
     <string name="nm_models_media_more">Opsi gambar dan klip lainnya</string>
     <string name="nm_models_media_more_sub">Ketik nama model, lihat apa yang berhenti tanpa tiap model, atau periksa lagi model video mana yang bisa dipakai sebuah kunci.</string>

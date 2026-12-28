@@ -7,9 +7,9 @@ Contact searches and recent coding workspaces discard responses from previous qu
 > this interface; the current [desktop app](desktop.md) uses DeepSeek Harness instead.
 > nanomuse.cn/web itself is the demo on a simulated phone. The phone app in `android/` is OpenMinis-based and described in
 > [android.md](android.md); its first run starts with the account sign-in, then the model.
-> The face everywhere is the bundled **dragon**, or one drawn for you in the
-> [avatar studio](avatar.md). The red panda and the dolls of earlier versions are gone
-> (a profile that still names one wears the dragon).
+> This historical web app uses the bundled **dragon** or a face drawn in the
+> [avatar studio](avatar.md). A profile that still names an earlier red panda or doll
+> wears the dragon. Mera for Android instead uses its fixed built-in avatar.
 
 
 `nanomuse serve` runs an always-on agent and serves the phone app from the same process. The app is a React single-page app built into `nanomuse/server/static/` and shipped inside the Python package; the server is FastAPI with a WebSocket for live events.

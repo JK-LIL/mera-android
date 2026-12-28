@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Link // nanoMuse: the Connectors row
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditNote // nanoMuse: Prompt Injection Assistant
-import androidx.compose.material.icons.outlined.Face // nanoMuse: the Avatar Studio row
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Feedback
@@ -99,7 +98,6 @@ fun SettingsScreen(
     onSoulClick: () -> Unit = {},
     onInjectionClick: () -> Unit = {}, // nanoMuse: Prompt Injection Assistant
     onSystemFilesClick: () -> Unit = {}, // nanoMuse
-    onAvatarClick: () -> Unit = {}, // nanoMuse: Avatar Studio
     onModelsClick: () -> Unit = {}, // nanoMuse: Settings → Models (the four slots: chat, the screen, pictures, clips)
     onAnnouncementsClick: () -> Unit = {}, // nanoMuse: reopen official service notices.
     onCloudClick: () -> Unit = {}, // nanoMuse: Settings → nanoMuse Cloud (the starter allowance)
@@ -236,9 +234,6 @@ fun SettingsScreen(
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 // nanoMuse: optional context and tools for chat requests.
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_injection_title), icon = Icons.Outlined.EditNote, onClick = onInjectionClick)
-                io.github.nanomuse.ui.muse.MuseRowDivider()
-                // nanoMuse: customize the profile portrait without replacing Mera in chat.
-                io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_avatar_title), icon = Icons.Outlined.Face, onClick = onAvatarClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_memory), icon = Icons.Outlined.Psychology, onClick = onMemoryClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()

@@ -380,8 +380,6 @@
     <string name="nm_avatar_use_this">Gamitin ito</string>
     <string name="nm_avatar_use_this_hint">Ang mga mood (gumagawa, naghihintay, tapos na, nagkamali) ay iguguhit mula rito sa susunod, sa background.</string>
     <string name="nm_avatar_footer">Nasa sariling storage ng app sa teleponong ito ang mga larawan, na hindi mabubuksan ng file manager. Kinokopya ng “I-save sa gallery” sa menu ang mukha, ang mga mood nito at ang mga clip sa Pictures at Movies sa ilalim ng nanoMuse/avatar. Ang bawat mukha ay nagkakahalaga ng limang larawan mula sa provider mo: isang pinili mo at apat na mood.</string>
-    <string name="nm_avatar_local_profile_scope">Maaaring lumabas sa profile ng agent ang mga larawan at clip mo. Hindi nagbabago si Mera sa chat at sa mga interaksiyon.</string>
-    <string name="nm_avatar_remove_local_clips">Alisin lahat ng clip</string>
     <string name="nm_own_photo_choose">Pumili ng larawan</string>
     <string name="nm_own_photo_picker_unavailable">Hindi mabuksan ang tagapili ng larawan sa teleponong ito.</string>
     <string name="nm_own_photo_remove">Alisin ang larawan</string>
@@ -389,7 +387,7 @@
     <string name="nm_own_photo_failed">Hindi ma-update ang larawan. Tingnan ang file ng larawan at ang bakanteng espasyo sa telepono mo.</string>
     <string name="nm_own_clip_title">Ang sarili mong clip</string>
     <string name="nm_own_clip_body">Paulit-ulit na ipe-play ang clip nang walang tunog kapag nagpapahinga at sa mga mood na walang sariling clip. Gumamit ng MP4 o MOV (inirerekomenda ang H.264) o animated GIF, hanggang 15 segundo at 30 MB.</string>
-    <string name="nm_own_clip_on">Magpe-play ang pangunahing clip mo sa preview at profile kung walang sariling clip ang kasalukuyang mood.</string>
+    <string name="nm_own_clip_on">Naka-on ang clip mo at tumutugtog ito sa bawat mood; kung saan ipinapakita ang isang still, ginagamit pa rin ang mga iginuhit na larawan. Inaalis ito ng “Default na mukha”.</string>
     <string name="nm_own_clip_local">Nananatili ang clip sa teleponong ito. Hindi ito ina-upload sa nanoMuse Cloud o sini-sync sa iba mong device.</string>
     <string name="nm_own_clip_choose">Pumili ng clip</string>
     <string name="nm_own_clip_replace">Palitan ang clip</string>
@@ -511,16 +509,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Mga image at video model</string>
-    <string name="nm_media_intro">Tatlong modelo, bawat isa ay pinipili nang hiwalay: ang chat model na kausap mo, isang image model para sa avatar at mga larawan, isang video model na nagpapagalaw sa avatar. Sakop ng isang Alibaba Cloud Model Studio key ang lahat ng tatlo.</string>
+    <string name="nm_media_intro">Pumili ng magkahiwalay na modelo para sa chat, paggawa ng mga larawan, at paggawa ng maiikling video. Sapat ang isang key ng Alibaba Cloud Model Studio para sa tatlo.</string>
     <string name="nm_media_section_chat">Chat model</string>
     <string name="nm_media_chat_footer">Ang default na grupo ng modelo. Dito tumatakbo ang bawat usapan, ang feed at ang mga araw-araw na routine.</string>
     <string name="nm_media_section_image">Image model</string>
-    <string name="nm_media_image_footer">Mga pagpapalit ng avatar, ang apat na kandidato at ang mga pose, at anumang larawang hihingin mo sa chat. Ang listahan ay ang iniuulat ng provider mo para sa key na ito, sinala sa mga modelong gumuguhit. Alibaba Cloud Model Studio: qwen-image-3.0 (gumuguhit at nagpo-pose; ¥0.18 bawat larawan) o ang Pro tier. OpenAI: gpt-image-1. Gumagana ang anumang provider na may OpenAI images endpoint.</string>
-    <string name="nm_media_image_off">Hangga\'t walang nakatakda, hindi mapapalitan ang avatar at walang maiguguhit na larawan. Sasabihin ito ng agent kung hihingi ka.</string>
+    <string name="nm_media_image_footer">Mga larawang hinihiling mo sa chat. Ang listahan ay ang iniuulat ng provider mo para sa key na ito, sinala sa mga modelong gumuguhit. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 bawat larawan) o ang Pro tier. OpenAI: gpt-image-1. Gumagana ang anumang provider na may OpenAI images endpoint.</string>
+    <string name="nm_media_image_off">Magtakda ng modelo ng larawan para makagawa ng mga larawan.</string>
     <string name="nm_media_need_model">I-type ang pangalan ng modelo sa ibaba</string>
     <string name="nm_media_section_video">Video model</string>
-    <string name="nm_media_video_footer">Nagpapagalaw sa avatar (isang maikling umuulit na clip para sa bawat state) at anumang clip na hihingin mo. Alibaba Cloud Model Studio: wan2.2-i2v-flash (inirerekomenda, ¥0.10 bawat segundo sa 480P), ibang Wan model o MiniMax/MiniMax-H3; ipinapakita ng listahan ang mga magagamit ng key na ito, bawat isa ay ina-activate nang isang beses sa card ng modelo sa Model Studio console. Sinisingil bawat segundo ng video; apat na clip na ilang segundo ang kailangan ng isang avatar.</string>
-    <string name="nm_media_video_off">Opsyonal. Kung wala, nananatiling hindi gumagalaw ang avatar at walang magagawang clip.</string>
+    <string name="nm_media_video_footer">Maiikling video na hinihiling mo sa chat. Alibaba Cloud Model Studio: wan2.2-i2v-flash (inirerekomenda, ¥0.10 bawat segundo sa 480P), ibang Wan model o MiniMax/MiniMax-H3; ipinapakita ng listahan ang mga magagamit ng key na ito, bawat isa ay ina-activate nang isang beses sa card ng modelo sa Model Studio console. Sinisingil bawat segundo ng video.</string>
+    <string name="nm_media_video_off">Magtakda ng modelo ng video para makagawa ng maiikling video.</string>
     <string name="nm_media_video_off_option">Walang video model</string>
     <string name="nm_media_not_set">Hindi nakatakda</string>
     <string name="nm_media_ready">Handa na</string>
@@ -1186,9 +1184,9 @@
     <string name="nm_models_hands_title">Paggamit ng screen</string>
     <string name="nm_models_hands_sub">Tumitingin sa screen at kumikilos para sa iyo. Kailangan ng modelong nakakakita ng larawan.</string>
     <string name="nm_models_image_title">Paggawa ng larawan</string>
-    <string name="nm_models_image_sub">Mga larawan ng iyong Muse at ang mga larawang hinihingi mo.</string>
+    <string name="nm_models_image_sub">Mga larawang hinihiling mo sa chat.</string>
     <string name="nm_models_video_title">Paggawa ng clip</string>
-    <string name="nm_models_video_sub">Maiikling clip ng iyong Muse.</string>
+    <string name="nm_models_video_sub">Maiikling video na hinihiling mo sa chat.</string>
     <string name="nm_models_chat_applies">Para sa pangunahing chat at sa mga bagong chat; pinapanatili ng side chat ang sarili nitong model.</string>
     <string name="nm_models_media_more">Higit pang opsyon sa larawan at clip</string>
     <string name="nm_models_media_more_sub">Mag-type ng pangalan ng modelo, tingnan kung ano ang hihinto kung wala ang bawat modelo, o suriin muli kung aling mga video model ang magagamit ng isang key.</string>

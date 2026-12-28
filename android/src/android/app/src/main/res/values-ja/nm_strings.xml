@@ -377,8 +377,6 @@
     <string name="nm_avatar_use_this">これにする</string>
     <string name="nm_avatar_use_this_hint">次に、表情（作業中、待機中、完了、おっと）をこの画像からバックグラウンドで描きます。</string>
     <string name="nm_avatar_footer">画像は端末内のアプリ専用領域にあり、ファイルマネージャーからは開けません。メニューの「ギャラリーに保存」で、顔とその表情、クリップを Pictures と Movies の nanoMuse/avatar にコピーできます。顔 1 つにつきプロバイダから 5 枚の画像を使います: 選んだ 1 枚と 4 つの表情です。</string>
-    <string name="nm_avatar_local_profile_scope">選んだ写真やクリップはエージェントのプロフィールに表示できます。チャットやふれあいでは Mera の姿は変わりません。</string>
-    <string name="nm_avatar_remove_local_clips">すべてのクリップを削除</string>
     <string name="nm_own_photo_choose">写真を選択</string>
     <string name="nm_own_photo_picker_unavailable">このスマートフォンでは写真の選択画面を開けませんでした。</string>
     <string name="nm_own_photo_remove">写真を外す</string>
@@ -386,7 +384,7 @@
     <string name="nm_own_photo_failed">写真を更新できませんでした。画像ファイルとスマートフォンの空き容量を確認してください。</string>
     <string name="nm_own_clip_title">自分の動画</string>
     <string name="nm_own_clip_body">待機中とクリップを設定していない状態では、このクリップを無音で繰り返し再生します。MP4・MOV（H.264 推奨）またはアニメーション GIF に対応、最長 15 秒、最大 30 MB です。</string>
-    <string name="nm_own_clip_on">現在の状態に専用のクリップがない場合、プレビューとプロフィールでメインのクリップが再生されます。</string>
+    <string name="nm_own_clip_on">自分の動画が有効で、すべての状態で再生されます。静止画が使われる場所では描かれた画像がそのまま使われます。「標準の顔」で取り除けます。</string>
     <string name="nm_own_clip_local">動画はこの端末にだけ保存されます。nanoMuse Cloud にアップロードされず、他の端末にも同期されません。</string>
     <string name="nm_own_clip_choose">動画を選ぶ</string>
     <string name="nm_own_clip_replace">動画を差し替える</string>
@@ -508,16 +506,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">画像・動画モデル</string>
-    <string name="nm_media_intro">3 つのモデルをそれぞれ選びます: 会話するチャットモデル、アバターと画像のための画像モデル、アバターを動かす動画モデル。Alibaba Cloud Model Studio のキー 1 つで 3 つすべてをまかなえます。</string>
+    <string name="nm_media_intro">チャット、画像生成、短い動画の生成に使うモデルを個別に選びます。Alibaba Cloud Model Studio のキー 1 つで 3 種類すべてを使えます。</string>
     <string name="nm_media_section_chat">チャットモデル</string>
     <string name="nm_media_chat_footer">既定のモデルグループです。すべての会話、フィード、毎日のルーティンがこれで動きます。</string>
     <string name="nm_media_section_image">画像モデル</string>
-    <string name="nm_media_image_footer">アバターの変更（4 枚の候補と表情）と、チャットで頼んだ画像に使います。一覧はプロバイダがこのキーについて報告したもののうち、描画できるモデルに絞ったものです。Alibaba Cloud Model Studio: qwen-image-3.0（描画と表情。1 枚約 ¥0.18）または Pro。OpenAI: gpt-image-1。OpenAI の images エンドポイントを持つプロバイダならどれでも使えます。</string>
-    <string name="nm_media_image_off">設定するまで、アバターの変更も画像の描画もできません。尋ねればエージェントがそう伝えます。</string>
+    <string name="nm_media_image_footer">チャットで依頼した画像を作成します。一覧はプロバイダがこのキーについて報告したもののうち、描画できるモデルに絞ったものです。Alibaba Cloud Model Studio: qwen-image-3.0（1 枚約 ¥0.18）または Pro。OpenAI: gpt-image-1。OpenAI の images エンドポイントを持つプロバイダならどれでも使えます。</string>
+    <string name="nm_media_image_off">画像を生成するには、画像モデルを設定してください。</string>
     <string name="nm_media_need_model">下にモデル名を入力してください</string>
     <string name="nm_media_section_video">動画モデル</string>
-    <string name="nm_media_video_footer">アバターを動かし（状態ごとに短いループクリップ）頼んだクリップも作ります。Alibaba Cloud Model Studio: wan2.2-i2v-flash（推奨、480P で 1 秒 ¥0.10）、ほかの Wan モデル、または MiniMax/MiniMax-H3。一覧にはこのキーで使えるものが表示され、それぞれ Model Studio コンソールのモデルカードで一度有効化が必要です。動画 1 秒ごとに課金され、アバター 1 つは数秒のクリップ 4 本です。</string>
-    <string name="nm_media_video_off">任意です。なければアバターは静止したままで、クリップは作れません。</string>
+    <string name="nm_media_video_footer">チャットで依頼した短い動画を作成します。Alibaba Cloud Model Studio: wan2.2-i2v-flash（推奨、480P で 1 秒 ¥0.10）、ほかの Wan モデル、または MiniMax/MiniMax-H3。一覧にはこのキーで使えるものが表示され、それぞれ Model Studio コンソールのモデルカードで一度有効化が必要です。動画 1 秒ごとに課金されます。</string>
+    <string name="nm_media_video_off">短い動画を生成するには、動画モデルを設定してください。</string>
     <string name="nm_media_video_off_option">動画モデルなし</string>
     <string name="nm_media_not_set">未設定</string>
     <string name="nm_media_ready">準備完了</string>
@@ -1182,9 +1180,9 @@
     <string name="nm_models_hands_title">画面の操作</string>
     <string name="nm_models_hands_sub">画面を見てあなたの代わりに操作します。画像を見られるモデルが必要です。</string>
     <string name="nm_models_image_title">画像の生成</string>
-    <string name="nm_models_image_sub">ミューズの肖像と、あなたが頼んだ画像。</string>
+    <string name="nm_models_image_sub">チャットで依頼した画像を作成します。</string>
     <string name="nm_models_video_title">動画の生成</string>
-    <string name="nm_models_video_sub">ミューズの短い動画。</string>
+    <string name="nm_models_video_sub">チャットで依頼した短い動画を作成します。</string>
     <string name="nm_models_chat_applies">メインチャットと新しいチャットに適用されます。サイドチャットは各自のモデルを保ちます。</string>
     <string name="nm_models_media_more">画像と動画のその他のオプション</string>
     <string name="nm_models_media_more_sub">モデル名を入力する、各モデルがないと何が止まるかを見る、キーで使える動画モデルを再確認する。</string>

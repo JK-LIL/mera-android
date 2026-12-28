@@ -365,8 +365,6 @@
     <string name="nm_avatar_use_this">就用這個</string>
     <string name="nm_avatar_use_this_hint">接下來會在背景以它為底畫出各個狀態：工作、等你、搞定、出錯。</string>
     <string name="nm_avatar_footer">圖片放在這台手機上 App 自己的儲存空間裡，檔案管理器打不開。選單裡的「儲存到相簿」會把形象、它的各個狀態和影片複製到相簿的 nanoMuse/avatar 下。每換一次形象會向你的服務商要五張圖：你選的那張加四個狀態。</string>
-    <string name="nm_avatar_local_profile_scope">你選的照片與短片可用於角色檔案。聊天與互動仍顯示 Mera。</string>
-    <string name="nm_avatar_remove_local_clips">移除所有短片</string>
     <string name="nm_own_photo_choose">選擇照片</string>
     <string name="nm_own_photo_picker_unavailable">無法開啟手機上的相片選擇器。</string>
     <string name="nm_own_photo_remove">移除照片</string>
@@ -374,7 +372,7 @@
     <string name="nm_own_photo_failed">無法更新照片，請檢查圖片檔案和手機剩餘儲存空間。</string>
     <string name="nm_own_clip_title">你自己的影片</string>
     <string name="nm_own_clip_body">待機時會靜音循環播放。其他狀態若未另設影片，也會播放這段。支援 H.264 編碼的 MP4 或 MOV，以及動態 GIF，最長 15 秒，最大 30 MB。</string>
-    <string name="nm_own_clip_on">如果目前狀態未另外設定短片，預覽與角色檔案會播放你的主要短片。</string>
+    <string name="nm_own_clip_on">你的影片已啟用，所有狀態都播放它；需要靜態圖的地方仍用畫好的圖片。「預設形象」可移除它。</string>
     <string name="nm_own_clip_local">影片只保存在這支手機上，不會上傳到 nanoMuse Cloud，也不會同步到你的其他裝置。</string>
     <string name="nm_own_clip_choose">選擇影片</string>
     <string name="nm_own_clip_replace">更換影片</string>
@@ -493,16 +491,16 @@
     <string name="nm_avatar_share_tagline">你的個人 AI 智慧體，開源 · github.com/nano-muse/nanoMuse</string>
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">圖像與影片模型</string>
-    <string name="nm_media_intro">三個模型，各自單獨選擇：和你對話的對話模型、畫形象和圖片的圖像模型、讓形象動起來的影片模型。一把阿里雲百煉的 key 三個全包。</string>
+    <string name="nm_media_intro">對話、生成圖片和生成短片的模型可分別選擇。三種模型可共用一把阿里雲百煉的金鑰。</string>
     <string name="nm_media_section_chat">對話模型</string>
     <string name="nm_media_chat_footer">預設模型群組。所有對話、動態和每日例程都跑在它上面。</string>
     <string name="nm_media_section_image">圖像模型</string>
-    <string name="nm_media_image_footer">用於更換形象（四張候選和各個姿勢）以及你在對話裡要的任何圖片。列表是服務商回報給這把 key 的模型，只留下能畫圖的。阿里雲百煉：qwen-image-3.0（畫圖和擺姿勢都用它，¥0.18 一張）或 Pro 版。OpenAI：gpt-image-1。任何提供 OpenAI images 介面的服務商都可以。</string>
-    <string name="nm_media_image_off">設定之前無法更換形象，也畫不了圖。你問起時它會告訴你。</string>
+    <string name="nm_media_image_footer">生成你在聊天中要求的圖片。列表是服務商回報給這把 key 的模型，只留下能畫圖的。阿里雲百煉：qwen-image-3.0（¥0.18 一張）或 Pro 版。OpenAI：gpt-image-1。任何提供 OpenAI images 介面的服務商都可以。</string>
+    <string name="nm_media_image_off">設定圖像模型後即可生成圖片。</string>
     <string name="nm_media_need_model">在下方填寫模型名稱</string>
     <string name="nm_media_section_video">影片模型</string>
-    <string name="nm_media_video_footer">讓形象動起來（每個狀態一段循環短片）以及你要的任何短片。阿里雲百煉：wan2.2-i2v-flash（推薦，480P 每秒 ¥0.10）、其他通義萬相模型或 MiniMax/MiniMax-H3；列表裡是這把 key 能用的，每個模型需在百煉控制台的模型卡片上開通一次。按影片秒數計費；一套形象是四段幾秒的短片。</string>
-    <string name="nm_media_video_off">可選。不設定的話形象保持靜態，也做不了影片。</string>
+    <string name="nm_media_video_footer">生成你在聊天中要求的短片。阿里雲百煉：wan2.2-i2v-flash（推薦，480P 每秒 ¥0.10）、其他通義萬相模型或 MiniMax/MiniMax-H3；列表裡是這把 key 能用的，每個模型需在百煉控制台的模型卡片上開通一次。按影片秒數計費。</string>
+    <string name="nm_media_video_off">設定影片模型後即可生成短片。</string>
     <string name="nm_media_video_off_option">不用影片模型</string>
     <string name="nm_media_not_set">未設定</string>
     <string name="nm_media_ready">就緒</string>
@@ -1152,9 +1150,9 @@
     <string name="nm_models_hands_title">操作螢幕</string>
     <string name="nm_models_hands_sub">看著螢幕替你操作，需要能看圖的模型。</string>
     <string name="nm_models_image_title">產生圖片</string>
-    <string name="nm_models_image_sub">形象的肖像，以及你要的圖片。</string>
+    <string name="nm_models_image_sub">生成你在聊天中要求的圖片。</string>
     <string name="nm_models_video_title">產生影片</string>
-    <string name="nm_models_video_sub">形象的短影片。</string>
+    <string name="nm_models_video_sub">生成你在聊天中要求的短片。</string>
     <string name="nm_models_chat_applies">對主要聊天和新對話生效；旁聊保留自己的模型。</string>
     <string name="nm_models_media_more">更多圖片和影片選項</string>
     <string name="nm_models_media_more_sub">手動輸入模型名稱、查看缺了哪個模型會停下什麼，或重新檢查一把 key 能用哪些影片模型。</string>

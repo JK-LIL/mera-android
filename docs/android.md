@@ -33,14 +33,10 @@ is described in [MERALAB.md](../MERALAB.md).
   drink while working. The avatar animation pauses when the header is hidden or
   the app goes into the background. You can still hide her face in Appearance
   settings.
-- **Profile avatar.** Open **Settings → Avatar**, or choose **Avatar studio…**
-  from the pen menu in the character profile. Pick a photo, video or animated GIF,
-  preview it and tap **Use**. The profile shows the local clip for its resting mood,
-  the main clip or the photo, in that order. Remove the photo and all clips in the
-  Studio to return to Mera. Synced faces, emoji and inspiration cards do not replace
-  the profile portrait. The chat header, quick interaction and full-screen pet always
-  use Mera. The `avatar` and `face` settings links open the Studio too. See
-  [The avatar studio](avatar.md#your-own-photo-on-android).
+- **Fixed Mera avatar.** The chat header, character profile, quick interaction and
+  full pet page always use the built-in Mera. There is no avatar editor, and existing
+  custom avatar files are left in place. The profile's pen menu still lets you edit
+  the name. Older `avatar` and `face` settings links open the character profile.
 - **Interaction refresh requests.** One main-window coordinator requests the highest
   supported refresh rate at the current display's physical resolution during touch and
   key input, navigation, tab changes and drawer transitions, with a 900 ms tail. Chat
@@ -747,7 +743,7 @@ relay shows before the app is updated, and a provider the relay no longer lists 
 day. A `429 allowance_exhausted` carries the same block beside the figures.
 
 **What each covers.** The capabilities decide what the app offers (`cloud/Capabilities.kt`):
-pictures (Settings → Models → Making pictures, the avatar studio, `nanomuse-media image`) pick a
+pictures (Settings → Models → Making pictures, `nanomuse-media image`) pick a
 provider only among those whose vendor has `image`; clips among those with `video` that the
 app can drive (Bailian's video API); the screen's model and its picker list only models of
 vendors with `vision`. A ChatGPT plan signed in through Codex is chat and vision (the Codex
@@ -771,10 +767,6 @@ details, whatever its name — as it is, probe or no probe. The remembered answe
 as soon as the models to ask about change (an entry you added, a build that knows a newer
 model), not only after the day is up. *Image & video models* keeps a field for typing any model
 id. ([#508](https://github.com/nano-muse/nanoMuse/issues/508))
-
-In the avatar studio, asking for a new set of candidates replaces the previous set. A picture
-or failure that finishes from the previous request cannot change the new set's tiles or files.
-Again starts the new request without waiting for the old picture to finish saving.
 
 **When the provider cannot be reached** (`net/ProviderReach.kt`, `ui/chat/ProviderReachCard.kt`).
 A failed turn whose error is the transport's (OkHttp's *failed to connect to chatgpt.com/… (port
@@ -1200,7 +1192,7 @@ The default is **Extra large**. The preview on the profile page has its own size
 
 ## Emoji avatars from another device
 
-An emoji avatar chosen on desktop or web can appear in Android's Avatar Studio preview with its background colour. The phone keeps it with the same account's data. When no personal photo or clip is shown in the preview, the emoji can appear in place of Mera. It does not replace Mera in the chat or profile. Android does not offer an emoji picker.
+An account avatar chosen on desktop or web does not replace Mera on Android. Renaming Mera does not reset the account avatar on those other clients.
 
 ## App lock
 

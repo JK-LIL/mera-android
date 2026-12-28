@@ -386,8 +386,6 @@
     <string name="nm_avatar_use_this">Использовать этот</string>
     <string name="nm_avatar_use_this_hint">Дальше из него в фоне рисуются настроения: работает, ждёт, готово, ошибка.</string>
     <string name="nm_avatar_footer">Картинки лежат в собственном хранилище приложения на этом телефоне, которое не откроет ни один файловый менеджер. «Сохранить в галерею» в меню копирует образ, его настроения и клипы в Pictures и Movies в папку nanoMuse/avatar. Каждый образ стоит пять изображений у вашего провайдера: одно выбранное плюс четыре настроения.</string>
-    <string name="nm_avatar_local_profile_scope">Ваши фотографии и клипы могут отображаться в профиле агента. В чате и при взаимодействии Мера не меняется.</string>
-    <string name="nm_avatar_remove_local_clips">Удалить все клипы</string>
     <string name="nm_own_photo_choose">Выбрать фото</string>
     <string name="nm_own_photo_picker_unavailable">Не удалось открыть окно выбора фото на этом телефоне.</string>
     <string name="nm_own_photo_remove">Убрать фото</string>
@@ -395,7 +393,7 @@
     <string name="nm_own_photo_failed">Не удалось обновить фото. Проверьте файл изображения и свободное место на телефоне.</string>
     <string name="nm_own_clip_title">Ваш собственный клип</string>
     <string name="nm_own_clip_body">Клип повторяется без звука в покое и для настроений без своего ролика. Подходят MP4 или MOV (рекомендуем H.264) и анимированный GIF, не более 15 секунд и 30 МБ.</string>
-    <string name="nm_own_clip_on">Основной клип воспроизводится в предпросмотре и профиле, если для текущего состояния нет отдельного клипа.</string>
+    <string name="nm_own_clip_on">Ваш клип включён и играет в каждом состоянии; там, где показывается неподвижная картинка, по-прежнему используются нарисованные. «Лицо по умолчанию» убирает его.</string>
     <string name="nm_own_clip_local">Клип остаётся на этом телефоне. Он не загружается в nanoMuse Cloud и не синхронизируется с другими вашими устройствами.</string>
     <string name="nm_own_clip_choose">Выбрать клип</string>
     <string name="nm_own_clip_replace">Заменить клип</string>
@@ -517,16 +515,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Модели изображений и видео</string>
-    <string name="nm_media_intro">Три модели, каждая выбирается отдельно: чат-модель, с которой вы разговариваете, модель изображений для аватара и картинок и видеомодель, которая оживляет аватар. Один ключ Alibaba Cloud Model Studio покрывает все три.</string>
+    <string name="nm_media_intro">Выберите отдельные модели для чата, создания изображений и коротких видео. Один ключ Alibaba Cloud Model Studio подходит для всех трёх.</string>
     <string name="nm_media_section_chat">Чат-модель</string>
     <string name="nm_media_chat_footer">Группа моделей по умолчанию. На ней работают каждый разговор, лента и ежедневные рутины.</string>
     <string name="nm_media_section_image">Модель изображений</string>
-    <string name="nm_media_image_footer">Смена аватара (четыре кандидата и позы) и любая картинка, которую вы попросите в чате. В списке то, что ваш провайдер сообщает для этого ключа, отфильтрованное до моделей, которые рисуют. Alibaba Cloud Model Studio: qwen-image-3.0 (рисует и позирует; ¥0.18 за картинку) или уровень Pro. OpenAI: gpt-image-1. Подойдёт любой провайдер с эндпоинтом изображений OpenAI.</string>
-    <string name="nm_media_image_off">Пока она не задана, аватар нельзя сменить и картинки нельзя рисовать. Агент скажет об этом, если вы попросите.</string>
+    <string name="nm_media_image_footer">Изображения, которые вы запрашиваете в чате. В списке то, что ваш провайдер сообщает для этого ключа, отфильтрованное до моделей, которые рисуют. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 за картинку) или уровень Pro. OpenAI: gpt-image-1. Подойдёт любой провайдер с эндпоинтом изображений OpenAI.</string>
+    <string name="nm_media_image_off">Настройте модель изображений, чтобы создавать изображения.</string>
     <string name="nm_media_need_model">Введите имя модели ниже</string>
     <string name="nm_media_section_video">Видеомодель</string>
-    <string name="nm_media_video_footer">Оживляет аватар (короткий зацикленный клип для каждого состояния) и любой клип, который вы попросите. Alibaba Cloud Model Studio: wan2.2-i2v-flash (рекомендуется, ¥0.10 за секунду в 480P), другая модель Wan или MiniMax/MiniMax-H3; в списке те, что доступны этому ключу, каждая активируется один раз на карточке модели в консоли Model Studio. Оплата за секунду видео; на аватар уходит четыре клипа по несколько секунд.</string>
-    <string name="nm_media_video_off">Необязательно. Без неё аватар остаётся неподвижным, и клипы сделать нельзя.</string>
+    <string name="nm_media_video_footer">Короткие видео, которые вы запрашиваете в чате. Alibaba Cloud Model Studio: wan2.2-i2v-flash (рекомендуется, ¥0.10 за секунду в 480P), другая модель Wan или MiniMax/MiniMax-H3; в списке те, что доступны этому ключу, каждая активируется один раз на карточке модели в консоли Model Studio. Оплата за секунду видео.</string>
+    <string name="nm_media_video_off">Настройте видеомодель, чтобы создавать короткие видео.</string>
     <string name="nm_media_video_off_option">Без видеомодели</string>
     <string name="nm_media_not_set">Не задано</string>
     <string name="nm_media_ready">Готово</string>
@@ -1194,9 +1192,9 @@
     <string name="nm_models_hands_title">Управление экраном</string>
     <string name="nm_models_hands_sub">Смотрит на экран и действует за вас. Нужна модель, которая видит изображения.</string>
     <string name="nm_models_image_title">Создание изображений</string>
-    <string name="nm_models_image_sub">Портреты вашей Музы и изображения, которые вы просите.</string>
+    <string name="nm_models_image_sub">Изображения, которые вы запрашиваете в чате.</string>
     <string name="nm_models_video_title">Создание клипов</string>
-    <string name="nm_models_video_sub">Короткие клипы с вашей Музой.</string>
+    <string name="nm_models_video_sub">Короткие видео, которые вы запрашиваете в чате.</string>
     <string name="nm_models_chat_applies">Действует для основного чата и новых чатов; побочный чат сохраняет свою модель.</string>
     <string name="nm_models_media_more">Другие параметры изображений и клипов</string>
     <string name="nm_models_media_more_sub">Ввести имя модели, посмотреть, что остановится без какой модели, или заново проверить, какие видеомодели доступны ключу.</string>

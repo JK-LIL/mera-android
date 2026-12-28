@@ -386,8 +386,6 @@
     <string name="nm_avatar_use_this">Użyj tego</string>
     <string name="nm_avatar_use_this_hint">Nastroje (praca, czekanie, gotowe, ups) rysowane są z niego w następnej kolejności, w tle.</string>
     <string name="nm_avatar_footer">Obrazki leżą we własnej pamięci aplikacji na tym telefonie, której nie otworzy żaden menedżer plików. „Zapisz w galerii” w menu kopiuje twarz, jej nastroje i klipy do Pictures i Movies w nanoMuse/avatar. Każda twarz to pięć obrazów od twojego dostawcy: jeden wybrany przez ciebie plus cztery nastroje.</string>
-    <string name="nm_avatar_local_profile_scope">Twoje zdjęcia i klipy mogą pojawić się w profilu agenta. Mera nie zmienia się w czacie ani podczas interakcji.</string>
-    <string name="nm_avatar_remove_local_clips">Usuń wszystkie klipy</string>
     <string name="nm_own_photo_choose">Wybierz zdjęcie</string>
     <string name="nm_own_photo_picker_unavailable">Nie udało się otworzyć okna wyboru zdjęć na tym telefonie.</string>
     <string name="nm_own_photo_remove">Usuń zdjęcie</string>
@@ -395,7 +393,7 @@
     <string name="nm_own_photo_failed">Nie udało się zmienić zdjęcia. Sprawdź plik obrazu i ilość wolnego miejsca w telefonie.</string>
     <string name="nm_own_clip_title">Twój własny klip</string>
     <string name="nm_own_clip_body">Klip odtwarza się w pętli bez dźwięku w spoczynku i przy nastrojach bez własnego klipu. Użyj pliku MP4 lub MOV (zalecamy H.264) albo animowanego GIF-a, maksymalnie 15 sekund i 30 MB.</string>
-    <string name="nm_own_clip_on">Główny klip odtwarza się w podglądzie i profilu, jeśli bieżący nastrój nie ma własnego klipu.</string>
+    <string name="nm_own_clip_on">Twój klip jest włączony i gra w każdym nastroju; tam, gdzie pokazywany jest nieruchomy obraz, nadal używane są narysowane obrazy. „Domyślna twarz” go usuwa.</string>
     <string name="nm_own_clip_local">Klip zostaje na tym telefonie. Nie jest wysyłany do nanoMuse Cloud ani synchronizowany z Twoimi innymi urządzeniami.</string>
     <string name="nm_own_clip_choose">Wybierz klip</string>
     <string name="nm_own_clip_replace">Zamień klip</string>
@@ -517,16 +515,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Modele obrazów i wideo</string>
-    <string name="nm_media_intro">Trzy modele, każdy wybierany osobno: model czatu, z którym rozmawiasz, model obrazów do awatara i obrazków oraz model wideo, który wprawia awatar w ruch. Jeden klucz Alibaba Cloud Model Studio obejmuje wszystkie trzy.</string>
+    <string name="nm_media_intro">Wybierz osobne modele do rozmów, generowania obrazów i krótkich filmów. Jeden klucz Alibaba Cloud Model Studio wystarczy do wszystkich trzech.</string>
     <string name="nm_media_section_chat">Model czatu</string>
     <string name="nm_media_chat_footer">Domyślna grupa modeli. Działa na niej każda rozmowa, aktualności i codzienne rutyny.</string>
     <string name="nm_media_section_image">Model obrazów</string>
-    <string name="nm_media_image_footer">Zmiany awatara, cztery kandydatury i pozy oraz każdy obrazek, o który poprosisz w czacie. Lista to modele, które twój dostawca zgłasza dla tego klucza, zawężone do tych, które rysują. Alibaba Cloud Model Studio: qwen-image-3.0 (rysuje i pozuje; ¥0.18 za obrazek) albo poziom Pro. OpenAI: gpt-image-1. Działa każdy dostawca z punktem końcowym obrazów OpenAI.</string>
-    <string name="nm_media_image_off">Dopóki żaden nie jest ustawiony, awatara nie da się zmienić i nie można rysować obrazków. Agent powie o tym, gdy poprosisz.</string>
+    <string name="nm_media_image_footer">Obrazy, o które prosisz w rozmowie. Lista to modele, które twój dostawca zgłasza dla tego klucza, zawężone do tych, które rysują. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 za obrazek) albo poziom Pro. OpenAI: gpt-image-1. Działa każdy dostawca z punktem końcowym obrazów OpenAI.</string>
+    <string name="nm_media_image_off">Ustaw model obrazu, aby tworzyć obrazy.</string>
     <string name="nm_media_need_model">Wpisz nazwę modelu poniżej</string>
     <string name="nm_media_section_video">Model wideo</string>
-    <string name="nm_media_video_footer">Wprawia awatar w ruch (krótki zapętlony klip dla każdego stanu) i tworzy każdy klip, o który poprosisz. Alibaba Cloud Model Studio: wan2.2-i2v-flash (zalecany, ¥0.10 za sekundę w 480P), inny model Wan albo MiniMax/MiniMax-H3; lista pokazuje te, których ten klucz może używać, każdy aktywowany raz na karcie modelu w konsoli Model Studio. Rozliczane za sekundę wideo; awatar to cztery klipy po kilka sekund.</string>
-    <string name="nm_media_video_off">Opcjonalny. Bez niego awatar stoi w miejscu i nie można tworzyć klipów.</string>
+    <string name="nm_media_video_footer">Krótkie filmy, o które prosisz w rozmowie. Alibaba Cloud Model Studio: wan2.2-i2v-flash (zalecany, ¥0.10 za sekundę w 480P), inny model Wan albo MiniMax/MiniMax-H3; lista pokazuje te, których ten klucz może używać, każdy aktywowany raz na karcie modelu w konsoli Model Studio. Rozliczane za sekundę wideo.</string>
+    <string name="nm_media_video_off">Ustaw model wideo, aby tworzyć krótkie filmy.</string>
     <string name="nm_media_video_off_option">Bez modelu wideo</string>
     <string name="nm_media_not_set">Nie ustawiono</string>
     <string name="nm_media_ready">Gotowy</string>
@@ -1194,9 +1192,9 @@
     <string name="nm_models_hands_title">Obsługa ekranu</string>
     <string name="nm_models_hands_sub">Patrzy na ekran i działa za ciebie. Potrzebuje modelu, który widzi obrazy.</string>
     <string name="nm_models_image_title">Tworzenie obrazów</string>
-    <string name="nm_models_image_sub">Portrety twojej Muzy i obrazy, o które prosisz.</string>
+    <string name="nm_models_image_sub">Obrazy, o które prosisz w rozmowie.</string>
     <string name="nm_models_video_title">Tworzenie klipów</string>
-    <string name="nm_models_video_sub">Krótkie klipy twojej Muzy.</string>
+    <string name="nm_models_video_sub">Krótkie filmy, o które prosisz w rozmowie.</string>
     <string name="nm_models_chat_applies">Dotyczy czatu głównego i nowych czatów; czat poboczny zachowuje swój model.</string>
     <string name="nm_models_media_more">Więcej opcji obrazów i klipów</string>
     <string name="nm_models_media_more_sub">Wpisz nazwę modelu, zobacz, co zatrzyma się bez którego modelu, albo sprawdź ponownie, których modeli wideo może używać klucz.</string>

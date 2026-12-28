@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,9 +38,6 @@ import com.openminis.app.ui.settings.SettingsChoiceRow
 import com.openminis.app.ui.settings.SettingsRow
 import com.openminis.app.ui.settings.SettingsScaffold
 import com.openminis.app.ui.settings.SettingsSection
-import com.openminis.app.ui.settings.SettingsSwitchRow
-import io.github.nanomuse.avatar.AvatarMotion
-import io.github.nanomuse.avatar.AvatarStore
 import io.github.nanomuse.avatar.ImageGen
 import io.github.nanomuse.media.MediaModels
 import io.github.nanomuse.ui.home.MuseTones
@@ -115,10 +111,6 @@ fun MediaModelsScreen(
         val inst = videoInst ?: return@LaunchedEffect
         if (videoModels == null || !MediaModels.videoCheckIsFresh(context, inst)) checkVideoModels(inst)
     }
-    var animate by remember { mutableStateOf(MediaModels.animateAvatar(context)) }
-    val motion by AvatarMotion.progress.collectAsState()
-    val clips by AvatarMotion.clips.collectAsState()
-    val face by AvatarStore.current.collectAsState()
 
     SettingsScaffold(title = stringResource(R.string.nm_media_title), onBack = onBack) {
         Text(
@@ -243,38 +235,6 @@ fun MediaModelsScreen(
                     placeholder = MediaModels.DEFAULT_VIDEO_MODEL,
                     onChange = { videoModel = it; MediaModels.saveVideo(context, videoInst.id, it) },
                 )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.nm_media_animate),
-                    subtitle = stringResource(R.string.nm_media_animate_sub, AvatarMotion.animated.size, AvatarMotion.SECONDS),
-                    checked = animate,
-                    onCheckedChange = { animate = it; MediaModels.setAnimateAvatar(context, it) },
-                    showDivider = face != null,
-                )
-                if (face != null) {
-                    val running = motion?.running == true
-                    SettingsRow(
-                        title = stringResource(R.string.nm_media_clips_title, clips.size, AvatarMotion.animated.size),
-                        subtitle = when {
-                            running -> stringResource(R.string.nm_avatar_status_animating, (motion?.done ?: 0) + 1, motion?.total ?: 0)
-                            motion?.error != null -> motion?.error
-                            else -> stringResource(R.string.nm_media_clips_sub)
-                        },
-                        icon = Icons.Outlined.PlayCircleOutline,
-                        iconColor = MaterialTheme.colorScheme.onSurface,
-                        onClick = if (running) null else ({ AvatarMotion.animateAll(context, force = clips.size >= AvatarMotion.animated.size) }),
-                        showChevron = false,
-                        showDivider = false,
-                        minHeight = 72.dp,
-                        trailing = {
-                            Text(
-                                text = stringResource(if (running) R.string.nm_media_clips_running else if (clips.isEmpty()) R.string.nm_media_clips_make else R.string.nm_media_clips_redo),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (running) MaterialTheme.colorScheme.onSurfaceVariant else MuseTones.action,
-                            )
-                        },
-                    )
-                }
             }
         }
         Spacer(Modifier.height(32.dp))

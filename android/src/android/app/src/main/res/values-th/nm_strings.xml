@@ -377,8 +377,6 @@
     <string name="nm_avatar_use_this">ใช้แบบนี้</string>
     <string name="nm_avatar_use_this_hint">อารมณ์ต่าง ๆ (ทำงาน รอ เสร็จ ผิดพลาด) จะวาดจากรูปนี้ต่อในเบื้องหลัง</string>
     <string name="nm_avatar_footer">รูปภาพอยู่ในพื้นที่เก็บข้อมูลของแอปเองบนโทรศัพท์เครื่องนี้ ซึ่งตัวจัดการไฟล์เปิดไม่ได้ “บันทึกลงแกลเลอรี” ในเมนูจะคัดลอกใบหน้า อารมณ์ และคลิปไปยัง Pictures และ Movies ใต้ nanoMuse/avatar ใบหน้าแต่ละแบบใช้ห้ารูปจากผู้ให้บริการของคุณ: รูปที่คุณเลือกหนึ่งรูปและอารมณ์อีกสี่รูป</string>
-    <string name="nm_avatar_local_profile_scope">รูปและคลิปของคุณแสดงในโปรไฟล์เอเจนต์ได้ ส่วน Mera ในแชทและระหว่างโต้ตอบจะไม่เปลี่ยน</string>
-    <string name="nm_avatar_remove_local_clips">นำคลิปทั้งหมดออก</string>
     <string name="nm_own_photo_choose">เลือกรูปภาพ</string>
     <string name="nm_own_photo_picker_unavailable">เปิดตัวเลือกรูปภาพในโทรศัพท์เครื่องนี้ไม่ได้</string>
     <string name="nm_own_photo_remove">นำรูปภาพออก</string>
@@ -386,7 +384,7 @@
     <string name="nm_own_photo_failed">เปลี่ยนรูปภาพไม่ได้ โปรดตรวจสอบไฟล์รูปภาพและพื้นที่ว่างในโทรศัพท์</string>
     <string name="nm_own_clip_title">คลิปของคุณเอง</string>
     <string name="nm_own_clip_body">คลิปจะเล่นวนแบบปิดเสียงเมื่อพักและในอารมณ์ที่ไม่ได้ตั้งคลิปไว้ ใช้ไฟล์ MP4 หรือ MOV (แนะนำ H.264) หรือ GIF เคลื่อนไหว ความยาวไม่เกิน 15 วินาที ขนาดไม่เกิน 30 MB</string>
-    <string name="nm_own_clip_on">คลิปหลักจะเล่นในตัวอย่างและโปรไฟล์ หากอารมณ์ปัจจุบันไม่มีคลิปของตัวเอง</string>
+    <string name="nm_own_clip_on">คลิปของคุณเปิดอยู่และเล่นในทุกอารมณ์ ตรงที่แสดงภาพนิ่งยังใช้ภาพที่วาดไว้ “ใบหน้าเริ่มต้น” จะลบคลิปออก</string>
     <string name="nm_own_clip_local">คลิปอยู่ในโทรศัพท์เครื่องนี้เท่านั้น ไม่ได้อัปโหลดไป nanoMuse Cloud และไม่ซิงค์ไปยังอุปกรณ์อื่นของคุณ</string>
     <string name="nm_own_clip_choose">เลือกคลิป</string>
     <string name="nm_own_clip_replace">เปลี่ยนคลิป</string>
@@ -508,16 +506,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">โมเดลภาพและวิดีโอ</string>
-    <string name="nm_media_intro">สามโมเดล เลือกแยกกันแต่ละตัว: โมเดลแชทที่คุณคุยด้วย โมเดลภาพสำหรับอวาตาร์และรูปภาพ และโมเดลวิดีโอที่ทำให้อวาตาร์ขยับได้ คีย์ Alibaba Cloud Model Studio คีย์เดียวครอบคลุมทั้งสาม</string>
+    <string name="nm_media_intro">เลือกโมเดลแยกกันสำหรับการแชท การสร้างภาพ และการสร้างวิดีโอสั้น คีย์ Alibaba Cloud Model Studio เพียงคีย์เดียวใช้ได้ทั้งสามอย่าง</string>
     <string name="nm_media_section_chat">โมเดลแชท</string>
     <string name="nm_media_chat_footer">กลุ่มโมเดลเริ่มต้น ทุกบทสนทนา ฟีด และกิจวัตรรายวันทำงานบนกลุ่มนี้</string>
     <string name="nm_media_section_image">โมเดลภาพ</string>
-    <string name="nm_media_image_footer">การเปลี่ยนอวาตาร์ ตัวเลือกสี่แบบและท่าทาง รวมถึงรูปภาพใด ๆ ที่คุณขอในแชท รายการคือสิ่งที่ผู้ให้บริการรายงานสำหรับคีย์นี้ กรองเฉพาะโมเดลที่วาดได้ Alibaba Cloud Model Studio: qwen-image-3.0 (วาดและจัดท่าได้ ¥0.18 ต่อรูป) หรือระดับ Pro OpenAI: gpt-image-1 ผู้ให้บริการใดก็ได้ที่มี images endpoint แบบ OpenAI ใช้ได้</string>
-    <string name="nm_media_image_off">จนกว่าจะตั้งโมเดล จะเปลี่ยนอวาตาร์หรือวาดรูปไม่ได้ เอเจนต์จะบอกคุณเองหากคุณขอ</string>
+    <string name="nm_media_image_footer">ภาพที่คุณขอในแชท รายการคือสิ่งที่ผู้ให้บริการรายงานสำหรับคีย์นี้ กรองเฉพาะโมเดลที่วาดได้ Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 ต่อรูป) หรือระดับ Pro OpenAI: gpt-image-1 ผู้ให้บริการใดก็ได้ที่มี images endpoint แบบ OpenAI ใช้ได้</string>
+    <string name="nm_media_image_off">ตั้งค่าโมเดลภาพเพื่อสร้างภาพ</string>
     <string name="nm_media_need_model">พิมพ์ชื่อโมเดลด้านล่าง</string>
     <string name="nm_media_section_video">โมเดลวิดีโอ</string>
-    <string name="nm_media_video_footer">ทำให้อวาตาร์ขยับ (คลิปสั้นวนซ้ำสำหรับแต่ละสถานะ) และคลิปใด ๆ ที่คุณขอ Alibaba Cloud Model Studio: wan2.2-i2v-flash (แนะนำ ¥0.10 ต่อวินาทีที่ 480P) โมเดล Wan ตัวอื่น หรือ MiniMax/MiniMax-H3 รายการแสดงเฉพาะตัวที่คีย์นี้ใช้ได้ แต่ละตัวต้องเปิดใช้งานครั้งเดียวที่การ์ดโมเดลในคอนโซล Model Studio คิดค่าใช้จ่ายตามวินาทีของวิดีโอ อวาตาร์หนึ่งชุดใช้สี่คลิป คลิปละไม่กี่วินาที</string>
-    <string name="nm_media_video_off">ไม่บังคับ หากไม่มี อวาตาร์จะอยู่นิ่งและสร้างคลิปไม่ได้</string>
+    <string name="nm_media_video_footer">วิดีโอสั้นที่คุณขอในแชท Alibaba Cloud Model Studio: wan2.2-i2v-flash (แนะนำ ¥0.10 ต่อวินาทีที่ 480P) โมเดล Wan ตัวอื่น หรือ MiniMax/MiniMax-H3 รายการแสดงเฉพาะตัวที่คีย์นี้ใช้ได้ แต่ละตัวต้องเปิดใช้งานครั้งเดียวที่การ์ดโมเดลในคอนโซล Model Studio คิดค่าใช้จ่ายตามวินาทีของวิดีโอ</string>
+    <string name="nm_media_video_off">ตั้งค่าโมเดลวิดีโอเพื่อสร้างวิดีโอสั้น</string>
     <string name="nm_media_video_off_option">ไม่ใช้โมเดลวิดีโอ</string>
     <string name="nm_media_not_set">ยังไม่ตั้ง</string>
     <string name="nm_media_ready">พร้อม</string>
@@ -1182,9 +1180,9 @@
     <string name="nm_models_hands_title">ควบคุมหน้าจอ</string>
     <string name="nm_models_hands_sub">ดูหน้าจอและทำแทนคุณ ต้องใช้โมเดลที่มองเห็นภาพได้</string>
     <string name="nm_models_image_title">สร้างภาพ</string>
-    <string name="nm_models_image_sub">ภาพบุคคลของมิวส์ของคุณ และภาพที่คุณขอ</string>
+    <string name="nm_models_image_sub">ภาพที่คุณขอในแชท</string>
     <string name="nm_models_video_title">สร้างคลิป</string>
-    <string name="nm_models_video_sub">คลิปสั้นของมิวส์ของคุณ</string>
+    <string name="nm_models_video_sub">วิดีโอสั้นที่คุณขอในแชท</string>
     <string name="nm_models_chat_applies">มีผลกับแชทหลักและแชทใหม่ ส่วนแชทย่อยยังใช้โมเดลเดิมของตัวเอง</string>
     <string name="nm_models_media_more">ตัวเลือกภาพและคลิปเพิ่มเติม</string>
     <string name="nm_models_media_more_sub">พิมพ์ชื่อโมเดล ดูว่าหากไม่มีโมเดลใดสิ่งใดจะหยุด หรือตรวจอีกครั้งว่าคีย์ใช้โมเดลวิดีโอใดได้บ้าง</string>

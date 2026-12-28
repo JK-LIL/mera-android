@@ -377,8 +377,6 @@
     <string name="nm_avatar_use_this">Guna yang ini</string>
     <string name="nm_avatar_use_this_hint">Ekspresi (bekerja, menunggu, selesai, alamak) dilukis daripadanya selepas ini, di latar belakang.</string>
     <string name="nm_avatar_footer">Gambar berada dalam storan milik aplikasi pada telefon ini, yang tidak dapat dibuka oleh pengurus fail. “Simpan ke galeri” dalam menu menyalin wajah, ekspresinya dan klipnya ke Pictures dan Movies di bawah nanoMuse/avatar. Setiap wajah memerlukan lima imej daripada penyedia anda: satu yang anda pilih dan empat ekspresi.</string>
-    <string name="nm_avatar_local_profile_scope">Foto dan klip anda boleh dipaparkan dalam profil ejen. Mera kekal sama dalam sembang dan semasa berinteraksi.</string>
-    <string name="nm_avatar_remove_local_clips">Buang semua klip</string>
     <string name="nm_own_photo_choose">Pilih foto</string>
     <string name="nm_own_photo_picker_unavailable">Pemilih foto tidak dapat dibuka pada telefon ini.</string>
     <string name="nm_own_photo_remove">Alih keluar foto</string>
@@ -386,7 +384,7 @@
     <string name="nm_own_photo_failed">Foto tidak dapat dikemas kini. Semak fail imej dan ruang storan yang tersedia pada telefon anda.</string>
     <string name="nm_own_clip_title">Klip anda sendiri</string>
     <string name="nm_own_clip_body">Klip ini dimainkan berulang kali tanpa bunyi semasa rehat dan untuk mood tanpa klip sendiri. Gunakan MP4 atau MOV (H.264 disyorkan) atau GIF animasi, hadnya 15 saat dan 30 MB.</string>
-    <string name="nm_own_clip_on">Klip utama anda dimainkan dalam pratonton dan profil jika mood semasa tiada klip tersendiri.</string>
+    <string name="nm_own_clip_on">Klip anda aktif dan dimainkan untuk setiap mood; di tempat imej pegun ditunjukkan, gambar yang dilukis kekal digunakan. “Wajah lalai” membuangnya.</string>
     <string name="nm_own_clip_local">Klip kekal di telefon ini. Ia tidak dimuat naik ke nanoMuse Cloud dan tidak disegerakkan ke peranti anda yang lain.</string>
     <string name="nm_own_clip_choose">Pilih klip</string>
     <string name="nm_own_clip_replace">Ganti klip</string>
@@ -508,16 +506,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Model imej &amp; video</string>
-    <string name="nm_media_intro">Tiga model, setiap satu dipilih berasingan: model sembang yang anda ajak berbual, model imej untuk avatar dan gambar, model video yang menggerakkan avatar. Satu kunci Alibaba Cloud Model Studio merangkumi ketiga-tiganya.</string>
+    <string name="nm_media_intro">Pilih model berasingan untuk sembang, penjanaan imej dan penjanaan video pendek. Satu kunci Alibaba Cloud Model Studio boleh digunakan untuk ketiga-tiganya.</string>
     <string name="nm_media_section_chat">Model sembang</string>
     <string name="nm_media_chat_footer">Kumpulan model lalai. Setiap perbualan, suapan dan rutin harian berjalan padanya.</string>
     <string name="nm_media_section_image">Model imej</string>
-    <string name="nm_media_image_footer">Pertukaran avatar, empat calon dan ekspresinya, serta apa-apa gambar yang anda minta dalam sembang. Senarai ini ialah apa yang dilaporkan penyedia anda untuk kunci ini, ditapis kepada model yang melukis. Alibaba Cloud Model Studio: qwen-image-3.0 (melukis dan membuat ekspresi; ¥0.18 segambar) atau peringkat Pro. OpenAI: gpt-image-1. Mana-mana penyedia dengan titik akhir imej OpenAI boleh digunakan.</string>
-    <string name="nm_media_image_off">Selagi tiada yang ditetapkan, avatar tidak boleh ditukar dan tiada gambar boleh dilukis. Ejen akan memberitahu jika anda meminta.</string>
+    <string name="nm_media_image_footer">Imej yang anda minta dalam sembang. Senarai ini ialah apa yang dilaporkan penyedia anda untuk kunci ini, ditapis kepada model yang melukis. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 segambar) atau peringkat Pro. OpenAI: gpt-image-1. Mana-mana penyedia dengan titik akhir imej OpenAI boleh digunakan.</string>
+    <string name="nm_media_image_off">Tetapkan model imej untuk menjana imej.</string>
     <string name="nm_media_need_model">Taip nama model di bawah</string>
     <string name="nm_media_section_video">Model video</string>
-    <string name="nm_media_video_footer">Menggerakkan avatar (klip gelung pendek untuk setiap keadaan) dan apa-apa klip yang anda minta. Alibaba Cloud Model Studio: wan2.2-i2v-flash (disyorkan, ¥0.10 sesaat pada 480P), model Wan lain atau MiniMax/MiniMax-H3; senarai menunjukkan yang boleh digunakan kunci ini, setiap satu diaktifkan sekali pada kad modelnya dalam konsol Model Studio. Dibilkan mengikut saat video; satu avatar memerlukan empat klip beberapa saat.</string>
-    <string name="nm_media_video_off">Pilihan. Tanpanya, avatar kekal pegun dan tiada klip boleh dibuat.</string>
+    <string name="nm_media_video_footer">Video pendek yang anda minta dalam sembang. Alibaba Cloud Model Studio: wan2.2-i2v-flash (disyorkan, ¥0.10 sesaat pada 480P), model Wan lain atau MiniMax/MiniMax-H3; senarai menunjukkan yang boleh digunakan kunci ini, setiap satu diaktifkan sekali pada kad modelnya dalam konsol Model Studio. Dibilkan mengikut saat video.</string>
+    <string name="nm_media_video_off">Tetapkan model video untuk menjana video pendek.</string>
     <string name="nm_media_video_off_option">Tiada model video</string>
     <string name="nm_media_not_set">Belum ditetapkan</string>
     <string name="nm_media_ready">Sedia</string>
@@ -1182,9 +1180,9 @@
     <string name="nm_models_hands_title">Mengendalikan skrin</string>
     <string name="nm_models_hands_sub">Melihat skrin dan bertindak bagi pihak anda. Perlukan model yang boleh melihat imej.</string>
     <string name="nm_models_image_title">Membuat gambar</string>
-    <string name="nm_models_image_sub">Potret Muse anda dan gambar yang anda minta.</string>
+    <string name="nm_models_image_sub">Imej yang anda minta dalam sembang.</string>
     <string name="nm_models_video_title">Membuat klip</string>
-    <string name="nm_models_video_sub">Klip pendek Muse anda.</string>
+    <string name="nm_models_video_sub">Video pendek yang anda minta dalam sembang.</string>
     <string name="nm_models_chat_applies">Terpakai untuk sembang utama dan sembang baharu; sembang sampingan mengekalkan modelnya sendiri.</string>
     <string name="nm_models_media_more">Pilihan gambar dan klip lain</string>
     <string name="nm_models_media_more_sub">Taip nama model, lihat apa yang terhenti tanpa setiap model, atau semak semula model video yang boleh digunakan oleh satu kunci.</string>

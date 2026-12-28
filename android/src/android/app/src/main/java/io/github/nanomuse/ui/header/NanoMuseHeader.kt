@@ -128,8 +128,3 @@ fun openSoulSettings(context: Context) {
 fun openAgentProfile(context: Context) {
     runCatching { context.startActivity(OwnScheme.intent(context, Uri.parse("minis://settings/profile"), Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
 }
-
-/** Opens the avatar studio (the face, its moods, the image model) — the advanced entry behind the profile page. */
-fun openAvatarStudio(context: Context) {
-    runCatching { context.startActivity(OwnScheme.intent(context, Uri.parse("minis://settings/avatar"), Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
-}

@@ -383,8 +383,6 @@
     <string name="nm_avatar_use_this">Folosește-o pe aceasta</string>
     <string name="nm_avatar_use_this_hint">Stările (lucrează, așteaptă, gata, ups) se desenează din ea în continuare, în fundal.</string>
     <string name="nm_avatar_footer">Imaginile stau în spațiul propriu al aplicației pe acest telefon, pe care niciun manager de fișiere nu îl poate deschide. „Salvează în galerie” din meniu copiază fața, stările ei și clipurile în Pictures și Movies sub nanoMuse/avatar. Fiecare față costă cinci imagini de la furnizorul tău: una aleasă de tine plus patru stări.</string>
-    <string name="nm_avatar_local_profile_scope">Fotografiile și clipurile tale pot apărea în profilul agentului. Mera rămâne la fel în chat și în timpul interacțiunilor.</string>
-    <string name="nm_avatar_remove_local_clips">Elimină toate clipurile</string>
     <string name="nm_own_photo_choose">Alege o fotografie</string>
     <string name="nm_own_photo_picker_unavailable">Selectorul de fotografii nu a putut fi deschis pe acest telefon.</string>
     <string name="nm_own_photo_remove">Elimină fotografia</string>
@@ -392,7 +390,7 @@
     <string name="nm_own_photo_failed">Fotografia nu a putut fi actualizată. Verifică fișierul imagine și spațiul disponibil pe telefon.</string>
     <string name="nm_own_clip_title">Clipul tău</string>
     <string name="nm_own_clip_body">Clipul se repetă fără sunet în repaus și pentru stările fără un clip propriu. Folosește un MP4 sau MOV (H.264 recomandat) ori un GIF animat, cel mult 15 secunde și 30 MB.</string>
-    <string name="nm_own_clip_on">Clipul tău principal se redă în previzualizare și în profil dacă starea curentă nu are propriul clip.</string>
+    <string name="nm_own_clip_on">Clipul tău este activ și rulează pentru fiecare stare; acolo unde se arată o imagine statică rămân imaginile desenate. „Fața implicită” îl elimină.</string>
     <string name="nm_own_clip_local">Clipul rămâne pe acest telefon. Nu este încărcat în nanoMuse Cloud și nu este sincronizat cu celelalte dispozitive ale tale.</string>
     <string name="nm_own_clip_choose">Alege un clip</string>
     <string name="nm_own_clip_replace">Înlocuiește clipul</string>
@@ -514,16 +512,16 @@
 
     <!-- 0.1.10 · Motion -->
     <string name="nm_media_title">Modele de imagine și video</string>
-    <string name="nm_media_intro">Trei modele, fiecare ales separat: modelul de chat cu care vorbești, un model de imagine pentru avatar și imagini, un model video care pune avatarul în mișcare. O singură cheie Alibaba Cloud Model Studio le acoperă pe toate trei.</string>
+    <string name="nm_media_intro">Alege modele separate pentru conversații, generarea de imagini și generarea de clipuri scurte. O singură cheie Alibaba Cloud Model Studio le acoperă pe toate trei.</string>
     <string name="nm_media_section_chat">Model de chat</string>
     <string name="nm_media_chat_footer">Grupul de modele implicit. Fiecare conversație, fluxul și rutinele zilnice rulează pe el.</string>
     <string name="nm_media_section_image">Model de imagine</string>
-    <string name="nm_media_image_footer">Schimbările de avatar, cele patru candidate și pozele, plus orice imagine ceri în chat. Lista e ce raportează furnizorul tău pentru această cheie, filtrată la modelele care desenează. Alibaba Cloud Model Studio: qwen-image-3.0 (desenează și pozează; ¥0.18 pe imagine) sau nivelul Pro. OpenAI: gpt-image-1. Merge orice furnizor cu endpointul de imagini OpenAI.</string>
-    <string name="nm_media_image_off">Până e setat unul, avatarul nu poate fi schimbat și nu se pot desena imagini. Agentul îți va spune dacă ceri.</string>
+    <string name="nm_media_image_footer">Imaginile pe care le ceri în conversație. Lista e ce raportează furnizorul tău pentru această cheie, filtrată la modelele care desenează. Alibaba Cloud Model Studio: qwen-image-3.0 (¥0.18 pe imagine) sau nivelul Pro. OpenAI: gpt-image-1. Merge orice furnizor cu endpointul de imagini OpenAI.</string>
+    <string name="nm_media_image_off">Configurează un model de imagine pentru a genera imagini.</string>
     <string name="nm_media_need_model">Scrie un nume de model mai jos</string>
     <string name="nm_media_section_video">Model video</string>
-    <string name="nm_media_video_footer">Pune avatarul în mișcare (un clip scurt în buclă pentru fiecare stare) și face orice clip ceri. Alibaba Cloud Model Studio: wan2.2-i2v-flash (recomandat, ¥0.10 pe secundă la 480P), alt model Wan sau MiniMax/MiniMax-H3; lista arată modelele pe care le poate folosi această cheie, fiecare activat o dată pe fișa modelului din consola Model Studio. Facturat pe secundă de video; un avatar înseamnă patru clipuri de câteva secunde.</string>
-    <string name="nm_media_video_off">Opțional. Fără unul, avatarul stă nemișcat și nu se pot face clipuri.</string>
+    <string name="nm_media_video_footer">Clipurile scurte pe care le ceri în conversație. Alibaba Cloud Model Studio: wan2.2-i2v-flash (recomandat, ¥0.10 pe secundă la 480P), alt model Wan sau MiniMax/MiniMax-H3; lista arată modelele pe care le poate folosi această cheie, fiecare activat o dată pe fișa modelului din consola Model Studio. Facturat pe secundă de video.</string>
+    <string name="nm_media_video_off">Configurează un model video pentru a genera clipuri scurte.</string>
     <string name="nm_media_video_off_option">Fără model video</string>
     <string name="nm_media_not_set">Nesetat</string>
     <string name="nm_media_ready">Gata</string>
@@ -1190,9 +1188,9 @@
     <string name="nm_models_hands_title">Operarea ecranului</string>
     <string name="nm_models_hands_sub">Se uită la ecran și acționează în locul tău. Are nevoie de un model care vede imagini.</string>
     <string name="nm_models_image_title">Crearea de imagini</string>
-    <string name="nm_models_image_sub">Portrete ale Muzei tale și imaginile pe care le ceri.</string>
+    <string name="nm_models_image_sub">Imaginile pe care le ceri în conversație.</string>
     <string name="nm_models_video_title">Crearea de clipuri</string>
-    <string name="nm_models_video_sub">Clipuri scurte cu Muza ta.</string>
+    <string name="nm_models_video_sub">Clipurile scurte pe care le ceri în conversație.</string>
     <string name="nm_models_chat_applies">Se aplică la chatul principal și la chaturile noi; un chat secundar își păstrează modelul.</string>
     <string name="nm_models_media_more">Mai multe opțiuni pentru imagini și clipuri</string>
     <string name="nm_models_media_more_sub">Scrie numele unui model, vezi ce se oprește fără fiecare model sau verifică din nou ce modele video poate folosi o cheie.</string>
