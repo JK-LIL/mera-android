@@ -377,8 +377,13 @@
     <string name="nm_avatar_use_this">ใช้แบบนี้</string>
     <string name="nm_avatar_use_this_hint">อารมณ์ต่าง ๆ (ทำงาน รอ เสร็จ ผิดพลาด) จะวาดจากรูปนี้ต่อในเบื้องหลัง</string>
     <string name="nm_avatar_footer">รูปภาพอยู่ในพื้นที่เก็บข้อมูลของแอปเองบนโทรศัพท์เครื่องนี้ ซึ่งตัวจัดการไฟล์เปิดไม่ได้ “บันทึกลงแกลเลอรี” ในเมนูจะคัดลอกใบหน้า อารมณ์ และคลิปไปยัง Pictures และ Movies ใต้ nanoMuse/avatar ใบหน้าแต่ละแบบใช้ห้ารูปจากผู้ให้บริการของคุณ: รูปที่คุณเลือกหนึ่งรูปและอารมณ์อีกสี่รูป</string>
+    <string name="nm_own_photo_choose">เลือกรูปภาพ</string>
+    <string name="nm_own_photo_picker_unavailable">เปิดตัวเลือกรูปภาพในโทรศัพท์เครื่องนี้ไม่ได้</string>
+    <string name="nm_own_photo_remove">นำรูปภาพออก</string>
+    <string name="nm_own_photo_local">รูปนี้จะเก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น และจะแสดงแทนอวตารของบัญชี ยกเว้นขณะเล่นคลิปของคุณเอง</string>
+    <string name="nm_own_photo_failed">เปลี่ยนรูปภาพไม่ได้ โปรดตรวจสอบไฟล์รูปภาพและพื้นที่ว่างในโทรศัพท์</string>
     <string name="nm_own_clip_title">คลิปของคุณเอง</string>
-    <string name="nm_own_clip_body">วิดีโอสั้นของคุณจะเล่นเป็นใบหน้าตอนพัก และอารมณ์อื่นก็ใช้คลิปเดียวกัน MP4 หรือ MOV ที่เป็นวิดีโอ H.264 ยาวไม่เกิน 15 วินาทีและไม่เกิน 30 MB เล่นวนซ้ำแบบปิดเสียง</string>
+    <string name="nm_own_clip_body">คลิปจะเล่นวนแบบปิดเสียงเมื่อพักและในอารมณ์ที่ไม่ได้ตั้งคลิปไว้ ใช้ไฟล์ MP4 หรือ MOV (แนะนำ H.264) หรือ GIF เคลื่อนไหว ความยาวไม่เกิน 15 วินาที ขนาดไม่เกิน 30 MB</string>
     <string name="nm_own_clip_on">คลิปของคุณเปิดอยู่และเล่นในทุกอารมณ์ ตรงที่แสดงภาพนิ่งยังใช้ภาพที่วาดไว้ “ใบหน้าเริ่มต้น” จะลบคลิปออก</string>
     <string name="nm_own_clip_local">คลิปอยู่ในโทรศัพท์เครื่องนี้เท่านั้น ไม่ได้อัปโหลดไป nanoMuse Cloud และไม่ซิงค์ไปยังอุปกรณ์อื่นของคุณ</string>
     <string name="nm_own_clip_choose">เลือกคลิป</string>
@@ -391,10 +396,11 @@
     <string name="nm_own_clip_preview_body">เมื่อเป็นใบหน้าจะเล่นแบบนี้: ปิดเสียง วนซ้ำ ตัดเป็นวงกลม</string>
     <string name="nm_own_clip_details">%1$d วิ · %2$s</string>
     <string name="nm_own_clip_use">ใช้</string>
-    <string name="nm_own_clip_refused_format">ใช้ไฟล์นี้ที่นี่ไม่ได้ เลือก MP4 หรือ MOV ที่เป็นวิดีโอ H.264 ยาวไม่เกิน 15 วินาทีและไม่เกิน 30 MB</string>
+    <string name="nm_own_clip_refused_format">ใช้ไฟล์นี้ที่นี่ไม่ได้ เลือก MP4 หรือ MOV ที่เป็นวิดีโอ H.264 หรือ GIF เคลื่อนไหว ยาวไม่เกิน 15 วินาทีและไม่เกิน 30 MB</string>
     <string name="nm_own_clip_refused_long">คลิปนี้ยาว %1$d วินาที ขีดจำกัดคือ 15 วินาที และ 30 MB</string>
     <string name="nm_own_clip_refused_large">คลิปนี้มีขนาด %1$s ขีดจำกัดคือ 30 MB และ 15 วินาที</string>
     <string name="nm_own_clip_unreadable">อ่านคลิปไม่ได้ ลองคลิปอื่น</string>
+    <string name="nm_own_clip_save_failed">บันทึกวิดีโอไม่ได้ โปรดเลือกวิดีโออีกครั้งเพื่อลองใหม่</string>
     <string name="nm_a11y_own_clip_preview">ตัวอย่างคลิปของคุณ</string>
 
     <!-- First run (Muse-style welcome; the steps are OpenMinis' provider and model screens) -->
@@ -1022,6 +1028,7 @@
     <string name="nm_devices_how">ในแชท แค่สั่งว่า: “บน Mac ของฉัน แสดงรายการโฟลเดอร์ดาวน์โหลด”, “บอก PC ของฉันให้บิลด์โปรเจกต์แล้วส่งล็อกมาให้” การอนุมัติแสดงบนโทรศัพท์เครื่องนี้</string>
 
     <!-- 0.1.21: hub and coding errors in words; the devices row when the relay refuses -->
+    <string name="nm_shell_timeout_reset">คำสั่งเกินเวลาที่กำหนด %1$d วินาที คำสั่งถัดไปจะใช้เชลล์ใหม่ งานอาจยังทำงานอยู่ โปรดตรวจสอบก่อนลองอีกครั้ง</string>
     <string name="nm_hub_err_disconnected">ตอนนี้ไม่ได้เชื่อมต่อกับฮับ</string>
     <string name="nm_hub_err_timeout">คอมพิวเตอร์ไม่ตอบกลับภายในเวลาที่กำหนด</string>
     <string name="nm_hub_err_device_offline">คอมพิวเตอร์เครื่องนั้นออฟไลน์อยู่</string>
@@ -1505,6 +1512,8 @@
     <string name="nm_hands_overlay_chat_only_sub">ไม่แสดงหน้าต่างลอยขณะทำงาน จะแสดงเฉพาะเมื่อต้องอนุมัติหรือให้ผู้ใช้รับช่วงต่อ</string>
     <string name="nm_tts_final_only_title">อ่านเฉพาะคำตอบสุดท้าย</string>
     <string name="nm_tts_final_only_sub">ข้ามการประกาศเครื่องมือและข้อความระหว่างขั้นตอนเมื่อเปิดอ่านคำตอบ</string>
+    <string name="nm_tts_missing">ไม่พบเครื่องมืออ่านออกเสียง โปรดติดตั้งหรือเปิดใช้งานในการตั้งค่าแปลงข้อความเป็นเสียงของอุปกรณ์</string>
+    <string name="nm_tts_not_ready">เสียงของระบบยังไม่พร้อม ตรวจสอบเครื่องมืออ่านออกเสียงที่เลือกในการตั้งค่าอุปกรณ์แล้วลองอีกครั้ง</string>
     <string name="nm_table_fullscreen_title">ตาราง</string>
     <string name="nm_table_fullscreen_open">ดูตารางแบบเต็มหน้าจอ</string>
     <string name="nm_table_landscape">สลับเป็นแนวนอน</string>
@@ -1676,4 +1685,8 @@
     <string name="nm_quick_pet_title">โหมดโต้ตอบด่วนกับ Mera</string>
     <string name="nm_quick_pet_close">ปิดโหมดโต้ตอบด่วนกับ Mera</string>
     <string name="nm_quick_pet_full">เปิดหน้าดูแลสัตว์เลี้ยงแบบเต็ม</string>
+    <string name="nm_storage_delete_items">ลบรายการที่เลือกและเนื้อหาทั้งหมดในโฟลเดอร์หรือไม่ การลบนี้ย้อนกลับไม่ได้</string>
+    <string name="nm_storage_clear_chats">เมื่อลบไฟล์จากแชทที่เลือกแล้วจะกู้คืนไม่ได้ ข้อความ ข้อความที่วาง และสื่อที่แชทอื่นยังใช้อยู่หรือระบุไม่ได้ว่าเป็นของแชทใดจะยังอยู่</string>
+    <string name="nm_storage_delete_failed">ลบบางรายการไม่ได้ โปรดตรวจสอบรายการแล้วลองอีกครั้ง</string>
+    <string name="nm_storage_read_failed">ไม่สามารถอ่านโฟลเดอร์นี้ได้</string>
 </resources>

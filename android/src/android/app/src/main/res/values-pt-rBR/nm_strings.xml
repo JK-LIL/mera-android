@@ -381,8 +381,13 @@
     <string name="nm_avatar_use_this">Usar este</string>
     <string name="nm_avatar_use_this_hint">Os humores (trabalhando, esperando, concluído, ops) são desenhados a partir dele em seguida, em segundo plano.</string>
     <string name="nm_avatar_footer">As imagens ficam no armazenamento próprio do app neste celular, que nenhum gerenciador de arquivos abre. “Salvar na galeria”, no menu, copia o rosto, seus humores e seus clipes para Pictures e Movies em nanoMuse/avatar. Cada rosto custa cinco imagens do seu provedor: a que você escolheu mais quatro humores.</string>
+    <string name="nm_own_photo_choose">Escolher foto</string>
+    <string name="nm_own_photo_picker_unavailable">Não foi possível abrir o seletor de fotos neste celular.</string>
+    <string name="nm_own_photo_remove">Remover foto</string>
+    <string name="nm_own_photo_local">Esta foto fica apenas neste celular. Ela aparece no lugar do avatar da sua conta, exceto quando um dos seus clipes está sendo reproduzido.</string>
+    <string name="nm_own_photo_failed">Não foi possível atualizar a foto. Verifique o arquivo de imagem e o espaço disponível no celular.</string>
     <string name="nm_own_clip_title">Seu próprio clipe</string>
-    <string name="nm_own_clip_body">Um vídeo curto seu toca como o rosto em repouso, e os outros humores recorrem a ele. MP4 ou MOV com vídeo H.264, de até 15 segundos e 30 MB; toca sem som, em repetição.</string>
+    <string name="nm_own_clip_body">O clipe se repete sem som em repouso e nos estados sem clipe próprio. Use MP4 ou MOV (H.264 recomendado) ou um GIF animado, de até 15 segundos e 30 MB.</string>
     <string name="nm_own_clip_on">Seu clipe está ativo e toca em todos os humores; onde uma imagem parada é mostrada, as desenhadas continuam em uso. “Rosto padrão” o remove.</string>
     <string name="nm_own_clip_local">O clipe fica neste telefone. Não é enviado ao nanoMuse Cloud nem sincronizado com seus outros dispositivos.</string>
     <string name="nm_own_clip_choose">Escolher um clipe</string>
@@ -395,10 +400,11 @@
     <string name="nm_own_clip_preview_body">É assim que ele toca como rosto: sem som, em repetição, recortado no círculo.</string>
     <string name="nm_own_clip_details">%1$d s · %2$s</string>
     <string name="nm_own_clip_use">Usar</string>
-    <string name="nm_own_clip_refused_format">Esse arquivo não pode ser usado aqui. Escolha um MP4 ou MOV com vídeo H.264, de até 15 segundos e 30 MB.</string>
+    <string name="nm_own_clip_refused_format">Esse arquivo não pode ser usado aqui. Escolha um MP4 ou MOV com vídeo H.264, ou um GIF animado, de até 15 segundos e 30 MB.</string>
     <string name="nm_own_clip_refused_long">Esse clipe dura %1$d segundos. O limite é 15 segundos, e 30 MB.</string>
     <string name="nm_own_clip_refused_large">Esse clipe tem %1$s. O limite é 30 MB, e 15 segundos.</string>
     <string name="nm_own_clip_unreadable">Não foi possível ler o clipe. Tente outro.</string>
+    <string name="nm_own_clip_save_failed">Não foi possível salvar o vídeo. Selecione o vídeo novamente para tentar de novo.</string>
     <string name="nm_a11y_own_clip_preview">Prévia do seu clipe</string>
 
     <!-- First run (Muse-style welcome; the steps are OpenMinis' provider and model screens) -->
@@ -1027,6 +1033,7 @@
     <string name="nm_devices_how">Em uma conversa, basta pedir: “no meu Mac, liste a pasta de downloads”, “diga ao meu PC para compilar o projeto e me mandar o log”. As aprovações aparecem neste celular.</string>
 
     <!-- 0.1.21: hub and coding errors in words; the devices row when the relay refuses -->
+    <string name="nm_shell_timeout_reset">O comando excedeu o limite de %1$d s. O próximo será executado em um novo shell. A tarefa pode continuar em execução. Confira antes de tentar de novo.</string>
     <string name="nm_hub_err_disconnected">Sem conexão com o hub agora.</string>
     <string name="nm_hub_err_timeout">O computador não respondeu a tempo.</string>
     <string name="nm_hub_err_device_offline">Esse computador está offline.</string>
@@ -1510,6 +1517,8 @@
     <string name="nm_hands_overlay_chat_only_sub">Sem janela flutuante durante o trabalho; aparece apenas para aprovação ou retomada</string>
     <string name="nm_tts_final_only_title">Ler apenas a resposta final</string>
     <string name="nm_tts_final_only_sub">Ignora anúncios de ferramentas e notas intermediárias ao ler respostas</string>
+    <string name="nm_tts_missing">Nenhum mecanismo de voz encontrado. Instale ou ative um nas configurações de conversão de texto em voz do dispositivo.</string>
+    <string name="nm_tts_not_ready">A voz do sistema não está pronta. Confira o mecanismo de voz preferido nas configurações do dispositivo e tente novamente.</string>
     <string name="nm_table_fullscreen_title">Tabela</string>
     <string name="nm_table_fullscreen_open">Ver tabela em tela cheia</string>
     <string name="nm_table_landscape">Mudar para paisagem</string>
@@ -1681,4 +1690,8 @@
     <string name="nm_quick_pet_title">Interação rápida com Mera</string>
     <string name="nm_quick_pet_close">Fechar a interação rápida com Mera</string>
     <string name="nm_quick_pet_full">Abrir a tela completa de cuidados</string>
+    <string name="nm_storage_delete_items">Excluir os itens selecionados e todo o conteúdo das pastas? Esta ação não pode ser desfeita.</string>
+    <string name="nm_storage_clear_chats">Não é possível desfazer a exclusão dos arquivos das conversas selecionadas. Mensagens, textos colados e mídias usadas em outras conversas ou de origem incerta serão mantidos.</string>
+    <string name="nm_storage_delete_failed">Não foi possível excluir alguns itens. Confira a lista e tente de novo.</string>
+    <string name="nm_storage_read_failed">Não foi possível ler esta pasta.</string>
 </resources>

@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -69,14 +70,25 @@ import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
+import com.openminis.app.service.SessionActivityTracker
 import com.openminis.app.ui.theme.ChatColors
+import io.github.nanomuse.chat.ChatRowActivity
+import io.github.nanomuse.chat.protectedDrawerSessions
+import io.github.nanomuse.chat.resolveChatRowActivity
+import io.github.nanomuse.chat.sortSideChatsByActivity
 import io.github.nanomuse.cloud.NanoMuseCloud
+import io.github.nanomuse.guard.RiskGate
+import io.github.nanomuse.guard.SessionAccess
 import io.github.nanomuse.hub.DeviceConversations
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.hub.HubStatus
+import io.github.nanomuse.sync.ConversationSync
+import io.github.nanomuse.ui.chat.ChatActivityMark
+import io.github.nanomuse.ui.chat.ChatActivitySubtitle
 import io.github.nanomuse.ui.cloud.deviceConversationColor
 import io.github.nanomuse.ui.cloud.deviceConversationLabel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -147,15 +159,55 @@ fun SideChatDrawer(
         hubDevices.count { it.online && it.actions.contains("coding.sessions") && it.id != Hub.deviceId(context) }
     }
     val goalsFlow = remember(context) { io.github.nanomuse.goals.GoalStore.get(context).goals }
-    val trackedGoals by goalsFlow.collectWhileVisible(active, initial = goalsFlow.value)
+    // Keep the privacy boundary current even while the drawer is closed. A retained,
+    // unprotected snapshot could otherwise expose a newly locked chat on the first frame.
+    val trackedGoals by goalsFlow.collectAsState()
     val goalSessionIds = remember(trackedGoals) { trackedGoals.mapNotNull { it.sessionId }.toSet() }
+    val protected by SessionAccess.protected.collectAsState()
+    val protectedSessions = remember(protected, trackedGoals) { protectedDrawerSessions(protected, trackedGoals) }
+    // nanoMuse: aggregate live activity once for all rows, only while the drawer is open.
+    val localWaitingSessions by RiskGate.waitingSessions.collectWhileVisible(active, initial = RiskGate.waitingSessions.value)
+    val localActiveSessions by SessionActivityTracker.activeSessions.collectWhileVisible(active, initial = SessionActivityTracker.activeSessions.value)
+    val localSessionTools by SessionActivityTracker.sessionTools.collectWhileVisible(active, initial = SessionActivityTracker.sessionTools.value)
+    val remoteWorking by ConversationSync.working.collectWhileVisible(active, initial = ConversationSync.working.value)
+    val nowSeconds by produceState(System.currentTimeMillis() / 1000, active, remoteWorking.isEmpty()) {
+        if (!active) return@produceState
+        value = System.currentTimeMillis() / 1000
+        if (remoteWorking.isEmpty()) return@produceState
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis() / 1000
+        }
+    }
+    val activities = remember(
+        protectedSessions, localWaitingSessions, localActiveSessions, localSessionTools, remoteWorking, nowSeconds,
+    ) {
+        (localWaitingSessions + localActiveSessions + remoteWorking.keys).associateWith { id ->
+            resolveChatRowActivity(
+                sessionId = id,
+                protectedSessions = protectedSessions,
+                localWaitingSessions = localWaitingSessions,
+                localActiveSessions = localActiveSessions,
+                localSessionTools = localSessionTools,
+                remoteWorking = remoteWorking,
+                nowSeconds = nowSeconds,
+            )
+        }
+    }
+    fun activityFor(id: String?): ChatRowActivity = activities[id] ?: ChatRowActivity.Idle
+    val mainActivity = activityFor(mainSessionId)
     // nanoMuse: a chat from another device of the account is the same chat here (contract C8) — no
     // badge per chat; the turns written elsewhere carry "From Pixel 8" in the bubble instead
-    val sideChats = remember(sessions, mainSessionId, query) {
-        sessions
-            .filter { it.id != mainSessionId }
-            .filter { query.isBlank() || (it.title ?: "").contains(query, ignoreCase = true) }
-            .sortedWith(compareByDescending<ChatSessionEntity> { it.pinnedAt ?: 0L }.thenByDescending { it.updatedAt })
+    val sideChats = remember(sessions, mainSessionId, query, activities) {
+        sortSideChatsByActivity(
+            items = sessions
+                .filter { it.id != mainSessionId }
+                .filter { query.isBlank() || (it.title ?: "").contains(query, ignoreCase = true) },
+            idOf = { it.id },
+            pinnedAtOf = { it.pinnedAt },
+            updatedAtOf = { it.updatedAt },
+            activityOf = ::activityFor,
+        )
     }
     // #959: bulk "Delete all side chats" must never wipe tracked goal sessions.
     val deletableSideChatIds = remember(sideChats, goalSessionIds) {
@@ -197,18 +249,30 @@ fun SideChatDrawer(
         ) {
             Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
             Spacer(Modifier.size(14.dp))
-            Text(
-                text = stringResource(R.string.nm_drawer_main_chat),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = nmInk,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.nm_drawer_main_chat),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = nmInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (active) {
+                    ChatActivitySubtitle(
+                        activity = mainActivity,
+                        workingColor = nmMuted,
+                        approvalColor = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (active) {
-                    io.github.nanomuse.ui.chat.ChatRunningIndicator(mainSessionId, nmMuted)
+                    ChatActivityMark(
+                        activity = mainActivity,
+                        workingColor = nmMuted,
+                        approvalColor = MaterialTheme.colorScheme.error,
+                    )
                     io.github.nanomuse.ui.chat.UnreadReplyDot(mainSessionId)
                 }
             }
@@ -413,6 +477,7 @@ fun SideChatDrawer(
                     SideChatRow(
                         session = session,
                         active = active,
+                        activity = activityFor(session.id),
                         selected = session.id == currentSessionId,
                         selectedFill = nmRowSelected,
                         ink = nmInk,
@@ -595,6 +660,7 @@ fun SideChatDrawer(
 private fun SideChatRow(
     session: ChatSessionEntity,
     active: Boolean,
+    activity: ChatRowActivity,
     selected: Boolean,
     selectedFill: androidx.compose.ui.graphics.Color,
     ink: androidx.compose.ui.graphics.Color,
@@ -617,7 +683,6 @@ private fun SideChatRow(
                 .padding(horizontal = 14.dp, vertical = 11.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-
                 Text(
                     text = session.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nm_drawer_untitled),
                     fontSize = 15.sp,
@@ -625,10 +690,21 @@ private fun SideChatRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (active) {
+                    ChatActivitySubtitle(
+                        activity = activity,
+                        workingColor = muted,
+                        approvalColor = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (active) {
-                    io.github.nanomuse.ui.chat.ChatRunningIndicator(session.id, muted)
+                    ChatActivityMark(
+                        activity = activity,
+                        workingColor = muted,
+                        approvalColor = MaterialTheme.colorScheme.error,
+                    )
                     io.github.nanomuse.ui.chat.UnreadReplyDot(session.id)
                 }
             }

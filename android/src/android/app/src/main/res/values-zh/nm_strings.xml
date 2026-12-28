@@ -370,8 +370,13 @@
     <string name="nm_avatar_use_this">就用这个</string>
     <string name="nm_avatar_use_this_hint">接下来会在后台以它为底画出各个状态：干活、等你、搞定、出错。</string>
     <string name="nm_avatar_footer">图片放在这台手机上 App 自己的存储里，文件管理器打不开。菜单里的「保存到相册」会把形象、它的各个状态和视频复制到相册的 nanoMuse/avatar 下。每换一次形象会向你的服务商要五张图：你选的那张加四个状态。</string>
+    <string name="nm_own_photo_choose">选择照片</string>
+    <string name="nm_own_photo_picker_unavailable">无法打开手机上的照片选择器。</string>
+    <string name="nm_own_photo_remove">移除照片</string>
+    <string name="nm_own_photo_local">照片只保存在这台手机上，显示时会替代账号形象。如果你选了自己的视频，会优先播放视频。</string>
+    <string name="nm_own_photo_failed">无法更新照片，请检查图片文件和手机剩余存储空间。</string>
     <string name="nm_own_clip_title">你自己的视频</string>
-    <string name="nm_own_clip_body">一段你自己的短视频会作为待机时的形象播放，其他状态也沿用它。MP4 或 MOV，H.264 视频，最长 15 秒、最大 30 MB；静音循环播放。</string>
+    <string name="nm_own_clip_body">待机时静音循环播放。其他状态没有单独设置视频时，也会播放这段。支持 H.264 编码的 MP4 或 MOV，以及动态 GIF，最长 15 秒，最大 30 MB。</string>
     <string name="nm_own_clip_on">你的视频已启用，所有状态都播放它；需要静态图的地方仍用画好的图片。「默认形象」可移除它。</string>
     <string name="nm_own_clip_local">视频只保存在这台手机上，不会上传到 nanoMuse Cloud，也不会同步到你的其他设备。</string>
     <string name="nm_own_clip_choose">选择视频</string>
@@ -384,10 +389,11 @@
     <string name="nm_own_clip_preview_body">作为形象时就是这样播放的：静音、循环、裁成圆形。</string>
     <string name="nm_own_clip_details">%1$d 秒 · %2$s</string>
     <string name="nm_own_clip_use">使用</string>
-    <string name="nm_own_clip_refused_format">这个文件无法在这里使用。请选择 MP4 或 MOV（H.264 视频），最长 15 秒、最大 30 MB。</string>
+    <string name="nm_own_clip_refused_format">这个文件无法在这里使用。请选择 H.264 编码的 MP4、MOV 或动态 GIF，最长 15 秒、最大 30 MB。</string>
     <string name="nm_own_clip_refused_long">这段视频长 %1$d 秒。上限是 15 秒，以及 30 MB。</string>
     <string name="nm_own_clip_refused_large">这段视频有 %1$s。上限是 30 MB，以及 15 秒。</string>
     <string name="nm_own_clip_unreadable">无法读取这段视频，请换一段试试。</string>
+    <string name="nm_own_clip_save_failed">视频未能保存。请重新选择视频再试。</string>
     <string name="nm_a11y_own_clip_preview">你的视频预览</string>
 
     <!-- 首次运行 -->
@@ -987,6 +993,7 @@
     <string name="nm_devices_forget_sub">把这台设备从列表里去掉。它下次用这个账号登录时会重新出现。</string>
     <string name="nm_devices_how">在聊天里直接说就行：「在我 Mac 上列一下下载文件夹」「让电脑把项目编译一遍，把日志发给我」。需要确认的事会在这台手机上弹卡片。</string>
     <!-- 0.1.21: hub and coding errors in words; the devices row when the relay refuses -->
+    <string name="nm_shell_timeout_reset">命令在 %1$d 秒后超时。下一条命令会使用新的 Shell。原任务可能仍在运行，重试前请先确认。</string>
     <string name="nm_hub_err_disconnected">现在没有连上中继。</string>
     <string name="nm_hub_err_timeout">电脑没有及时回应。</string>
     <string name="nm_hub_err_device_offline">那台电脑不在线。</string>
@@ -1493,6 +1500,8 @@
     <string name="nm_hands_overlay_scale_title">悬浮窗大小</string>
     <string name="nm_tts_final_only_title">仅朗读最终回复</string>
     <string name="nm_tts_final_only_sub">开启朗读回复时，跳过工具播报与中间步骤说明</string>
+    <string name="nm_tts_missing">未找到朗读引擎。请在手机设置中搜索「文字转语音」，安装或启用引擎。</string>
+    <string name="nm_tts_not_ready">系统朗读尚未就绪。请在手机的「文字转语音」设置中检查首选引擎，然后重试。</string>
     <string name="nm_voice_input_button_title">显示内置语音输入按钮</string>
     <string name="nm_voice_input_button_sub">默认关闭，建议直接使用手机输入法语音转文字；开启后可在输入框右侧打开内置语音面板</string>
     <string name="nm_table_fullscreen_title">表格</string>
@@ -1652,4 +1661,8 @@
     <string name="nm_quick_pet_title">Mera 快捷互动</string>
     <string name="nm_quick_pet_close">关闭 Mera 快捷互动</string>
     <string name="nm_quick_pet_full">打开完整养成界面</string>
+    <string name="nm_storage_delete_items">删除所选项目及文件夹中的全部内容？删除后无法恢复。</string>
+    <string name="nm_storage_clear_chats">清理所选对话的文件后无法恢复。聊天记录和粘贴的正文会保留，其他对话还在使用或归属不明的媒体也会保留。</string>
+    <string name="nm_storage_delete_failed">部分项目未能删除，请检查列表后重试。</string>
+    <string name="nm_storage_read_failed">无法读取此文件夹。</string>
 </resources>

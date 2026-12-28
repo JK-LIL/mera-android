@@ -386,8 +386,13 @@
     <string name="nm_avatar_use_this">Использовать этот</string>
     <string name="nm_avatar_use_this_hint">Дальше из него в фоне рисуются настроения: работает, ждёт, готово, ошибка.</string>
     <string name="nm_avatar_footer">Картинки лежат в собственном хранилище приложения на этом телефоне, которое не откроет ни один файловый менеджер. «Сохранить в галерею» в меню копирует образ, его настроения и клипы в Pictures и Movies в папку nanoMuse/avatar. Каждый образ стоит пять изображений у вашего провайдера: одно выбранное плюс четыре настроения.</string>
+    <string name="nm_own_photo_choose">Выбрать фото</string>
+    <string name="nm_own_photo_picker_unavailable">Не удалось открыть окно выбора фото на этом телефоне.</string>
+    <string name="nm_own_photo_remove">Убрать фото</string>
+    <string name="nm_own_photo_local">Фото останется только на этом телефоне. Оно заменяет аватар аккаунта, кроме тех случаев, когда воспроизводится ваш клип.</string>
+    <string name="nm_own_photo_failed">Не удалось обновить фото. Проверьте файл изображения и свободное место на телефоне.</string>
     <string name="nm_own_clip_title">Ваш собственный клип</string>
-    <string name="nm_own_clip_body">Короткое видео из вашей галереи играет как лицо в покое, а остальные состояния тоже используют его. MP4 или MOV с видео H.264, не длиннее 15 секунд и не больше 30 МБ; играет без звука, по кругу.</string>
+    <string name="nm_own_clip_body">Клип повторяется без звука в покое и для настроений без своего ролика. Подходят MP4 или MOV (рекомендуем H.264) и анимированный GIF, не более 15 секунд и 30 МБ.</string>
     <string name="nm_own_clip_on">Ваш клип включён и играет в каждом состоянии; там, где показывается неподвижная картинка, по-прежнему используются нарисованные. «Лицо по умолчанию» убирает его.</string>
     <string name="nm_own_clip_local">Клип остаётся на этом телефоне. Он не загружается в nanoMuse Cloud и не синхронизируется с другими вашими устройствами.</string>
     <string name="nm_own_clip_choose">Выбрать клип</string>
@@ -400,10 +405,11 @@
     <string name="nm_own_clip_preview_body">Так он играет как лицо: без звука, по кругу, обрезанный до круга.</string>
     <string name="nm_own_clip_details">%1$d с · %2$s</string>
     <string name="nm_own_clip_use">Использовать</string>
-    <string name="nm_own_clip_refused_format">Этот файл здесь не подходит. Выберите MP4 или MOV с видео H.264, не длиннее 15 секунд и не больше 30 МБ.</string>
+    <string name="nm_own_clip_refused_format">Этот файл здесь не подходит. Выберите MP4 или MOV с видео H.264 либо анимированный GIF, не длиннее 15 секунд и не больше 30 МБ.</string>
     <string name="nm_own_clip_refused_long">Этот клип длится %1$d с. Предел 15 секунд, и 30 МБ.</string>
     <string name="nm_own_clip_refused_large">Этот клип весит %1$s. Предел 30 МБ, и 15 секунд.</string>
     <string name="nm_own_clip_unreadable">Не удалось прочитать клип. Попробуйте другой.</string>
+    <string name="nm_own_clip_save_failed">Не удалось сохранить видео. Выберите его ещё раз, чтобы повторить попытку.</string>
     <string name="nm_a11y_own_clip_preview">Предпросмотр вашего клипа</string>
 
     <!-- First run (Muse-style welcome; the steps are OpenMinis' provider and model screens) -->
@@ -1034,6 +1040,7 @@
     <string name="nm_devices_how">В чате просто попросите: «на моём Mac покажи папку загрузок», «скажи моему ПК собрать проект и прислать мне лог». Подтверждения показываются на этом телефоне.</string>
 
     <!-- 0.1.21: hub and coding errors in words; the devices row when the relay refuses -->
+    <string name="nm_shell_timeout_reset">Время ожидания команды истекло через %1$d с. Следующая команда запустится в новой оболочке. Перед повтором проверьте, не выполняется ли ещё задача.</string>
     <string name="nm_hub_err_disconnected">Сейчас нет подключения к хабу.</string>
     <string name="nm_hub_err_timeout">Компьютер не ответил вовремя.</string>
     <string name="nm_hub_err_device_offline">Этот компьютер не в сети.</string>
@@ -1517,6 +1524,8 @@
     <string name="nm_hands_overlay_chat_only_sub">Без плавающего окна во время работы; появляется только для подтверждения или передачи управления</string>
     <string name="nm_tts_final_only_title">Читать только итоговый ответ</string>
     <string name="nm_tts_final_only_sub">Пропускать озвучку инструментов и промежуточных шагов</string>
+    <string name="nm_tts_missing">Синтезатор речи не найден. Установите или включите его в настройках синтеза речи на устройстве.</string>
+    <string name="nm_tts_not_ready">Системный голос ещё не готов. Проверьте выбранный синтезатор речи в настройках устройства и повторите попытку.</string>
     <string name="nm_table_fullscreen_title">Таблица</string>
     <string name="nm_table_fullscreen_open">Открыть таблицу на весь экран</string>
     <string name="nm_table_landscape">Переключить в альбомный режим</string>
@@ -1688,4 +1697,8 @@
     <string name="nm_quick_pet_title">Быстрое взаимодействие с Мерой</string>
     <string name="nm_quick_pet_close">Закрыть быстрое взаимодействие с Мерой</string>
     <string name="nm_quick_pet_full">Открыть полную страницу ухода</string>
+    <string name="nm_storage_delete_items">Удалить выбранные объекты вместе со всем содержимым папок? Это действие нельзя отменить.</string>
+    <string name="nm_storage_clear_chats">Удаление файлов выбранных чатов нельзя отменить. Сообщения и вставленный текст сохранятся, как и медиафайлы, которые используются в других чатах или чью принадлежность не удалось определить.</string>
+    <string name="nm_storage_delete_failed">Не удалось удалить некоторые объекты. Проверьте список и повторите попытку.</string>
+    <string name="nm_storage_read_failed">Не удалось прочитать эту папку.</string>
 </resources>
