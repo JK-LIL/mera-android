@@ -488,10 +488,17 @@ the model no longer receives every original detail on each call.
   the original answer. A new **Compact now** starts a fresh summary attempt. Closing the
   interruption panel discards the saved progress.
 
-A failed early summary or one that does not shrink the request can leave enough room for
-an outgoing turn. Requests that cannot be reduced enough are blocked. When only the
-calibrated estimate crosses the reserve and the uncalibrated estimate still fits, the run
-can make one request to check the estimate. A run can attempt automatic summarization up
+Generating a summary does not guarantee that it can replace the original context. If the
+summary and the messages kept with it are not shorter than the original, the panel reports
+**Summary generated but not used** and keeps the original context. When both estimates are
+available, it shows the before and proposed token counts. These are estimates of conversation
+context, including the summary as it would be sent and any images, but not fixed instructions
+or tool definitions. They are not model-reported usage. This result is distinct from an
+interrupted or failed summary. If the outgoing request still fits, the turn can continue
+without a new summary. Requests that cannot be reduced enough are blocked.
+
+When only the calibrated estimate crosses the reserve and the uncalibrated estimate still
+fits, the run can make one request to check the estimate. A run can attempt automatic summarization up
 to three times. Each summary attempt can make up to six model calls, times out after 120
 seconds without a stream chunk and has a 900-second limit covering segments and retries.
 
@@ -506,13 +513,16 @@ chat whose title was saved as a JSON fragment repairs it locally when a prompt i
 
 A summary separates background and completed work from the current request, its unfinished
 steps and the next action. When no task is active, those task sections say so instead of
-reviving old requests. After summarization, optional older turns are replayed only within the
-budget left by the fixed prompt, summary and protected current turn. That budget changes with
-the active model and request rather than staying at 8k. For a very long single task, the
-checkpoint replaces covered older steps while the full user request and recent complete tool
-iterations remain. The latest question and retained tool pairs stay intact even when that
-protected tail alone is too large; the context guard then
-decides whether it can be sent. Structured follow-ups and attachments also carry the summary.
+reviving old requests. After summarization, the app can include some older messages alongside
+the summary, but only within the active model's budget and using part of the space actually
+freed by the summary. If including older messages prevents a reduction, the app checks the
+summary with only the required history, without asking the model for another summary. The app
+uses the same replay rules for newly saved summaries when reopening the chat and preparing
+later requests.
+Messages after the summary's cutoff are not replaced by the summary. For a long task, the
+checkpoint replaces covered older steps while the full user request, its attachments and recent
+complete tool iterations remain. If required history alone is too large, the capacity check
+still decides whether it can be sent. Structured follow-ups and attachments also carry the summary.
 Notices follow the app language. This Android loop is independent of the Python runtime's
 task budgets.
 

@@ -14,6 +14,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Fixed a chat compaction issue where including older messages already covered by the summary could cancel out its savings. Kept the original chat history. When a completed summary still did not shorten the context, the panel explained why it was not used and showed both token estimates when available.
+
+  修复了聊天压缩后重复发送已被摘要覆盖的旧消息、抵消压缩收益的问题。保留原聊天记录。完整摘要仍未缩短上下文时，面板说明未采用的原因，并在两项估算都可用时显示采用前后的预计 token 数。
+
 - Added Android chat compaction progress, a stop control, and a resume action for valid local checkpoints. Resuming continued the summary without resending the original chat message. Separated one-turn compaction, automatic compaction and one-time direct send, and kept the capacity check in all three paths. Incomplete summaries no longer replaced the previous summary.
 
   Android 聊天增加了压缩进度和停止操作，有有效本机断点时可继续压缩，不会重发原聊天消息。区分了单次压缩、自动压缩和仅本次直接发送，三种方式均保留容量检查。未完成的摘要不会替换旧摘要。
