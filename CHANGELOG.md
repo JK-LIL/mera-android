@@ -28,6 +28,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added an opt-in Prompt Injection Assistant with a one-time reminder on the first eligible local send after reopening the app, a three-hour default interval and a read-only chat record. Added independent off, on-demand tool and persistent prompt modes for device time and manually configured Open-Meteo city weather, and two placements for a custom prompt.
+
+  新增可选择开启的提示词注入助手。回访达到间隔后，在重开 App 后第一次符合条件的本机发送中附上一次提醒，并在聊天里显示只读记录，默认间隔为 3 小时。设备时间和手填城市的 Open-Meteo 天气可分别选关闭、按需工具或常驻提示，自定义提示词可选两个放置位置。
+
 - Fixed a chat compaction issue where including older messages already covered by the summary could cancel out its savings. Kept the original chat history. When a completed summary still did not shorten the context, the panel explained why it was not used and showed both token estimates when available.
 
   修复了聊天压缩后重复发送已被摘要覆盖的旧消息、抵消压缩收益的问题。保留原聊天记录。完整摘要仍未缩短上下文时，面板说明未采用的原因，并在两项估算都可用时显示采用前后的预计 token 数。

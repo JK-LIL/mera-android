@@ -172,6 +172,46 @@ is described in [MERALAB.md](../MERALAB.md).
   behind the chat is not the character's name. If you explicitly ask which model
   or service is answering, the assistant uses the information it has and says
   when it does not know. Existing custom names and personalities are unchanged.
+- **Prompt Injection Assistant.** Open **Settings → Prompt Injection Assistant**.
+  The options are saved on this phone and work independently. They are off by
+  default and apply to new messages you send from chat on this phone. Tap
+  **Save** under a field after editing the interval, city or custom text.
+
+  **Revisit time reminder** can also be switched on or off near the bottom of
+  the chat drawer. In Settings, **Reminder threshold (hours)** accepts 1 to
+  168, with 3 as the default. When the app returns to the foreground, it measures
+  the gap since the last completed reply to a message you sent on this phone.
+  If the gap meets the threshold, the first eligible new send adds a one-time
+  reminder for the model.
+  Opening the app alone does not send anything, and leaving it in the foreground
+  does not count as reopening it. Drafts, retries, scheduled runs and remote
+  messages do not trigger the reminder. The chat shows a read-only tool record
+  next to the message you sent, not a separate message or a model tool call.
+  The record stays visible in chat history, but the reminder itself does not
+  become part of the history sent on later turns. Reopening again cannot repeat
+  the reminder for the same completed reply.
+
+  **Device time** and **City weather** each offer **Off**, **On-demand tool**
+  and **Persistent prompt**. In tool mode, a model that supports tools can ask
+  for the data when needed. In persistent prompt mode, the app adds available
+  data to the request without asking the model to call a tool. Device time uses
+  the phone's clock and time zone. Turning it off leaves the app's existing date
+  information unchanged.
+
+  Enter a city by hand for weather. The app sends the city name to Open-Meteo
+  and uses the resulting city coordinates to get the current temperature and
+  conditions. It does not read your device's location or ask for location
+  permission. In persistent prompt mode, the app uses a fresh cached result and
+  sends without waiting if there is none. If the city is blank or data is
+  unavailable, chat still works without weather. An on-demand tool call that
+  cannot get data reports it as unavailable.
+
+  **Custom persistent prompt** has its own switch. Under **Custom prompt
+  placement**, **After the persona** adds your text after the character
+  description in the system prompt, before the conversation history. **At the
+  bottom of context** adds it at the end of the current user message in the
+  request. In either position it goes to your configured model without changing
+  the saved message text or `SOUL.md`.
 - **Drink requests in chat.** In an ordinary chat open on this phone, Mera can
   ask for a specific drink when the model supports tool calls. The card shows
   the drink's name and icon, and what approving it will do. If the backpack has
