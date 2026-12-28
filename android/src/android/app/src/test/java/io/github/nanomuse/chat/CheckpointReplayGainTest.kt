@@ -162,6 +162,27 @@ class CheckpointReplayGainTest {
         assertSingleSummary(replay)
     }
 
+    @Test fun `zero optional replay keeps the latest complete unsigned tool iteration`() {
+        val request = user("current", "Compare the two read operations.")
+        val oldCall = call("old-unsigned")
+        val oldResult = result("old-unsigned", "Earlier synthetic output. ".repeat(500))
+        val latestCall = call("latest-unsigned")
+        val latestResult = result("latest-unsigned", "Most recent synthetic output.")
+        val covered = conversation(1..12) + listOf(request, oldCall, oldResult, latestCall, latestResult)
+        val mandatory = CheckpointReplay.plan(covered, emptyList(), wrapped, largeWindow,
+            allowOptional = false)
+        assertEquals(0, mandatory.optionalReplayTokens)
+        assertEquals(listOf(request, latestCall, latestResult), mandatory.messages.dropLast(1))
+        assertSingleSummary(mandatory.messages)
+        assertTrue(measure(mandatory.messages) < measure(covered))
+
+        val restoredCap = CheckpointReplay.optionalTokenCap(CheckpointReplay.BOUNDED_REPLAY_MARKER, 0)
+        val reloaded = CheckpointReplay.plan(covered.map { it.copy() }, emptyList(), wrapped, largeWindow,
+            maxOptionalTokens = restoredCap)
+        assertEquals(mandatory.messages, reloaded.messages)
+        assertEquals(0, reloaded.optionalReplayTokens)
+    }
+
     @Test fun `covered latest tool pair keeps its result image and provider signature intact`() {
         val request = user("current", "Use the identified document")
         val signed = call("signed", "fixture-signature")
