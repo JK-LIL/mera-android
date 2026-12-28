@@ -1117,6 +1117,8 @@ class ChatViewModel(
         val canResume: Boolean,
         val reason: CompactInterruptionReason,
         val progress: CompactProgress? = null,
+        val beforeTokens: Int? = null, // nanoMuse: same estimated context on both sides of a no-gain comparison.
+        val afterTokens: Int? = null,
     )
     private val _compactInterruption = MutableStateFlow<CompactInterruption?>(null)
     val compactInterruption: StateFlow<CompactInterruption?> = _compactInterruption.asStateFlow()
@@ -1172,6 +1174,11 @@ class ChatViewModel(
     private val nmCalibrationStore by lazy { ContextCalibrationStore(context) }
     private var nmHistoryBudget: ContextBudget.Plan? = null
     private var nmHistoryCalibration = ContextEstimate.Calibration()
+    // nanoMuse: image byte arrays are immutable and use identity equality. The cache owns no image bytes.
+    private val nmReplayImageCosts = java.util.WeakHashMap<ByteArray, Int>()
+    private fun nmReplayImageTokens(bytes: ByteArray): Int = synchronized(nmReplayImageCosts) {
+        nmReplayImageCosts.getOrPut(bytes) { BPETokenizer.countImageTokens(bytes) }
+    }
 
     /**
      * Does the CURRENTLY RESOLVED main model natively consume image pixels?
@@ -2102,6 +2109,7 @@ class ChatViewModel(
         anchorIdxOverride: Int? = null,
         turnProvider: LLMProvider? = null,
         resume: CompactCheckpointMetadata? = null,
+        activeReplayBudget: ContextBudget.Plan? = null, // nanoMuse: includes the actual route's fixed request cost.
         onFinished: ((Boolean) -> Unit)? = null,
     ) {
         val route = CompactRoute.resolve(turnProvider, currentProvider, _activeEntryId.value)
@@ -2142,6 +2150,7 @@ class ChatViewModel(
             var identity: CompactCheckpointMetadata? = null
             var interruption = CompactInterruptionReason.FAILED
             var preserve = false
+            var gain: CheckpointReplay.Decision? = null // nanoMuse: only compare fully generated replacements.
             try {
                 val source = withContext(Dispatchers.IO) {
                     nmCompactSource(sid, route, routeKey, anchorId, active, previous,
@@ -2220,21 +2229,49 @@ class ChatViewModel(
                     } ?: throw io.github.nanomuse.chat.CompactSummaryDeadlineException()
                 }
                 if (summary.isEmpty() || !matchesAttempt()) return@launch
+                // nanoMuse: compare the same captured transcript/model, with the same image budget.
+                // If the optional replay offsets the gain, shrink it locally before rejecting.
+                val currentSummary = _compactSummary.value
+                val plan = (activeReplayBudget ?: nmHistoryBudget?.takeIf { route.provider === currentProvider })
+                    ?.takeIf { it.window == source.window }
+                    ?: ContextBudget.forModel(source.window, source.maxOutput)
+                val calibration = nmHistoryCalibration.snapshot()
+                val decision = withContext(Dispatchers.Default) {
+                    val imageTokens = ::nmReplayImageTokens
+                    val estimator = CheckpointReplay.Estimator(imageTokens)
+                    fun measure(messages: List<LLMMessage>): Int = estimator.total(
+                        applyRequestImageBudget(dropOrphanedToolParts(messages), preview = true),
+                    )
+                    val replayCalibration = ContextEstimate.Calibration(calibration)
+                    val before = measure(effectiveAgentHistoryUncounted(currentSummary, previous, history,
+                        plan, replayCalibration, imageTokens))
+                    val anchorIdx = history.indexOfLast { it.dbMessageId == anchorId }
+                    val covered = history.subList(0, anchorIdx + 1)
+                    val uncovered = history.subList(anchorIdx + 1, history.size)
+                    val wrapped = CheckpointReplay.wrapSummary(summary)
+                    val candidate = CheckpointReplay.plan(covered, uncovered, wrapped, plan, replayCalibration, imageTokens)
+                    CheckpointReplay.choose(before, candidate, ::measure) {
+                        CheckpointReplay.plan(covered, uncovered, wrapped, plan, replayCalibration, imageTokens,
+                            allowOptional = false)
+                    }
+                }
+                gain = decision
+                AppLogger.info(TAG, "[Compact] gain before=${decision.beforeTokens} after=${decision.afterTokens} " +
+                    "covered=${decision.plan.coveredTokens} replay=${decision.plan.replayTokens} " +
+                    "optional=${decision.plan.optionalReplayTokens} accepted=${decision.accepted}")
+                val optionalCap = decision.acceptedOptionalTokens
+                if (optionalCap == null) {
+                    interruption = CompactInterruptionReason.NO_REDUCTION
+                    return@launch
+                }
                 val marker = CompactMarkerEntity(
                     id = java.util.UUID.randomUUID().toString(), sessionId = sid, summary = summary,
                     firstKeptSortOrder = Int.MAX_VALUE, compactedCount = source.messages.size,
                     createdAt = maxOf(System.currentTimeMillis(), (previous?.createdAt ?: 0L) + 1),
-                    lastCompactedMessageId = anchorId, version = 2,
+                    // nanoMuse: v3 is still ID-anchored; the legacy UI-sort slot stores the accepted raw optional cap.
+                    uiBoundarySortOrder = optionalCap, lastCompactedMessageId = anchorId,
+                    version = CheckpointReplay.BOUNDED_REPLAY_MARKER,
                 )
-                val before = effectiveAgentHistory()
-                val after = dropOrphanedToolParts(effectiveAgentHistoryUncounted(summary, marker))
-                val smaller = withContext(Dispatchers.Default) {
-                    ContextEstimate.request(after) < ContextEstimate.request(before)
-                }
-                if (!smaller) {
-                    interruption = CompactInterruptionReason.NO_REDUCTION
-                    return@launch
-                }
                 _compactProgress.value = _compactProgress.value?.copy(phase = CompactPhase.SAVING)
                 if (!matchesAttempt()) return@launch
                 // A transaction protects this comparison and insert even against a separate sync writer.
@@ -2302,7 +2339,9 @@ class ChatViewModel(
                             }
                             if (ownsAttempt() && !installed) {
                                 nmResumableCompact = saved
-                                _compactInterruption.value = CompactInterruption(saved != null, interruption, _compactProgress.value)
+                                val rejectedGain = gain?.takeIf { interruption == CompactInterruptionReason.NO_REDUCTION }
+                                _compactInterruption.value = CompactInterruption(saved != null, interruption, _compactProgress.value,
+                                    beforeTokens = rejectedGain?.beforeTokens, afterTokens = rejectedGain?.afterTokens)
                             }
                         }
                     } finally {
@@ -2745,98 +2784,36 @@ class ChatViewModel(
     private fun effectiveAgentHistoryUncounted(
         summary: String? = _compactSummary.value,
         marker: CompactMarkerEntity? = _cachedLatestMarker,
+        history: List<LLMMessage> = agentHistory,
+        budget: ContextBudget.Plan? = nmHistoryBudget,
+        calibration: ContextEstimate.Calibration = nmHistoryCalibration,
+        imageTokens: (ByteArray) -> Int = ::nmReplayImageTokens,
     ): List<LLMMessage> {
-        // No compact in play → return full history untouched.
-        if (summary.isNullOrBlank() || marker == null) return agentHistory.toList()
+        if (summary.isNullOrBlank() || marker == null) return history.toList()
+        val summaryWrappedText = CheckpointReplay.wrapSummary(summary)
 
-        val summaryWrappedText = "<context-summary>\n" +
-            "The following is a summary of the earlier conversation that was compacted to save context space.\n" +
-            // nanoMuse: the checkpoint can carry current work across an in-loop compaction.
-            "Completed work is background. Resume only the explicitly active task if it still agrees with the latest user request. New user instructions take precedence; never revive completed, cancelled or superseded work. Avoid repeating tools whose results are already available.\n\n" +
-            summary +
-            "\n</context-summary>"
-
-        // ─── v2 markers (id-only anchor model) ─────────────────────────
-        //
-        // anchor = lastCompactedMessageId. What we send to the model:
-        //   1. budgeted recent user-text turns BEFORE
-        //      anchor (inclusive of anchor) — recent verbatim warm-up
-        //   2. the summary, INLINED as a `<context-summary>` text part
-        //      prepended to the first user message AFTER anchor (preserves
-        //      strict role alternation — no synthetic standalone user turn)
-        //   3. all messages strictly after anchor (the kept-tail "active"
-        //      region — typically empty right after compact, populated as
-        //      the user sends new prompts)
-        //
-        // If anchor unresolvable, degrade to full history (over-inform
-        // beats summary-only; the M-Team session bug taught us that a lone
-        // summary message paired with hot tools makes the model loop).
+        // nanoMuse: v2 and newer are ID-anchored. Apply the same plan at commit,
+        // reload and every outbound request, capped by the marker's accepted replay.
         if (marker.version >= 2) {
             val anchorId = marker.lastCompactedMessageId?.takeIf { it.isNotEmpty() }
-            val anchorIdx = anchorId?.let { id ->
-                agentHistory.indexOfLast { it.dbMessageId == id }
-            } ?: -1
+            val anchorIdx = anchorId?.let { anchor -> history.indexOfLast { it.dbMessageId == anchor } } ?: -1
             if (anchorIdx < 0) {
-                Log.w(TAG, "[Compact] effectiveAgentHistory v2: anchorId=${anchorId?.take(8) ?: "nil"} not in agentHistory(size=${agentHistory.size}) — degrading to full history (no summary)")
-                return agentHistory.toList()
+                Log.w(TAG, "[Compact] effectiveAgentHistory: marker anchor unavailable; returning full history")
+                return history.toList()
             }
-
-            // nanoMuse: budget whole optional replay turns after charging the checkpoint,
-            // fixed instructions and all post-anchor messages. No 100-message cutoff or
-            // silent removal of >1k tool results from the active task.
-            val postAnchor = agentHistory.drop(anchorIdx + 1)
-            // nanoMuse: an internal Continue reminder does not make the real request optional.
-            val hasNewUser = postAnchor.any(ContextTurns::isUserRequest)
-            val plan = nmHistoryBudget ?: ContextBudget.forModel(
+            val modelBudget = budget ?: ContextBudget.forModel(
                 effectiveContextWindowTokens() ?: 128_000,
-                currentProvider?.let { it.effectiveMaxOutputTokens(it.model) } ?: 16_384,
+                currentProvider?.let { it.effectiveMaxOutputTokens(nmResolvedModel(it)) } ?: 16_384,
             )
-            val reserved = nmHistoryCalibration.estimate(ContextEstimate.request(
-                postAnchor + LLMMessage(LLMMessage.Role.USER, summaryWrappedText),
-                imageTokens = BPETokenizer::countImageTokens,
-            ))
-            val replayBudget = plan.replayBudget(reserved)
-            val wholeTurns = CompactHistory.retainRecentTurns(
-                agentHistory.subList(0, anchorIdx + 1),
-                maxTokens = replayBudget,
-                keepNewestTurn = !hasNewUser,
-                // nanoMuse: a manual anchor can separate a call from its uncovered result.
-                requiredToolIds = CompactHistory.externalToolResultIds(postAnchor),
-            ) { messages ->
-                nmHistoryCalibration.estimate(ContextEstimate.request(
-                    messages, imageTokens = BPETokenizer::countImageTokens,
-                ))
-            }
-            // nanoMuse: the checkpoint covers the old steps of a very long single task.
-            // Replaying its entire tool chain would undo the space the summary recovered.
-            val recent = CheckpointReplay.retainCovered(wholeTurns, replayBudget) { messages ->
-                nmHistoryCalibration.estimate(ContextEstimate.request(
-                    messages, imageTokens = BPETokenizer::countImageTokens,
-                ))
-            }
-            val result = recent.toMutableList()
-
-            val firstUserOffset = postAnchor.indexOfFirst(ContextTurns::isUserRequest)
-            if (firstUserOffset >= 0) {
-                if (firstUserOffset > 0) {
-                    result.addAll(postAnchor.subList(0, firstUserOffset))
-                }
-                val target = postAnchor[firstUserOffset]
-                // nanoMuse: providers read structured parts when present, so inject there too (#719).
-                val injected = CompactHistory.prependSummary(target, summaryWrappedText)
-                result.add(injected)
-                if (firstUserOffset + 1 < postAnchor.size) {
-                    result.addAll(postAnchor.subList(firstUserOffset + 1, postAnchor.size))
-                }
-            } else {
-                // Rare: no user message after anchor. Append everything
-                // post-anchor (typically empty) then a standalone summary
-                // user turn. Safe — no later user follows it to break
-                // alternation.
-                result.addAll(postAnchor)
-                result.add(LLMMessage(role = LLMMessage.Role.USER, content = summaryWrappedText))
-            }
-            return result
+            return CheckpointReplay.plan(
+                covered = history.subList(0, anchorIdx + 1),
+                postAnchor = history.subList(anchorIdx + 1, history.size),
+                wrappedSummary = summaryWrappedText,
+                budget = modelBudget,
+                calibration = calibration,
+                imageTokens = imageTokens,
+                maxOptionalTokens = CheckpointReplay.optionalTokenCap(marker.version, marker.uiBoundarySortOrder),
+            ).messages
         }
 
         // ─── v1 (legacy) markers ──────────────────────────────────────
@@ -2848,30 +2825,30 @@ class ChatViewModel(
             ?: (marker.boundaryMessageId?.takeIf { it.isNotEmpty() })
 
         if (firstKeptId != null) {
-            val keepStart = agentHistory.indexOfFirst { it.dbMessageId == firstKeptId }
+            val keepStart = history.indexOfFirst { it.dbMessageId == firstKeptId }
             if (keepStart >= 0) {
-                return buildList(agentHistory.size - keepStart + 1) {
+                return buildList(history.size - keepStart + 1) {
                     add(summaryHead)
-                    addAll(agentHistory.subList(keepStart, agentHistory.size))
+                    addAll(history.subList(keepStart, history.size))
                 }
             }
             // Fall through to safety net.
         } else {
             val lcmId = marker.lastCompactedMessageId?.takeIf { it.isNotEmpty() }
             val lcmIdx = lcmId?.let { id ->
-                agentHistory.indexOfLast { it.dbMessageId == id }
+                history.indexOfLast { it.dbMessageId == id }
             } ?: -1
             val postCompactStart = lcmIdx + 1
-            return buildList(agentHistory.size - postCompactStart + 1) {
+            return buildList(history.size - postCompactStart + 1) {
                 add(summaryHead)
-                if (postCompactStart < agentHistory.size) {
-                    addAll(agentHistory.subList(postCompactStart, agentHistory.size))
+                if (postCompactStart < history.size) {
+                    addAll(history.subList(postCompactStart, history.size))
                 }
             }
         }
 
-        Log.w(TAG, "[Compact] effectiveAgentHistory: marker ${marker.id.take(8)} unresolvable in agentHistory (size=${agentHistory.size}); returning full history")
-        return agentHistory.toList()
+        Log.w(TAG, "[Compact] effectiveAgentHistory: marker ${marker.id.take(8)} unresolvable in history (size=${history.size}); returning full history")
+        return history.toList()
     }
 
     /**
@@ -3104,11 +3081,14 @@ class ChatViewModel(
         }
         val systemPrompt = buildSystemPrompt()
         val fixed = ContextEstimate.request(emptyList(), systemPrompt, tools)
-        val history = applyRequestImageBudget(effectiveAgentHistory(), preview = true)
-        val newMessage = LLMMessage(LLMMessage.Role.USER, expanded)
-        val estimated = (ContextEstimate.request(history + newMessage, systemPrompt, tools, BPETokenizer::countImageTokens)
-            .toLong() + attachmentTokens).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val budget = ContextBudget.forModel(window, provider.effectiveMaxOutputTokens(model), fixed)
+        // nanoMuse: this draft is an uncovered turn, just as it will be in the prepared request.
+        val newMessage = LLMMessage(LLMMessage.Role.USER, expanded)
+        val history = applyRequestImageBudget(dropOrphanedToolParts(effectiveAgentHistoryUncounted(
+            history = agentHistory + newMessage, budget = budget,
+        )), preview = true)
+        val estimated = (ContextEstimate.request(history, systemPrompt, tools, ::nmReplayImageTokens)
+            .toLong() + attachmentTokens).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         _pendingDirectSendAllowed.value = estimated < budget.hardLimit || budget.window <= 0
         return ContextBudget.preflight(budget, estimated, com.openminis.app.data.AutoCompactPrefs.isEnabled())
     }
@@ -3187,7 +3167,7 @@ class ChatViewModel(
             appendSystemInfo(
                 context.getString(R.string.nm_context_compacting, tokens, budget.window), "compact",
             )
-            val installed = awaitCompaction(turnProvider)
+            val installed = awaitCompaction(turnProvider, budget)
             prepareAfterSummary()
             installed
         }
@@ -3209,10 +3189,10 @@ class ChatViewModel(
      * pre-compaction history and the guard would fire again immediately.
      */
     // nanoMuse: cancelling the turn also cancels its summary; user cancellation never resumes work (#719).
-    private suspend fun awaitCompaction(turnProvider: LLMProvider): Boolean = withContext(Dispatchers.Main) {
+    private suspend fun awaitCompaction(turnProvider: LLMProvider, budget: ContextBudget.Plan): Boolean = withContext(Dispatchers.Main) {
         kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             val previousJob = compactJob
-            compactAll(turnProvider = turnProvider) { ok ->
+            compactAll(turnProvider = turnProvider, activeReplayBudget = budget) { ok ->
                 if (cont.isActive) cont.resume(ok) { _, _, _ -> }
             }
             val attemptJob = compactJob?.takeIf { it !== previousJob }
@@ -3951,6 +3931,8 @@ class ChatViewModel(
                     var inActiveRegion = latestMarker == null || (firstKeptId == null && lcmId == null && latestMarker.firstKeptSortOrder <= 0)
                     val headers = ArrayList<io.github.nanomuse.chat.RestoredMessageHeader>()
                     val llm = ArrayList<LLMMessage>()
+                    // nanoMuse: only the latest request may need its covered pictures rehydrated.
+                    var lastRequestWithoutPixels: Pair<Int, MessageEntity>? = null
                     val toolResults = mutableMapOf<String, ToolResultData>()
                     val chatUi = ArrayList<ChatMessage>()
                     var totalPartsChars = 0L
@@ -3977,6 +3959,11 @@ class ChatViewModel(
                             // Keep images if we're in the active region OR created at/after the compaction timestamp (orphan-anchor safety net).
                             val loadImageBytes = inActiveRegion || (latestMarker != null && entity.createdAt >= latestMarker.createdAt)
                             val modelMessage = entity.toLLMMessage(loadImageBytes = loadImageBytes)
+                            if (lcmId != null && entity.role == "user" && ContextTurns.isUserRequest(modelMessage)) {
+                                lastRequestWithoutPixels = if (!loadImageBytes && entity.partsJson.contains("mediaRef")) {
+                                    llm.size to entity
+                                } else null
+                            }
                             if (!inActiveRegion && lcmId != null && entity.id == lcmId) {
                                 inActiveRegion = true
                             }
@@ -3988,6 +3975,11 @@ class ChatViewModel(
                             }
                         }
                         chatUi.addAll(page.toChatMessages(toolResults))
+                    }
+                    lastRequestWithoutPixels?.let { (index, entity) ->
+                        val restored = entity.toLLMMessage()
+                        restored.imageParts.forEach { nmReplayImageTokens(it.data) }
+                        llm[index] = restored
                     }
                     val tIoAfterLoad = System.currentTimeMillis()
                     if (toolResults.isNotEmpty()) {
@@ -4475,8 +4467,9 @@ class ChatViewModel(
             boundaryMessageId = null,
             firstKeptMessageId = null,
             lastCompactedMessageId = newAnchor.id,
-            uiBoundarySortOrder = null,
-            version = 2,
+            // nanoMuse: a healed anchor must not lose an accepted replay cap.
+            uiBoundarySortOrder = original.uiBoundarySortOrder.takeIf { original.version >= CheckpointReplay.BOUNDED_REPLAY_MARKER },
+            version = maxOf(2, original.version),
         )
     }
 
@@ -7854,7 +7847,7 @@ class ChatViewModel(
                 currentProvider.effectiveMaxOutputTokens(nmResolvedModel(currentProvider)), fixed)
         }
         fun rawTokens(messages: List<LLMMessage>): Int = ContextEstimate.request(
-            messages, requestSystemPrompt, toolsForTurn(), imageTokens = BPETokenizer::countImageTokens, // nanoMuse: count care context and tools.
+            messages, requestSystemPrompt, toolsForTurn(), imageTokens = ::nmReplayImageTokens, // nanoMuse: reuse image costs on the prepared turn.
         )
         fun measureRawTokens(): Int = rawTokens(preparedMessages ?:
             applyRequestImageBudget(effectiveAgentHistory(), preview = true))
@@ -8321,7 +8314,7 @@ class ChatViewModel(
                     val requestSnapshot = usageSnapshot(requestMessages)
                     val requestEstimate = io.github.nanomuse.chat.ContextEstimate.request(
                         requestMessages, requestSystemPrompt, requestTools, // nanoMuse: measure the outgoing care tail.
-                        imageTokens = BPETokenizer::countImageTokens,
+                        imageTokens = ::nmReplayImageTokens, // nanoMuse: same image cost as preparation and compaction.
                     )
                     alignContextEstimate()
                     // nanoMuse: a calibration-only probe uses the raw input estimate so a
@@ -8781,7 +8774,7 @@ class ChatViewModel(
                                 }
                                 prepareContext(force = true)
                             },
-                            compact = { awaitCompaction(currentProvider) }, // nanoMuse: recover on the route that overflowed.
+                            compact = { awaitCompaction(currentProvider, requestBudget) }, // nanoMuse: use the route that overflowed.
                         ) && (requestBudget.window <= 0 || measureContextTokens() < requestBudget.hardLimit)
                     }
                     // nanoMuse: no fallback or backoff may send an unchanged rejected request.

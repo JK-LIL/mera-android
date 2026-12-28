@@ -33,6 +33,8 @@ data class CompactMarkerEntity(
     @ColumnInfo(name = "first_kept_sort_order") val firstKeptSortOrder: Int,
     @ColumnInfo(name = "compacted_count") val compactedCount: Int,
     @ColumnInfo(name = "created_at") val createdAt: Long,                     // milliseconds
+    // nanoMuse: v3 keeps the ID anchor and stores the accepted optional replay token cap here;
+    // boundaryMessageId must be null so backup/fork preserves this number without remapping it.
     @ColumnInfo(name = "ui_boundary_sort_order") val uiBoundarySortOrder: Int? = null,
     @ColumnInfo(name = "boundary_message_id") val boundaryMessageId: String? = null,
     // Phase-A (iOS parity): id-first boundary fields. Preferred over sort_order
@@ -47,8 +49,9 @@ data class CompactMarkerEntity(
      * `lastCompactedMessageId` is the authoritative anchor — everything from
      * session start (or the previous marker's anchor + 1) up to and
      * including this id is folded into [summary]; everything after is the
-     * active region. Older v1 markers keep working through the legacy
-     * resolution path in ChatViewModel.effectiveAgentHistory().
+     * active region. Version 3 keeps v2's anchor semantics and caps optional
+     * replay via [uiBoundarySortOrder]. Older v1 markers keep working through
+     * the legacy resolution path in ChatViewModel.effectiveAgentHistory().
      *
      * Defaults to 1 so rows from prior schema versions read as v1 without
      * any backfill — matches the SQL `DEFAULT 1` set by MIGRATION_7_8.
