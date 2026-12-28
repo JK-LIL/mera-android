@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Computer
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Smartphone
@@ -62,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +74,7 @@ import com.openminis.app.R
 import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.service.SessionActivityTracker
+import com.openminis.app.ui.settings.SettingsSwitch
 import com.openminis.app.ui.theme.ChatColors
 import io.github.nanomuse.chat.ChatRowActivity
 import io.github.nanomuse.chat.protectedDrawerSessions
@@ -82,6 +86,7 @@ import io.github.nanomuse.guard.SessionAccess
 import io.github.nanomuse.hub.DeviceConversations
 import io.github.nanomuse.hub.Hub
 import io.github.nanomuse.hub.HubStatus
+import io.github.nanomuse.injection.InjectionSettings
 import io.github.nanomuse.sync.ConversationSync
 import io.github.nanomuse.ui.chat.ChatActivityMark
 import io.github.nanomuse.ui.chat.ChatActivitySubtitle
@@ -134,6 +139,8 @@ fun SideChatDrawer(
     val hubStatus by Hub.status.collectWhileVisible(active, initial = Hub.status.value)
     val hubDevices by Hub.devices.collectWhileVisible(active, initial = Hub.devices.value)
     val context = androidx.compose.ui.platform.LocalContext.current
+    val injection = remember(context) { InjectionSettings.observe(context) }
+    val injectionConfig by injection.collectWhileVisible(active, initial = injection.value)
     var query by remember { mutableStateOf("") }
     val accountId = NanoMuseCloud.account(context)?.accountId?.takeIf { it.isNotBlank() }
     var deviceChats by remember(accountId) { mutableStateOf(emptyList<JSONObject>()) }
@@ -492,6 +499,36 @@ fun SideChatDrawer(
                     )
                 }
             }
+        }
+
+        // The drawer and Settings share this one setting; toggling it never changes other injections.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(horizontal = 12.dp)
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .toggleable(
+                    value = injectionConfig.revisitEnabled,
+                    enabled = active,
+                    role = Role.Switch,
+                    onValueChange = { checked ->
+                        InjectionSettings.update(context) { it.copy(revisitEnabled = checked) }
+                    },
+                )
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(22.dp), tint = nmInk)
+            Spacer(Modifier.size(14.dp))
+            Text(
+                text = stringResource(R.string.nm_injection_revisit_title),
+                modifier = Modifier.weight(1f),
+                color = nmInk,
+                fontSize = 15.sp,
+            )
+            Spacer(Modifier.size(8.dp))
+            SettingsSwitch(checked = injectionConfig.revisitEnabled, onCheckedChange = null)
         }
 
         // Bottom strip: settings · search · new, Muse's circular buttons round a search pill.

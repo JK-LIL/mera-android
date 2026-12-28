@@ -1661,4 +1661,27 @@
     <string name="nm_storage_clear_chats">清除所選對話的檔案後無法復原。聊天記錄和貼上的文字會保留，其他對話仍在使用或歸屬不明的媒體也會保留。</string>
     <string name="nm_storage_delete_failed">部分項目未能刪除，請檢查清單後重試。</string>
     <string name="nm_storage_read_failed">無法讀取此資料夾。</string>
+
+    <!-- 提示詞注入助理 -->
+    <string name="nm_injection_title">提示詞注入助理</string>
+    <string name="nm_injection_revisit_title">返回時的時間提醒</string>
+    <string name="nm_injection_revisit_description">離開時間達到門檻後重新開啟應用程式，下一則送出的訊息會附上離開時長，提醒 AI。應用程式不會自動傳送訊息。</string>
+    <string name="nm_injection_revisit_hours">提醒門檻（小時）</string>
+    <string name="nm_injection_revisit_hours_error">請輸入 1 到 168 之間的整數。</string>
+    <string name="nm_injection_revisit_notice">向 AI 提醒：現在是 %1$s 小時之後</string>
+    <string name="nm_injection_device_time_title">裝置時間</string>
+    <string name="nm_injection_weather_title">城市天氣</string>
+    <string name="nm_injection_off">關閉</string>
+    <string name="nm_injection_tool">按需工具</string>
+    <string name="nm_injection_always">常駐提示</string>
+    <string name="nm_injection_weather_city">城市</string>
+    <string name="nm_injection_weather_privacy">查詢天氣時，輸入的城市名稱及查得的城市座標會傳送給 Open-Meteo。不會使用裝置的位置。</string>
+    <string name="nm_injection_city_error">請輸入有效的城市名稱（2 到 64 個字元）。</string>
+    <string name="nm_injection_custom_title">自訂常駐提示</string>
+    <string name="nm_injection_custom_label">自訂提示詞</string>
+    <string name="nm_injection_position">自訂提示詞位置</string>
+    <string name="nm_injection_after_persona">角色描述之後</string>
+    <string name="nm_injection_bottom">上下文底部</string>
+    <string name="nm_injection_after_persona_hint">把提示詞放在角色描述之後、聊天記錄之前。</string>
+    <string name="nm_injection_bottom_hint">把提示詞放在本輪輸入之後，不寫入聊天記錄。</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.BatteryFull
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Link // nanoMuse: the Connectors row
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EditNote // nanoMuse: Prompt Injection Assistant
 import androidx.compose.material.icons.outlined.Face // nanoMuse: the Avatar Studio row
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
@@ -58,8 +59,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState // nanoMuse
-import androidx.compose.runtime.collectAsState // nanoMuse: the hub's device list for the Coding row
+import androidx.compose.runtime.collectAsState // nanoMuse: observe the model and connected devices
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +97,7 @@ fun SettingsScreen(
     // Agent Runtime section; default no-op for callers that haven't wired
     // the route yet.
     onSoulClick: () -> Unit = {},
+    onInjectionClick: () -> Unit = {}, // nanoMuse: Prompt Injection Assistant
     onSystemFilesClick: () -> Unit = {}, // nanoMuse
     onAvatarClick: () -> Unit = {}, // nanoMuse: Avatar Studio
     onModelsClick: () -> Unit = {}, // nanoMuse: Settings → Models (the four slots: chat, the screen, pictures, clips)
@@ -232,6 +233,9 @@ fun SettingsScreen(
             // -- The agent --
             io.github.nanomuse.ui.muse.MuseCard {
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_soul), icon = Icons.Outlined.AutoAwesome, onClick = onSoulClick)
+                io.github.nanomuse.ui.muse.MuseRowDivider()
+                // nanoMuse: optional context and tools for chat requests.
+                io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_injection_title), icon = Icons.Outlined.EditNote, onClick = onInjectionClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 // nanoMuse: customize the profile portrait without replacing Mera in chat.
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_avatar_title), icon = Icons.Outlined.Face, onClick = onAvatarClick)

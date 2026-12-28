@@ -319,7 +319,7 @@ fun NanoMuseHome(
         val vm = readyMainChat() ?: return
         showMain()
         vm.nmMarkPersonTurn() // an idea or goal card the person tapped: a task for StarPrompt's count
-        vm.sendMessage(text)
+        vm.nmSendPerson(text)
     }
 
     fun startGoal(category: GoalCategory, seed: String? = null) {

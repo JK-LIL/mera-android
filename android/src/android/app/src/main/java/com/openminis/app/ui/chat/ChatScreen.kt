@@ -4219,6 +4219,16 @@ fun ChatScreen(
                             } // nanoMuse: close NmRoutineWakeRow
                             // nanoMuse: queued prompts have no delivery time yet.
                             if (!item.message.isQueued) {
+                                // nanoMuse: this read-only record belongs to the user turn, not the tool menu.
+                                val revisit = item.message.toolBlocks.firstOrNull {
+                                    it.toolName == io.github.nanomuse.injection.REVISIT_TOOL
+                                }
+                                if (revisit != null) {
+                                    io.github.nanomuse.ui.injection.RevisitToolRecord(
+                                        notice = revisit.toolTitle.ifBlank { revisit.content },
+                                        modifier = Modifier.align(Alignment.End),
+                                    )
+                                }
                                 io.github.nanomuse.ui.chat.MessageTime(nmMessageClock, item.message.createdAt, end = true)
                             }
                             } // close UserBubble SideEffect + UserMessageBubble block

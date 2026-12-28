@@ -762,6 +762,10 @@ fun AppNavigation(
         composable(io.github.nanomuse.ui.community.ROUTE_ANNOUNCEMENTS) {
             io.github.nanomuse.ui.community.AnnouncementsScreen(onBack = { navController.safePopBackStack() })
         }
+        // nanoMuse: independent prompt and tool settings.
+        composable(io.github.nanomuse.ui.injection.ROUTE_INJECTION_SETTINGS) {
+            io.github.nanomuse.ui.injection.InjectionSettingsScreen(onBack = { navController.safePopBackStack() })
+        }
         // nanoMuse: Settings → App and chat locks.
         composable(io.github.nanomuse.ui.guard.ROUTE_LOCK_SETTINGS) {
             io.github.nanomuse.ui.guard.LockSettingsScreen(onBack = { navController.safePopBackStack() })
@@ -883,6 +887,7 @@ fun AppNavigation(
                 onMemoryClick = { navController.safeNavigate(Routes.MEMORY) },
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
                 onSoulClick = { navController.safeNavigate(Routes.SOUL) },
+                onInjectionClick = { navController.safeNavigate(io.github.nanomuse.ui.injection.ROUTE_INJECTION_SETTINGS) }, // nanoMuse
                 onSystemFilesClick = { navController.safeNavigate(io.github.nanomuse.ui.sysfiles.ROUTE_SYSTEM_FILES) }, // nanoMuse
                 onAvatarClick = { navController.safeNavigate(io.github.nanomuse.ui.avatar.ROUTE_AVATAR_STUDIO) }, // nanoMuse
                 onModelsClick = { navController.safeNavigate(io.github.nanomuse.ui.models.ROUTE_MODELS) }, // nanoMuse

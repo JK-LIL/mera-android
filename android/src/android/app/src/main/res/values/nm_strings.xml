@@ -1674,4 +1674,27 @@
     <string name="nm_storage_clear_chats">Clearing files from the selected chats cannot be undone. Messages, pasted text and media used by other chats stay. Media with unclear ownership also stays.</string>
     <string name="nm_storage_delete_failed">Some items could not be deleted. Check the list and try again.</string>
     <string name="nm_storage_read_failed">This folder could not be read.</string>
+
+    <!-- Prompt Injection Assistant -->
+    <string name="nm_injection_title">Prompt Injection Assistant</string>
+    <string name="nm_injection_revisit_title">Revisit time reminder</string>
+    <string name="nm_injection_revisit_description">When you reopen the app after this long away, your next message tells the AI how much time has passed. No message is sent automatically.</string>
+    <string name="nm_injection_revisit_hours">Reminder threshold (hours)</string>
+    <string name="nm_injection_revisit_hours_error">Enter a whole number from 1 to 168.</string>
+    <string name="nm_injection_revisit_notice">Remind AI: It is now %1$s hours later</string>
+    <string name="nm_injection_device_time_title">Device time</string>
+    <string name="nm_injection_weather_title">City weather</string>
+    <string name="nm_injection_off">Off</string>
+    <string name="nm_injection_tool">On-demand tool</string>
+    <string name="nm_injection_always">Persistent prompt</string>
+    <string name="nm_injection_weather_city">City</string>
+    <string name="nm_injection_weather_privacy">Weather lookups send the city you enter and its resolved coordinates to Open-Meteo. Your device location is not used.</string>
+    <string name="nm_injection_city_error">Enter a valid city name (2 to 64 characters).</string>
+    <string name="nm_injection_custom_title">Custom persistent prompt</string>
+    <string name="nm_injection_custom_label">Custom prompt</string>
+    <string name="nm_injection_position">Custom prompt placement</string>
+    <string name="nm_injection_after_persona">After the persona</string>
+    <string name="nm_injection_bottom">At the bottom of context</string>
+    <string name="nm_injection_after_persona_hint">Adds the prompt after the persona description, before chat history.</string>
+    <string name="nm_injection_bottom_hint">Adds the prompt after your input for the turn. It is not saved in chat history.</string>
 </resources>
