@@ -853,6 +853,18 @@ fun MarkdownBlock(
     MarkdownBlockBody(rawText, isStreaming, modifier)
 }
 
+// nanoMuse: A letter start rules out block prefixes. Without line breaks or
+// inline markers the parser returns one paragraph with unchanged, unstyled text.
+internal fun isShortPlainMarkdownParagraph(text: String): Boolean {
+    if (text.length !in 1..256 || !text[0].isLetter()) return false
+    for (char in text) {
+        when (char) {
+            '\r', '\n', '\u0085', '\u2028', '\u2029', '\\', '[', '*', '_', '~', '`', '$' -> return false
+        }
+    }
+    return true
+}
+
 @Composable
 private fun MarkdownBlockBody(
     rawText: String,
@@ -875,6 +887,17 @@ private fun MarkdownBlockBody(
     // with a bounded plain-text preview in the meantime — same structure as
     // the live branch below.
     if (!isStreaming) {
+        // nanoMuse: render the final selectable paragraph immediately, without
+        // scheduling a parse, publishing a preview, or retaining it in a cache.
+        val plainParagraph = remember(rawText) {
+            if (isShortPlainMarkdownParagraph(rawText)) AnnotatedString(rawText) else null
+        }
+        if (plainParagraph != null) {
+            Column(modifier = modifier) {
+                RenderParagraph(plainParagraph, currentMdColors().text, emptyList())
+            }
+            return
+        }
         val cached = remember(rawText) { MarkdownParseCaches.cachedBlocks(rawText) }
         // [T-android-longtext-anr] Synchronous render ONLY on a real cache HIT.
         // The old `|| rawText.length <= COLD_PARSE_OFFMAIN_THRESHOLD_CHARS` clause
@@ -1075,6 +1098,8 @@ internal fun rememberMarkdownPrewarmer(): (List<String>) -> Unit {
     return remember(mdColors) {
         { raws: List<String> ->
             for (raw in raws) {
+                // nanoMuse: the frozen plain-paragraph renderer does not need cache entries.
+                if (isShortPlainMarkdownParagraph(raw)) continue
                 MarkdownParseCaches.prewarm(MarkdownParseCaches.blocks(raw), mdColors)
             }
         }
@@ -1669,6 +1694,19 @@ private fun parseTable(lines: List<String>): Pair<List<String>, List<List<String
 
 // ─── Block renderers ────────────────────────────────────────────────────────
 
+// nanoMuse: share styling and selection across both paragraph paths.
+@Composable
+private fun RenderParagraph(text: AnnotatedString, color: Color, latex: List<String>) {
+    MdText(
+        text = text,
+        fontSize = BaseFontSize,
+        lineHeight = BaseLineHeight,
+        color = color,
+        modifier = Modifier.padding(bottom = 4.dp),
+        inlineContent = rememberKatexInlineContent(BaseFontSize, latex),
+    )
+}
+
 @Composable
 private fun RenderBlock(block: MdBlock) {
     val colors = currentMdColors()
@@ -1679,18 +1717,12 @@ private fun RenderBlock(block: MdBlock) {
     val liveIncremental = LocalLiveIncremental.current
     when (block) {
         is MdBlock.Paragraph -> {
-            MdText(
+            RenderParagraph(
                 text = if (liveIncremental) MarkdownParseCaches.inlineIncremental(block.raw, colors)
                        else MarkdownParseCaches.inline(block.raw, colors),
-                fontSize = BaseFontSize,
-                lineHeight = BaseLineHeight,
                 color = colors.text,
-                modifier = Modifier.padding(bottom = 4.dp),
-                inlineContent = rememberKatexInlineContent(
-                    BaseFontSize,
-                    if (liveIncremental) MarkdownParseCaches.mathLatexIncremental(block.raw)
-                    else MarkdownParseCaches.mathLatex(block.raw),
-                ),
+                latex = if (liveIncremental) MarkdownParseCaches.mathLatexIncremental(block.raw)
+                        else MarkdownParseCaches.mathLatex(block.raw),
             )
         }
 
