@@ -6,9 +6,10 @@ import android.os.HandlerThread
 import android.util.Log
 import android.view.Choreographer
 import android.view.FrameMetrics
+import android.view.ViewGroup
 import android.view.Window
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,7 +27,9 @@ import com.openminis.app.data.repository.ChatRepository
 import com.openminis.app.data.repository.ProviderRepository
 import com.openminis.app.ui.chat.ChatScreen
 import com.openminis.app.ui.chat.ChatViewModelStore
+import com.openminis.app.ui.settings.getAppearancePrefs
 import com.openminis.app.ui.theme.MinisTheme
+import io.github.nanomuse.ui.avatar.AvatarSize
 import io.github.nanomuse.ui.chat.NmHomeChrome
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -50,10 +53,12 @@ import kotlin.math.ceil
  * ./gradlew :app:connectedDebugAndroidTest -Pnm.abi=x86_64 \
  *   -Pandroid.testInstrumentationRunnerArguments.class=io.github.nanomuse.perf.ChatComposeFrameLoadTest
  *
- * Copy this unchanged onto baseline 01200950 and the candidate. Keep emulator image,
+ * Copy this unchanged onto all revisions. Keep emulator image,
  * density, renderer, animation scales and build type identical; compare repeated runs.
  * These are window TOTAL_DURATION diagnostics, not FPS or a device performance gate.
  * Discrete scroll-to-key actions deliberately exercise layout, not continuous flings.
+ * The built-in Hidden avatar preference isolates the list from the separate, continuously
+ * animated WebView. The preference is restored, and other animations remain unchanged.
  */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 26)
@@ -63,26 +68,59 @@ class ChatComposeFrameLoadTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val sessionId = "compose-frame-${UUID.randomUUID()}"
-    private val showChat = mutableStateOf(true)
-    private var contentInstalled = false
+    private val chatMounted = CountDownLatch(1)
+    private val chatDisposed = CountDownLatch(1)
+    private var changedAvatarPreference = false
+    private var originalAvatarPreference: String? = null
+    private var fixtureContent: ViewGroup? = null
     private var frames: WindowFrames? = null
 
     @After fun closeFixture() {
+        stage("teardown_recorder")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
             frames?.close()
         } finally {
             try {
-                compose.runOnIdle {
-                    if (contentInstalled) showChat.value = false
+                stage("teardown_composition")
+                fixtureContent?.let { root ->
+                    // Tear down this Activity's content without waiting for a new composition frame.
+                    instrumentation.runOnMainSync {
+                        root.removeAllViews()
+                    }
                 }
-                compose.runOnIdle { ChatViewModelStore.release(sessionId) }
+                check(chatMounted.count != 0L || chatDisposed.count == 0L) {
+                    "Mounted chat fixture was not disposed"
+                }
             } finally {
-                db.close()
+                try {
+                    stage("teardown_store")
+                    instrumentation.runOnMainSync { ChatViewModelStore.release(sessionId) }
+                } finally {
+                    try {
+                        db.close()
+                    } finally {
+                        if (changedAvatarPreference) {
+                            stage("teardown_preference")
+                            val prefs = getAppearancePrefs(context).edit()
+                            val original = originalAvatarPreference
+                            if (original == null) prefs.remove(AvatarSize.KEY) else prefs.putString(AvatarSize.KEY, original)
+                            check(prefs.commit()) { "Could not restore the avatar preference" }
+                        }
+                    }
+                }
             }
         }
     }
 
     @Test fun shortMessagesScrollThroughHistoryAndBack() {
+        stage("prepare_fixture")
+        val appearance = getAppearancePrefs(context)
+        originalAvatarPreference = appearance.getString(AvatarSize.KEY, null)
+        changedAvatarPreference = true
+        check(appearance.edit().putString(AvatarSize.KEY, AvatarSize.HIDDEN.id).commit()) {
+            "Could not isolate the chat list from the animated avatar"
+        }
         runBlocking {
             db.chatDao().insertSession(
                 ChatSessionEntity(sessionId, modelId = "fixture", createdAt = 0, updatedAt = 0),
@@ -94,24 +132,41 @@ class ChatComposeFrameLoadTest {
         }
         val repo = ChatRepository(db.chatDao())
         val providers = ProviderRepository(context)
+        stage("install_chat_content")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val activity = compose.activity
+        var root: ViewGroup? = null
+        var childCount: Int? = null
+        instrumentation.runOnMainSync {
+            root = activity.findViewById<ViewGroup>(android.R.id.content)
+            childCount = root?.childCount
+        }
+        val emptyRoot = checkNotNull(root) { "Fixture Activity has no content root" }
+        check(childCount == 0) { "Fixture Activity content was not empty" }
+        fixtureContent = emptyRoot
         compose.setContent {
-            if (showChat.value) MinisTheme {
+            MinisTheme {
+                DisposableEffect(Unit) {
+                    chatMounted.countDown()
+                    onDispose { chatDisposed.countDown() }
+                }
                 ChatScreen(sessionId, repo, providers, onBack = {}, nmHome = NmHomeChrome(false) {})
             }
         }
-        contentInstalled = true
+        stage("wait_for_latest_reply")
         compose.waitUntil(30_000) {
             compose.onAllNodesWithText("Fixture reply ${TURNS - 1}. A short local response.")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        compose.waitForIdle()
         val list = compose.onNode(hasScrollToIndexAction())
         // Initial restore/autoscroll and first-use composition are warmup, not measured.
+        stage("warmup_scroll")
         list.performScrollToKey("user:user-${TURNS - 1}")
         compose.onNodeWithText(userText(TURNS - 1)).assertIsDisplayed()
+        stage("install_frame_listener")
         val recorder = WindowFrames(compose.activity.window)
         frames = recorder
-        compose.runOnIdle { recorder.install() }
+        instrumentation.runOnMainSync { recorder.install() }
 
         val history = measurePhase("scroll_to_history", recorder) {
             for (turn in TURNS - 2 downTo 0) {
@@ -127,7 +182,8 @@ class ChatComposeFrameLoadTest {
             }
         }
         compose.onNodeWithText(userText(TURNS - 1)).assertIsDisplayed()
-        compose.runOnIdle { recorder.uninstall() }
+        stage("collect_frame_metrics")
+        instrumentation.runOnMainSync { recorder.uninstall() }
         val samples = recorder.snapshot()
         report(history, samples)
         report(latest, samples)
@@ -146,51 +202,74 @@ class ChatComposeFrameLoadTest {
     private fun userText(turn: Int) = "Fixture question $turn. Scroll this short message."
 
     private fun measurePhase(name: String, recorder: WindowFrames, action: () -> Unit): Phase {
-        compose.waitForIdle()
+        stage("before_$name")
+        awaitWindowVsyncs(name)
         recorder.drain()
+        stage(name)
         val start = System.nanoTime()
-        action()
-        compose.waitForIdle()
+        action() // The final assertIsDisplayed already synchronizes the target layout.
         val end = System.nanoTime()
+        stage("after_$name")
         // A handler barrier alone cannot fence a RenderThread callback that has
         // not been enqueued yet. Allow two real vsync turns, outside the measured
         // interval, then drain callbacks. Classification uses frame vsync time,
         // never callback delivery time, so late delivery cannot switch phases.
+        awaitWindowVsyncs(name)
+        recorder.drain()
+        return Phase(name, start, end)
+    }
+
+    private fun awaitWindowVsyncs(phase: String) {
         val settled = CountDownLatch(1)
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        Handler(android.os.Looper.getMainLooper()).post {
             Choreographer.getInstance().postFrameCallback {
                 Choreographer.getInstance().postFrameCallback { settled.countDown() }
             }
         }
-        check(settled.await(10, TimeUnit.SECONDS)) { "Window vsync fence timed out" }
-        recorder.drain()
-        return Phase(name, start, end)
+        check(settled.await(10, TimeUnit.SECONDS)) { "Window vsync fence timed out: $phase" }
+    }
+
+    private fun runLabel(): String = (InstrumentationRegistry.getArguments().getString("runLabel") ?: "unspecified")
+        .replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+
+    private fun stage(label: String) {
+        Log.i(TAG, "run=${runLabel()} stage=$label avatar=hidden")
     }
 
     private fun report(phase: Phase, all: List<Sample>) {
         val selected = all.filter { phase.contains(it) }
         val sorted = selected.map { it.durationNs }.sorted()
         val unknown = selected.map { it.unknownDelayNs }.filter { it >= 0 }.sorted()
+        // FrameMetrics uses negative values for unavailable data. Zero duration is a valid sample.
+        val layout = selected.map { it.layoutMeasureNs }.filter { it >= 0 }.sorted()
+        val draw = selected.map { it.drawNs }.filter { it >= 0 }.sorted()
         fun ms(ns: Long) = String.format(Locale.US, "%.3f", ns / 1_000_000.0)
-        fun percentile(percent: Int): String = if (sorted.isEmpty()) "NA" else {
-            ms(sorted[(ceil(percent / 100.0 * sorted.size).toInt() - 1).coerceIn(sorted.indices)])
+        fun percentile(percent: Int, durations: List<Long> = sorted): String = if (durations.isEmpty()) "NA" else {
+            ms(durations[(ceil(percent / 100.0 * durations.size).toInt() - 1).coerceIn(durations.indices)])
         }
-        val runLabel = (InstrumentationRegistry.getArguments().getString("runLabel") ?: "unspecified")
-            .replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
-        Log.i(TAG, "run=$runLabel phase=${phase.name} workload=discrete_scroll_to_key turns=$TURNS " +
-            "sdk=${Build.VERSION.SDK_INT} abi=${Build.SUPPORTED_ABIS.joinToString(",")} " +
+        Log.i(TAG, "run=${runLabel()} phase=${phase.name} workload=discrete_scroll_to_key turns=$TURNS " +
+            "avatar=hidden sdk=${Build.VERSION.SDK_INT} abi=${Build.SUPPORTED_ABIS.joinToString(",")} " +
             "window_ms=${ms(phase.endNs - phase.startNs)} count=${sorted.size} " +
             "p50_ms=${percentile(50)} p90_ms=${percentile(90)} p95_ms=${percentile(95)} " +
             "max_ms=${sorted.lastOrNull()?.let { ms(it) } ?: "NA"} " +
             "unknown_delay_count=${unknown.size} " +
             "unknown_delay_p95_ms=${if (unknown.isEmpty()) "NA" else ms(unknown[(ceil(0.95 * unknown.size).toInt() - 1).coerceIn(unknown.indices)])} " +
-            "listener_dropped=${selected.sumOf { it.droppedBefore }} valid=${sorted.isNotEmpty()}")
+            "listener_dropped=${selected.sumOf { it.droppedBefore }} valid=${sorted.isNotEmpty()} " +
+            "layout_count=${layout.size} layout_p50_ms=${percentile(50, layout)} layout_p95_ms=${percentile(95, layout)} " +
+            "draw_count=${draw.size} draw_p50_ms=${percentile(50, draw)} draw_p95_ms=${percentile(95, draw)}")
     }
 
     private data class Phase(val name: String, val startNs: Long, val endNs: Long) {
         fun contains(sample: Sample) = sample.vsyncNs >= startNs && sample.vsyncNs <= endNs
     }
-    private data class Sample(val vsyncNs: Long, val durationNs: Long, val unknownDelayNs: Long, val droppedBefore: Int)
+    private data class Sample(
+        val vsyncNs: Long,
+        val durationNs: Long,
+        val unknownDelayNs: Long,
+        val droppedBefore: Int,
+        val layoutMeasureNs: Long,
+        val drawNs: Long,
+    )
 
     private class WindowFrames(private val window: Window) {
         private val thread = HandlerThread("chat-fixture-frame-metrics").apply { start() }
@@ -203,7 +282,13 @@ class ChatComposeFrameLoadTest {
             val duration = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
             val vsync = metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
             if (duration > 0 && vsync > 0) synchronized(values) {
-                values.add(Sample(vsync, duration, metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION), dropped))
+                values.add(
+                    Sample(
+                        vsync, duration, metrics.getMetric(FrameMetrics.UNKNOWN_DELAY_DURATION), dropped,
+                        metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
+                        metrics.getMetric(FrameMetrics.DRAW_DURATION),
+                    ),
+                )
             }
         }
 

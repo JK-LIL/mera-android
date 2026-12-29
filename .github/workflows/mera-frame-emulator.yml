@@ -1,0 +1,378 @@
+name: Mera short-chat history diagnostics
+
+# Temporary, isolated chat-only experiment. Never signs or publishes a release.
+on:
+  push:
+    branches: [perf/mera-history-probe-20261230]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mera-history-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 27.2.12479018
+  MOBILE_VERSION: v0.0.0-20260813181013-1960c775504c
+  TEST_CLASS: io.github.nanomuse.perf.ChatComposeFrameLoadTest
+  METADATA_TEST_CLASS: io.github.nanomuse.ui.chat.ChatRowMetadataTest
+  BASELINE_SHA: 01200950794b0d4f6c2926819923c61423058845
+  PREVIOUS_SHA: c3ce1e402842c4f664ff511e29b954479ea0cd9e
+  CANDIDATE_SHA: 31c06c0dd55f37095127f1b1b2839c55d646abdd
+  FIXTURE_SHA256: b579c2613fcf8b6a9a4fe32cf59c08514684366fab173a720533988f7575b92c
+
+jobs:
+  compose-comparison:
+    name: Three short-chat revisions, API 35 x86_64 on one runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018 emulator system-images;android-35;default;x86_64
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Build the required rclone AAR for this emulator only
+        working-directory: android/deps/rclone-mobile
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          # Pin the tools to the module version already recorded in go.sum.
+          go install "golang.org/x/mobile/cmd/gomobile@$MOBILE_VERSION"
+          go install "golang.org/x/mobile/cmd/gobind@$MOBILE_VERSION"
+          gomobile init
+          mkdir -p ../../src/android/app/libs
+          # Same binding and linker flags as deps/build_rclone_android.sh, x86_64 only.
+          gomobile bind -v -target=android/amd64 -androidapi 24 \
+            -javapkg=com.openminis.rclone \
+            -ldflags="-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+            -o ../../src/android/app/libs/rclone.aar ./gomobile
+
+      - name: Build all three revisions with the same temporary debug key
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          android=android/src/android
+          fixture="$android/app/src/androidTest/java/io/github/nanomuse/perf/ChatComposeFrameLoadTest.kt"
+          workflow=.github/workflows/mera-frame-emulator.yml
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ && "$PREVIOUS_SHA" != "$CANDIDATE_SHA" ]]
+          test "$(git rev-list --parents -n 1 HEAD)" = "$(git rev-parse HEAD) $CANDIDATE_SHA"
+          git merge-base --is-ancestor "$BASELINE_SHA" "$PREVIOUS_SHA"
+          git merge-base --is-ancestor "$PREVIOUS_SHA" "$CANDIDATE_SHA"
+          test -s "$android/app/src/androidTest/java/${METADATA_TEST_CLASS//./\/}.kt"
+          expected=$(printf 'A\t%s\nM\t%s' "$workflow" "$fixture")
+          test "$(git diff --name-status "$CANDIDATE_SHA" HEAD)" = "$expected"
+          fixture_source="$GITHUB_WORKSPACE/$fixture"
+          printf '%s  %s\n' "$FIXTURE_SHA256" "$fixture_source" | sha256sum --check
+          for variant in baseline previous candidate; do
+            case "$variant" in
+              baseline) source_sha="$BASELINE_SHA" ;;
+              previous) source_sha="$PREVIOUS_SHA" ;;
+              candidate) source_sha="$CANDIDATE_SHA" ;;
+            esac
+            tree="$RUNNER_TEMP/mera-$variant-source"
+            apks="$RUNNER_TEMP/mera-$variant-apks"
+            git worktree add --detach "$tree" "$source_sha"
+            printf 'variant=%s source=%s fixture_SHA256=%s\n' "$variant" "$source_sha" "$FIXTURE_SHA256"
+            mkdir -p "$tree/$(dirname "$fixture")" "$tree/$android/app/libs" "$apks"
+            cp "$fixture_source" "$tree/$fixture"
+            printf '%s  %s\n' "$FIXTURE_SHA256" "$tree/$fixture" | sha256sum --check
+            git -C "$tree" diff --exit-code "$source_sha" -- . ":!$fixture"
+            change='??'
+            if [[ "$variant" != baseline ]]; then change=' M'; fi
+            test "$(git -C "$tree" status --porcelain=v1 --untracked-files=all)" = "$change $fixture"
+            cp "$android/app/libs/rclone.aar" "$tree/$android/app/libs/rclone.aar"
+            (
+              cd "$tree/$android"
+              ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pnm.abi=x86_64 \
+                --console=plain --no-daemon --max-workers=2 \
+                -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8"
+              cp app/build/outputs/apk/debug/app-debug.apk "$apks/main.apk"
+              cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$apks/test.apk"
+            )
+            abis=$(unzip -Z1 "$apks/main.apk" | awk -F/ '$1 == "lib" && $3 ~ /\.so$/ {print $2}' | sort -u)
+            test "$abis" = x86_64
+          done
+
+      - name: Prepare and verify one hardware-accelerated emulator profile
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          # Use one fresh location for both avdmanager and emulator discovery.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mera-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 45 avdmanager create avd --force --name mera-frame \
+            --package 'system-images;android-35;default;x86_64' \
+            --path "$ANDROID_AVD_HOME/mera-frame.avd"
+          test -s "$ANDROID_AVD_HOME/mera-frame.ini"
+          test -s "$ANDROID_AVD_HOME/mera-frame.avd/config.ini"
+          avds="$("$ANDROID_HOME/emulator/emulator" -list-avds)"
+          printf 'Available AVDs:\n%s\n' "$avds"
+          grep -Fxq mera-frame <<< "$avds"
+          adb start-server
+          printf 'ANDROID_AVD_HOME=%s\n' "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+
+      - name: Measure each revision on a fresh boot of the same emulator profile
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          boot_offline() {
+            local variant="$1" status deadline
+            "$ANDROID_HOME/emulator/emulator" -avd mera-frame -port 5554 \
+              -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+              -gpu swiftshader_indirect -memory 2048 -cores 2 \
+              > "$RUNNER_TEMP/mera-emulator-$variant.log" 2>&1 &
+            emulator_pid=$!
+            deadline=$((SECONDS + 300))
+            until [[ "$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+              if ! kill -0 "$emulator_pid" 2>/dev/null; then
+                status=0
+                wait "$emulator_pid" || status=$?
+                echo "::error::Emulator exited before Android boot completed (status $status)"
+                exit 1
+              fi
+              if (( SECONDS >= deadline )); then
+                echo '::error::emulator-5554 did not report sys.boot_completed=1 within 300 seconds'
+                exit 124
+              fi
+              sleep 2
+            done
+            adb devices -l
+            echo 'emulator-5554: sys.boot_completed=1'
+            adb -s emulator-5554 shell input keyevent 82
+            # Only this new emulator is offline; host dependency downloads stay available.
+            adb -s emulator-5554 shell cmd connectivity airplane-mode enable
+            adb -s emulator-5554 shell svc wifi disable
+            adb -s emulator-5554 shell svc data disable
+            # Fail before install if the requested airplane mode was not applied.
+            test "$(adb -s emulator-5554 shell settings get global airplane_mode_on | tr -d '\r')" = 1
+            adb -s emulator-5554 shell cmd connectivity airplane-mode
+            {
+              adb -s emulator-5554 shell wm size
+              adb -s emulator-5554 shell wm density
+              adb -s emulator-5554 shell getprop ro.build.fingerprint
+              sed -n '/^Pkg.Revision[[:space:]]*=/p' "$ANDROID_HOME/system-images/android-35/default/x86_64/source.properties"
+              sed -n -E 's/^INFO[[:space:]]*\|[[:space:]]*(Graphics Adapter|Graphics API Version)[[:space:]]+/\1: /p' \
+                "$RUNNER_TEMP/mera-emulator-$variant.log"
+              for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+                printf '%s=' "$scale"
+                adb -s emulator-5554 shell settings get global "$scale"
+              done
+            } > "$RUNNER_TEMP/mera-$variant-environment.txt"
+            cat "$RUNNER_TEMP/mera-$variant-environment.txt"
+            grep -i '^Graphics API Version: .*swiftshader' "$RUNNER_TEMP/mera-$variant-environment.txt"
+            if [[ "$variant" != baseline ]]; then
+              diff -u "$RUNNER_TEMP/mera-baseline-environment.txt" "$RUNNER_TEMP/mera-$variant-environment.txt"
+            fi
+          }
+
+          for variant in baseline previous candidate; do
+            echo "::group::$variant emulator: KVM, swiftshader_indirect, cold boot"
+            boot_offline "$variant"
+            apks="$RUNNER_TEMP/mera-$variant-apks"
+            timeout 75 adb -s emulator-5554 install "$apks/main.apk"
+            timeout 75 adb -s emulator-5554 install -t "$apks/test.apk"
+            echo '::endgroup::'
+            for trial in 1 2 3; do
+              label="$variant-$trial"
+              echo "::group::$label"
+              output="$RUNNER_TEMP/mera-instrumentation-$label.txt"
+              metrics="$RUNNER_TEMP/mera-frame-metrics-$label.txt"
+              adb -s emulator-5554 logcat -c
+              timeout 150 adb -s emulator-5554 shell am instrument -w -r \
+                -e class "$TEST_CLASS" -e runLabel "$label" \
+                io.github.jklil.mpet.test/io.github.nanomuse.testing.AccessibilityPreservingRunner \
+                | tee "$output"
+              # am instrument can return shell status 0 when the JUnit run failed.
+              adb -s emulator-5554 logcat -d -v brief -s ChatComposeFrameLoad:I '*:S' | tee "$metrics"
+              python3 - "$output" "$metrics" "$label" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text()
+          if not re.search(r"OK \([1-9][0-9]* tests?\)", text):
+              raise SystemExit("Instrumentation did not report a successful nonempty test run")
+          if re.search(r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed", text):
+              raise SystemExit("Instrumentation reported a failure")
+          metrics = Path(sys.argv[2]).read_text()
+          for phase in ('scroll_to_history', 'scroll_to_latest'):
+              lines = [line for line in metrics.splitlines()
+                       if f'run={sys.argv[3]} phase={phase} ' in line]
+              if len(lines) != 1 or not re.search(r' count=[1-9][0-9]* ', lines[0]):
+                  raise SystemExit(f"Missing valid window samples for {phase}")
+              if not all(field in lines[0] for field in (' workload=discrete_scroll_to_key ', ' turns=24 ', ' avatar=hidden ', ' valid=true')):
+                  raise SystemExit(f"Invalid workload or window samples for {phase}")
+          PY
+              echo '::endgroup::'
+            done
+            if [[ "$variant" == candidate ]]; then
+              echo '::group::Candidate chat row metadata regression'
+              output="$RUNNER_TEMP/mera-chat-row-metadata.txt"
+              timeout 150 adb -s emulator-5554 shell am instrument -w -r \
+                -e class "$METADATA_TEST_CLASS" \
+                io.github.jklil.mpet.test/io.github.nanomuse.testing.AccessibilityPreservingRunner \
+                | tee "$output"
+              grep -Eq '^OK \([1-9][0-9]* tests?\)[[:space:]]*$' "$output"
+              grep -Eq '^INSTRUMENTATION_CODE: -1[[:space:]]*$' "$output"
+              if grep -Eq 'FAILURES!!!|INSTRUMENTATION_(FAILED|ABORTED)|Process crashed' "$output"; then
+                echo '::error::Candidate chat row metadata instrumentation failed'
+                exit 1
+              fi
+              echo '::endgroup::'
+            fi
+            timeout 15 adb -s emulator-5554 emu kill
+            timeout 30 adb -s emulator-5554 wait-for-disconnect
+            timeout 30 bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 1; done' _ "$emulator_pid"
+          done
+
+      - name: Summarize matched frame measurements
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from collections import defaultdict
+          from pathlib import Path
+          from statistics import median
+
+          variants = ('baseline', 'previous', 'candidate')
+          phases = ('scroll_to_history', 'scroll_to_latest')
+          timings = ('window_ms', 'p50_ms', 'p90_ms', 'p95_ms', 'max_ms')
+          components = ('layout', 'draw')
+          counters = ('count', 'unknown_delay_count', 'listener_dropped')
+          required = dict(workload='discrete_scroll_to_key', turns='24', avatar='hidden', sdk='35', valid='true')
+          records, groups = [], defaultdict(list)
+          for variant in variants:
+              for trial in range(1, 4):
+                  label = f'{variant}-{trial}'
+                  log = Path(os.environ['RUNNER_TEMP']) / f'mera-frame-metrics-{label}.txt'
+                  seen = set()
+                  for line in log.read_text().splitlines():
+                      match = re.search(r'\brun=\S+ phase=', line)
+                      if not match:
+                          continue
+                      fields = dict(word.split('=', 1) for word in line[match.start():].split())
+                      phase = fields['phase']
+                      if fields['run'] != label or phase not in phases or phase in seen:
+                          raise SystemExit(f'Unexpected metric row: {line}')
+                      if any(fields.get(key) != value for key, value in required.items()) or fields['abi'].split(',')[0] != 'x86_64':
+                          raise SystemExit(f'Unexpected workload or environment: {line}')
+                      if any(not re.fullmatch(r'[0-9]+\.[0-9]{3}', fields[key]) for key in timings):
+                          raise SystemExit(f'Invalid frame timing: {line}')
+                      if any(not re.fullmatch(r'[0-9]+', fields[key]) for key in counters):
+                          raise SystemExit(f'Invalid frame counter: {line}')
+                      count, unknown_count, _ = (int(fields[key]) for key in counters)
+                      unknown_p95 = fields['unknown_delay_p95_ms']
+                      if not count or unknown_count > count or (
+                          unknown_p95 != 'NA' if not unknown_count else not re.fullmatch(r'[0-9]+\.[0-9]{3}', unknown_p95)
+                      ):
+                          raise SystemExit(f'Invalid frame sample counts: {line}')
+                      if float(fields['window_ms']) <= 0 or float(fields['max_ms']) <= 0 or sorted(
+                          float(fields[key]) for key in timings[1:]
+                      ) != [float(fields[key]) for key in timings[1:]]:
+                          raise SystemExit(f'Inconsistent frame timing: {line}')
+                      for component in components:
+                          valid_count = fields[f'{component}_count']
+                          low, high = (fields[f'{component}_p{p}_ms'] for p in (50, 95))
+                          if not re.fullmatch(r'[0-9]+', valid_count) or int(valid_count) > count:
+                              raise SystemExit(f'Invalid {component} sample count: {line}')
+                          if int(valid_count) == 0:
+                              if (low, high) != ('NA', 'NA'):
+                                  raise SystemExit(f'Unavailable {component} samples must report NA: {line}')
+                          elif not all(re.fullmatch(r'[0-9]+\.[0-9]{3}', value) for value in (low, high)) or float(low) > float(high):
+                              raise SystemExit(f'Invalid {component} timing: {line}')
+                      groups[variant, phase].append(fields)
+                      records.append(line)
+                      seen.add(phase)
+                  if seen != set(phases):
+                      raise SystemExit(f'Missing phase metrics for {label}: {seen}')
+
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
+              def emit(line=''):
+                  print(line, file=summary)
+
+              emit('## Chat window frame duration, avatar hidden')
+              for variant in variants:
+                  emit(f"- {variant}: `{os.environ[variant.upper() + '_SHA']}`")
+              emit()
+              emit('API 35 x86_64, KVM and SwiftShader on one runner; three trials per revision.')
+              emit('This compares the full revisions on one short-message workload, not FPS or an isolated optimization.')
+              emit('Each duration is a median of three per-trial values; frame counts and listener drops are per trial.')
+              emit()
+              emit('| Phase | Revision | Frames | Listener drops | Window (ms) | p50 (ms) | p90 (ms) | p95 (ms) | Max (ms) |')
+              emit('|---|---|---:|---:|---:|---:|---:|---:|---:|')
+              for phase in phases:
+                  for variant in variants:
+                      runs = groups[variant, phase]
+                      counts = ', '.join(row['count'] for row in runs)
+                      drops = ', '.join(row['listener_dropped'] for row in runs)
+                      durations = ' | '.join(f'{median(float(row[key]) for row in runs):.3f}' for key in timings)
+                      emit(f'| `{phase}` | {variant} | {counts} | {drops} | {durations} |')
+              emit()
+              emit('Layout and draw percentiles are calculated independently within each trial on the same phase frames. Do not add them.')
+              emit('Zero is valid; negative or unavailable samples are excluded. A median is shown only when all three trials report the component.')
+              emit()
+              emit('| Phase | Revision | Component | Valid samples | p50 (ms) | p95 (ms) |')
+              emit('|---|---|---|---:|---:|---:|')
+              for phase in phases:
+                  for variant in variants:
+                      runs = groups[variant, phase]
+                      for component in components:
+                          counts = ', '.join(row[f'{component}_count'] for row in runs)
+                          values = ([row[f'{component}_p{p}_ms'] for row in runs] for p in (50, 95))
+                          durations = ' | '.join(
+                              'NA' if 'NA' in column else f'{median(map(float, column)):.3f}'
+                              for column in values
+                          )
+                          emit(f'| `{phase}` | {variant} | {component} | {counts} | {durations} |')
+              emit()
+              emit('```text')
+              for line in records:
+                  emit(line)
+              emit('```')
+          PY
+
+      - name: Print bounded instrumentation diagnostics
+        if: always()
+        run: |
+          timeout 10 adb devices -l || true
+          for variant in baseline previous candidate; do
+            log="$RUNNER_TEMP/mera-emulator-$variant.log"
+            if [[ -f "$log" ]]; then
+              echo "--- $variant emulator"
+              tail -n 100 "$log"
+            fi
+          done
+          if timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            timeout 15 adb -s emulator-5554 logcat -d -v threadtime -t 3000 || true
+          fi
+
+      - name: Stop the isolated emulator
+        if: always()
+        run: adb -s emulator-5554 emu kill || true
