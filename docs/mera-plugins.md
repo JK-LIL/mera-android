@@ -12,8 +12,10 @@ python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v2 /tmp/sta
 python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.meraplugin
 ```
 
+You can import and run plugins without signing in or configuring a model. On the welcome screen, tap the gear to open **Settings**. Plugins use a separate local save when you are signed out.
+
 1. Make the files available in the Android file picker. Open **Settings → Plugin manager → Import plugin**, choose `starlight-v1.meraplugin` and confirm **Install plugin**. For the full example, select all requested permissions. Declaring them does not grant them.
-2. Open the Mera pet page from her name in chat at rest, then open **Activities**. Open **Mera Starlight**, light three stars and tap **Finish**. Go back using the native Back control to see Mera's response. Reopen the activity and check that the round count is `1`.
+2. Open **Settings → Plugin manager → Activities**. From chat, you can also tap Mera's name while she is idle to open her pet page, then open **Activities** there. Open **Mera Starlight**, light three stars and tap **Finish**. Go back using the native Back control to see Mera's response. Reopen the activity and check that the round count is `1`.
 3. Import `starlight-v2.meraplugin`, select the requested permissions again and confirm **Update plugin**. It has the same ID and a higher version (`1.1.0`). Open it on the same APK: the count stays `1`, and lit stars draw connecting lines. Finish another round and check for `2`.
 4. Import `focus.meraplugin`, grant its declared permissions and open **Mera Focus**. This activity starts at `0` even with Starlight installed. Start its 15-second timer, try pausing it by backgrounding Mera, and return to finish the countdown. Tap **Finish** and use Back for the host response. The focus count becomes `1` and the Starlight count is unchanged.
 
@@ -54,7 +56,9 @@ The bridge also sends `{ "v": 1, "event": "pause" }` and `{ "v": 1, "event": "re
 
 ## Manage and troubleshoot {#manage-and-troubleshoot}
 
-Disabling a plugin hides its activity and keeps its save. Uninstalling lets you choose whether to keep or delete its save. An invalid or incompatible update does not replace the current version. If a newly installed update fails before reporting ready, the host can restore the previous version. Use **Plugin manager** to check permissions or roll back an available compatible version. Grants apply to the installed revision. Updates do not inherit grants; automatic or manual rollback restores the previous revision's grants, except those you explicitly revoked. Use the activity's native **Reload** on a load error or go back to Activities.
+Disabling a plugin hides its activity and keeps its save. Uninstalling lets you choose whether to keep or delete its save. An invalid or incompatible update does not replace the current version. If an update fails to start before reporting ready, the host can restore the previous version. On a load error, use the activity's native **Reload** or go back to **Activities**.
+
+Updates do not inherit grants. On automatic or manual rollback, the host restores only the permissions you approved for the previous version, excluding any you explicitly revoked. The manual rollback confirmation lists the grants that will be restored. You can change them afterward under **Permissions** in **Plugin manager**. Rollback changes the plugin code, not the save: progress from a compatible update stays.
 
 Plugin data is separate for each account, including the local profile when signed out. When signing out, choosing to keep local data keeps that account's plugin data on this phone. Choosing to delete local data removes it.
 
