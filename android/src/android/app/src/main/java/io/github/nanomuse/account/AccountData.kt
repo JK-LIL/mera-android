@@ -106,6 +106,11 @@ object AccountData {
         io.github.nanomuse.feed.FeedFlow.leave(context)
         io.github.nanomuse.hands.HandsRunMemory.shared.clearAll()
         val ctx = context.applicationContext
+        runCatching {
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                io.github.nanomuse.plugins.store.PluginStores.accountLeaving(ctx, account, keep)
+            }
+        }.onFailure { AppLogger.warning(TAG, "plugin data not put aside: ${it.message}") }
         stopWork()
         runCatching { reconcile(ctx, account) }.onFailure { AppLogger.warning(TAG, "reconcile before leaving: ${it.message}") }
         if (!keep) deleteChats(ctx, account)
@@ -195,6 +200,9 @@ object AccountData {
         // the feed's switch and routine are this account's now; a missing routine is made again
         runCatching { io.github.nanomuse.feed.FeedFlow.refresh(ctx) }
         io.github.nanomuse.hands.HandsReplayAccess.accountChanging(false)
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            io.github.nanomuse.plugins.store.PluginStores.accountEntered(account)
+        }
     }
 
     /** `minis-global/nanomuse/accounts/` holds something for [account]. */
@@ -216,6 +224,10 @@ object AccountData {
         runCatching { reconcile(ctx, account) }
         reloadStores(ctx)
         runCatching { io.github.nanomuse.feed.FeedFlow.refresh(ctx) }
+        // A signed-out plugin and its grants stay local, even when chat history is adopted.
+        kotlinx.coroutines.withContext(Dispatchers.IO) {
+            io.github.nanomuse.plugins.store.PluginStores.accountEntered(account)
+        }
         AppLogger.info(TAG, "migrated local data (${localIds.size} chat(s)) into signed-in account")
     }
 
