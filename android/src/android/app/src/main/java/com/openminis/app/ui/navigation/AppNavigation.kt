@@ -758,6 +758,46 @@ fun AppNavigation(
         composable(io.github.nanomuse.ui.injection.ROUTE_INJECTION_SETTINGS) {
             io.github.nanomuse.ui.injection.InjectionSettingsScreen(onBack = { navController.safePopBackStack() })
         }
+        // nanoMuse: local plugin management and the activity flow opened from Mera's care dock.
+        composable(io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_MANAGEMENT) {
+            val activities = io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_ACTIVITIES
+            io.github.nanomuse.ui.plugins.PluginManagementScreen(
+                onBack = { navController.safePopBackStack() },
+                onActivities = {
+                    if (navController.previousBackStackEntry?.destination?.route == activities) navController.safePopBackStack()
+                    else navController.safeNavigate(activities)
+                },
+            )
+        }
+        composable(io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_ACTIVITIES) { entry ->
+            val resultKey = io.github.nanomuse.ui.plugins.PLUGIN_FEEDBACK_RESULT
+            val feedback by remember(entry) { entry.savedStateHandle.getStateFlow<String?>(resultKey, null) }.collectAsState()
+            io.github.nanomuse.ui.plugins.PluginActivitiesScreen(
+                feedbackResult = feedback,
+                onFeedbackConsumed = { entry.savedStateHandle.set<String?>(resultKey, null) },
+                onBack = { navController.safePopBackStack() },
+                onManage = {
+                    val management = io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_MANAGEMENT
+                    if (navController.previousBackStackEntry?.destination?.route == management) navController.safePopBackStack()
+                    else navController.safeNavigate(management)
+                },
+                onActivity = { id -> navController.safeNavigate(io.github.nanomuse.ui.plugins.pluginRuntimeRoute(id)) },
+            )
+        }
+        composable(
+            route = io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_RUNTIME,
+            arguments = listOf(navArgument("pluginId") { type = NavType.StringType }),
+        ) { entry ->
+            val id = entry.arguments?.getString("pluginId") ?: return@composable
+            io.github.nanomuse.ui.plugins.PluginActivityScreen(id = id) { feedback ->
+                if (navController.currentBackStackEntry == entry) {
+                    val previous = navController.previousBackStackEntry
+                    if (navController.safePopBackStack() && previous?.destination?.route == io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_ACTIVITIES) {
+                        previous.savedStateHandle[io.github.nanomuse.ui.plugins.PLUGIN_FEEDBACK_RESULT] = feedback
+                    }
+                }
+            }
+        }
         // nanoMuse: Settings → App and chat locks.
         composable(io.github.nanomuse.ui.guard.ROUTE_LOCK_SETTINGS) {
             io.github.nanomuse.ui.guard.LockSettingsScreen(onBack = { navController.safePopBackStack() })
@@ -817,6 +857,7 @@ fun AppNavigation(
         composable(io.github.nanomuse.ui.pet.ROUTE_MERA_PET) {
             io.github.nanomuse.ui.pet.MeraPetScreen(
                 onBack = { navController.returnHomeFromPet() },
+                onActivitiesClick = { navController.safeNavigate(io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_ACTIVITIES) }, // nanoMuse
                 onOpenSettings = {
                     navController.safeNavigate(io.github.nanomuse.ui.profile.ROUTE_AGENT_PROFILE) {
                         launchSingleTop = true
@@ -879,6 +920,7 @@ fun AppNavigation(
                 onMcpClick = { navController.safeNavigate(Routes.MCP) },
                 onSoulClick = { navController.safeNavigate(Routes.SOUL) },
                 onInjectionClick = { navController.safeNavigate(io.github.nanomuse.ui.injection.ROUTE_INJECTION_SETTINGS) }, // nanoMuse
+                onPluginsClick = { navController.safeNavigate(io.github.nanomuse.ui.plugins.ROUTE_PLUGIN_MANAGEMENT) }, // nanoMuse
                 onSystemFilesClick = { navController.safeNavigate(io.github.nanomuse.ui.sysfiles.ROUTE_SYSTEM_FILES) }, // nanoMuse
                 onModelsClick = { navController.safeNavigate(io.github.nanomuse.ui.models.ROUTE_MODELS) }, // nanoMuse
                 onCloudClick = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_CLOUD_ACCOUNT) }, // nanoMuse

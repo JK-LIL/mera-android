@@ -229,6 +229,7 @@ fun MeraPetScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onActivitiesClick: (() -> Unit)? = null,
 ) {
     val dark = MuseTones.isDark
     var diagnosticsVisible by remember { mutableStateOf(false) }
@@ -252,6 +253,7 @@ fun MeraPetScreen(
             MeraPetStage(
                 dark = dark,
                 diagnosticsVisible = diagnosticsVisible,
+                onActivitiesClick = onActivitiesClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -276,6 +278,7 @@ fun MeraPetScreen(
 private fun MeraPetStage(
     dark: Boolean,
     diagnosticsVisible: Boolean,
+    onActivitiesClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -315,7 +318,7 @@ private fun MeraPetStage(
                 )
             }
         }
-        CareOverlay(Modifier.fillMaxSize())
+        CareOverlay(Modifier.fillMaxSize(), onActivitiesClick = onActivitiesClick)
         if (diagnosticsVisible) {
             val view = nativeView
             if (useWebView || view == null) {

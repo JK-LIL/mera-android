@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,8 +45,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,7 +133,7 @@ internal class CareActionGate {
  * layer have no pointer input, so touches there keep petting Mera underneath.
  */
 @Composable
-fun CareOverlay(modifier: Modifier = Modifier) {
+fun CareOverlay(modifier: Modifier = Modifier, onActivitiesClick: (() -> Unit)? = null) {
     val state = MeraCare.state()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -178,6 +181,7 @@ fun CareOverlay(modifier: Modifier = Modifier) {
         modifier = modifier,
         busy = busy,
         feedback = feedback,
+        onActivitiesClick = onActivitiesClick,
     )
 }
 
@@ -205,6 +209,7 @@ internal fun CareContent(
     modifier: Modifier = Modifier,
     busy: CareAction? = null,
     feedback: CareFeedback? = null,
+    onActivitiesClick: (() -> Unit)? = null,
 ) {
     val palette = rememberCarePalette()
     val haptics = LocalHapticFeedback.current
@@ -288,13 +293,16 @@ internal fun CareContent(
                 exit = dockExit,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 8.dp, bottom = 8.dp),
+                    .padding(start = 8.dp, bottom = 8.dp)
+                    .widthIn(max = (maxWidth - quickWidth - 24.dp).coerceAtLeast(0.dp)),
             ) {
                 CareDockHorizontal(
                     palette = palette,
-                    itemWidth = itemWidth,
+                    itemWidth = if (onActivitiesClick == null) itemWidth else
+                        ((maxWidth - quickWidth - 32.dp) / 4).coerceIn(48.dp, itemWidth.coerceAtLeast(48.dp)),
                     compact = dockCompact,
                     onOpen = open,
+                    onActivitiesClick = onActivitiesClick,
                 )
             }
             AnimatedVisibility(
@@ -329,6 +337,7 @@ internal fun CareContent(
                     itemWidth = dockWidth,
                     compact = dockCompact,
                     onOpen = open,
+                    onActivitiesClick = onActivitiesClick,
                 )
             }
             AnimatedVisibility(
@@ -728,11 +737,12 @@ private fun CoinChip(
 // ---------------------------------------------------------------------------------------------
 
 private data class DockItem(
-    val panel: CarePanel,
+    val panel: CarePanel?,
     val glyph: CareGlyph,
     @StringRes val labelRes: Int,
 )
 
+private val activitiesDockItem = DockItem(null, CareGlyph.SPARKLE, R.string.nm_plugin_activities)
 private val dockItems = listOf(
     DockItem(CarePanel.TASKS, CareGlyph.TASKS, R.string.nm_care_tasks),
     DockItem(CarePanel.SHOP, CareGlyph.SHOP, R.string.nm_care_shop),
@@ -745,23 +755,20 @@ private fun CareDockHorizontal(
     itemWidth: Dp,
     compact: Boolean,
     onOpen: (CarePanel) -> Unit,
+    onActivitiesClick: (() -> Unit)?,
 ) {
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier
             .careGlass(palette = palette, shape = shape, elevation = 8.dp)
+            .horizontalScroll(rememberScrollState())
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (item in dockItems) {
-            DockButton(
-                item = item,
-                palette = palette,
-                width = itemWidth,
-                compact = compact,
-                onOpen = onOpen,
-            )
+            DockButton(item, palette, itemWidth, compact) { item.panel?.let(onOpen) }
         }
+        if (onActivitiesClick != null) DockButton(activitiesDockItem, palette, itemWidth, compact, onActivitiesClick)
     }
 }
 
@@ -771,23 +778,20 @@ private fun CareDockVertical(
     itemWidth: Dp,
     compact: Boolean,
     onOpen: (CarePanel) -> Unit,
+    onActivitiesClick: (() -> Unit)?,
 ) {
     val shape = RoundedCornerShape(28.dp)
     Column(
         modifier = Modifier
             .careGlass(palette = palette, shape = shape, elevation = 8.dp)
+            .verticalScroll(rememberScrollState())
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         for (item in dockItems) {
-            DockButton(
-                item = item,
-                palette = palette,
-                width = itemWidth - 8.dp,
-                compact = compact,
-                onOpen = onOpen,
-            )
+            DockButton(item, palette, itemWidth - 8.dp, compact) { item.panel?.let(onOpen) }
         }
+        if (onActivitiesClick != null) DockButton(activitiesDockItem, palette, itemWidth - 8.dp, compact, onActivitiesClick)
     }
 }
 
@@ -797,7 +801,7 @@ private fun DockButton(
     palette: CarePalette,
     width: Dp,
     compact: Boolean,
-    onOpen: (CarePanel) -> Unit,
+    onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(22.dp)
     val glyphSize = if (compact) 15.dp else 16.dp
@@ -807,8 +811,8 @@ private fun DockButton(
             .width(width)
             .heightIn(min = if (compact) 52.dp else 58.dp)
             .clip(shape)
-            .clickable(role = Role.Button) { onOpen(item.panel) }
-            .testTag(CareTags.dock(item.panel))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(item.panel?.let(CareTags::dock) ?: "plugin_activities_open")
             .padding(horizontal = 2.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

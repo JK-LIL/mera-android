@@ -97,6 +97,7 @@ fun SettingsScreen(
     // the route yet.
     onSoulClick: () -> Unit = {},
     onInjectionClick: () -> Unit = {}, // nanoMuse: Prompt Injection Assistant
+    onPluginsClick: () -> Unit = {}, // nanoMuse: offline plugin management
     onSystemFilesClick: () -> Unit = {}, // nanoMuse
     onModelsClick: () -> Unit = {}, // nanoMuse: Settings → Models (the four slots: chat, the screen, pictures, clips)
     onAnnouncementsClick: () -> Unit = {}, // nanoMuse: reopen official service notices.
@@ -240,6 +241,9 @@ fun SettingsScreen(
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.nm_sysfiles_title), icon = Icons.Outlined.Description, onClick = onSystemFilesClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 io.github.nanomuse.ui.muse.MuseRow(title = stringResource(R.string.settings_skills), icon = Icons.Outlined.Extension, onClick = onSkillsClick)
+                io.github.nanomuse.ui.muse.MuseRowDivider()
+                // nanoMuse: plugins are local activity packages, separate from agent skills.
+                io.github.nanomuse.ui.plugins.PluginManagementRow(onPluginsClick)
                 io.github.nanomuse.ui.muse.MuseRowDivider()
                 // nanoMuse: one entry for every service the agent can be let into — the connectors
                 // catalogue, with the person's own MCP servers behind it (the MCP page is reached from there).
