@@ -28,6 +28,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Moved the revisit time reminder switch from the chat drawer to the chat's top-right **⋯ → More options** menu, below **Auto Compact** by default. Its existing setting is unchanged.
+
+  将「回访时间提醒」开关从聊天侧栏移到聊天右上角「⋯ → 更多选项」，默认在「自动压缩」下方。原有设置不变。
+
 - Added an opt-in Prompt Injection Assistant with a one-time reminder on the first eligible local send after reopening the app, a three-hour default interval and a read-only chat record. Added independent off, on-demand tool and persistent prompt modes for device time and manually configured Open-Meteo city weather, and two placements for a custom prompt.
 
   新增可选择开启的提示词注入助手。回访达到间隔后，在重开 App 后第一次符合条件的本机发送中附上一次提醒，并在聊天里显示只读记录，默认间隔为 3 小时。设备时间和手填城市的 Open-Meteo 天气可分别选关闭、按需工具或常驻提示，自定义提示词可选两个放置位置。

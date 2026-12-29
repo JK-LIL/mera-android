@@ -3171,6 +3171,28 @@ fun ChatScreen(
                                             },
                                         )
                                     }
+                                    // nanoMuse: share the device-local reminder switch with the injection settings screen.
+                                    io.github.nanomuse.ui.chat.ChatMenuItemId.REVISIT_REMINDER -> {
+                                        val config by remember(context) {
+                                            io.github.nanomuse.injection.InjectionSettings.observe(context)
+                                        }.collectAsState()
+                                        val setReminder: (Boolean) -> Unit = { checked ->
+                                            io.github.nanomuse.injection.InjectionSettings.update(context) {
+                                                it.copy(revisitEnabled = checked)
+                                            }
+                                        }
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(itemId.labelRes)) },
+                                            onClick = { setReminder(!config.revisitEnabled) },
+                                            leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                                            trailingIcon = {
+                                                SettingsSwitch(
+                                                    checked = config.revisitEnabled,
+                                                    onCheckedChange = setReminder,
+                                                )
+                                            },
+                                        )
+                                    }
                                 }
                             }
                             MinisMenuDivider()

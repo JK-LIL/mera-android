@@ -113,7 +113,7 @@ internal object ChatOverflowMenuOrderStore {
                 ChatMenuGroup.CONTEXT to listOf(ChatMenuItemId.SKILLS, ChatMenuItemId.MCPS, ChatMenuItemId.MEMORY),
                 ChatMenuGroup.ADVANCED to listOf(
                     ChatMenuItemId.READ_REPLIES, ChatMenuItemId.TOKEN_USAGE, ChatMenuItemId.ENHANCED_CACHE,
-                    ChatMenuItemId.FAST_MODE, ChatMenuItemId.AUTO_COMPACT,
+                    ChatMenuItemId.FAST_MODE, ChatMenuItemId.AUTO_COMPACT, ChatMenuItemId.REVISIT_REMINDER,
                 ),
             ),
             collapsed = ChatMenuGroup.entries.toSet(),
@@ -130,17 +130,21 @@ internal object ChatOverflowMenuOrderStore {
 
     fun load(context: Context): ChatMenuLayout {
         val prefs = getAppearancePrefs(context)
-        val stored = prefs.getString(LAYOUT_PREF_KEY, null)
+        return restore(prefs.getString(LAYOUT_PREF_KEY, null), prefs.getString(PREF_KEY, null))
+    }
+
+    fun restore(stored: String?, legacy: String?): ChatMenuLayout {
         if (!stored.isNullOrBlank()) decode(stored)?.let { return it }
-        val legacy = prefs.getString(PREF_KEY, null)
         if (legacy.isNullOrBlank()) return defaultLayout
         val order = parse(legacy)
         if (order == defaultOrder) return defaultLayout
-        return ChatMenuLayout(
-            roots = order.map(ChatMenuNode::Item) + ChatMenuGroup.entries.map(ChatMenuNode::Group),
+        // The flat format predates this item; parse's fallback order is not a saved placement.
+        return normalize(ChatMenuLayout(
+            roots = (order - ChatMenuItemId.REVISIT_REMINDER).map(ChatMenuNode::Item) +
+                ChatMenuGroup.entries.map(ChatMenuNode::Group),
             children = emptyMap(),
             collapsed = ChatMenuGroup.entries.toSet(),
-        )
+        ))
     }
 
     fun save(context: Context, layout: ChatMenuLayout) {
@@ -173,6 +177,13 @@ internal object ChatOverflowMenuOrderStore {
             layout.items(group).forEach { id ->
                 if (seenItems.add(id)) children.getValue(group) += id
             }
+        }
+        // Add the reminder only when the saved layout does not place it already.
+        if (seenItems.add(ChatMenuItemId.REVISIT_REMINDER)) {
+            val advanced = children.getValue(ChatMenuGroup.ADVANCED)
+            val autoCompactIndex = advanced.indexOf(ChatMenuItemId.AUTO_COMPACT)
+            val insertionIndex = if (autoCompactIndex >= 0) autoCompactIndex + 1 else advanced.size
+            advanced.add(insertionIndex, ChatMenuItemId.REVISIT_REMINDER)
         }
         ChatMenuItemId.entries.forEach { id ->
             if (seenItems.add(id)) roots += ChatMenuNode.Item(id)

@@ -25,4 +25,5 @@ enum class ChatMenuItemId(@StringRes val labelRes: Int) {
     ENHANCED_CACHE(R.string.chat_menu_enhanced_cache),
     FAST_MODE(R.string.chat_menu_fast_mode),
     AUTO_COMPACT(R.string.chat_menu_auto_compact),
+    REVISIT_REMINDER(R.string.nm_injection_revisit_title),
 }

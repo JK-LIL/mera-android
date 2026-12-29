@@ -62,6 +62,62 @@ class ChatMenuLayoutTest {
     }
 
     @Test
+    fun `default layout places reminder directly below auto compact`() {
+        val layout = ChatOverflowMenuOrderStore.restore(stored = null, legacy = null)
+        val advanced = layout.items(ChatMenuGroup.ADVANCED)
+        assertEquals(ChatMenuItemId.REVISIT_REMINDER, advanced[advanced.indexOf(ChatMenuItemId.AUTO_COMPACT) + 1])
+        assertEquals(1, reminderCount(layout))
+    }
+
+    @Test
+    fun `legacy custom layout gains one grouped reminder without reordering its items`() {
+        val legacy = "AUTO_COMPACT,NEW_CHAT,READ_REPLIES"
+        val layout = ChatOverflowMenuOrderStore.restore(stored = null, legacy = legacy)
+        assertEquals(ChatOverflowMenuOrderStore.parse(legacy) - ChatMenuItemId.REVISIT_REMINDER,
+            layout.roots.filterIsInstance<ChatMenuNode.Item>().map { it.id })
+        assertEquals(listOf(ChatMenuItemId.REVISIT_REMINDER), layout.items(ChatMenuGroup.ADVANCED))
+        assertEquals(1, reminderCount(layout))
+    }
+
+    @Test
+    fun `saved v2 layout gains the reminder below auto compact and keeps customization`() {
+        val layout = ChatOverflowMenuOrderStore.restore(
+            stored = "v2|group:ADVANCED,NEW_CHAT|ADVANCED:READ_REPLIES,AUTO_COMPACT,TOKEN_USAGE|TOOLS",
+            legacy = null,
+        )
+        assertEquals(listOf("group:ADVANCED", "NEW_CHAT"), layout.roots.take(2).map { it.key })
+        assertEquals(listOf(ChatMenuItemId.READ_REPLIES, ChatMenuItemId.AUTO_COMPACT,
+            ChatMenuItemId.REVISIT_REMINDER, ChatMenuItemId.TOKEN_USAGE), layout.items(ChatMenuGroup.ADVANCED))
+        assertEquals(setOf(ChatMenuGroup.TOOLS), layout.collapsed)
+        assertEquals(1, reminderCount(layout))
+    }
+
+    @Test
+    fun `saved v2 layout keeps an explicitly regrouped reminder`() {
+        val layout = ChatOverflowMenuOrderStore.restore(
+            stored = "v2|group:ADVANCED,group:TOOLS|TOOLS:REVISIT_REMINDER,TERMINAL;ADVANCED:AUTO_COMPACT|ADVANCED",
+            legacy = null,
+        )
+        assertEquals(listOf(ChatMenuItemId.REVISIT_REMINDER, ChatMenuItemId.TERMINAL), layout.items(ChatMenuGroup.TOOLS))
+        assertEquals(listOf(ChatMenuItemId.AUTO_COMPACT), layout.items(ChatMenuGroup.ADVANCED))
+        assertEquals(1, reminderCount(layout))
+    }
+
+    @Test
+    fun `saved v2 layout keeps an explicit root reminder and drops duplicate entries`() {
+        val layout = ChatOverflowMenuOrderStore.restore(
+            stored = "v2|REVISIT_REMINDER,group:ADVANCED|ADVANCED:AUTO_COMPACT,REVISIT_REMINDER|ADVANCED",
+            legacy = null,
+        )
+        assertEquals(ChatMenuNode.Item(ChatMenuItemId.REVISIT_REMINDER), layout.roots.first())
+        assertEquals(1, reminderCount(layout))
+    }
+
+    private fun reminderCount(layout: ChatMenuLayout): Int =
+        (layout.roots.filterIsInstance<ChatMenuNode.Item>().map { it.id } +
+            ChatMenuGroup.entries.flatMap { layout.items(it) }).count { it == ChatMenuItemId.REVISIT_REMINDER }
+
+    @Test
     fun `default toggle is immutable and flips one group`() {
         val expanded = default.toggleDefault(ChatMenuGroup.TOOLS)
         assertNotSame(default, expanded)

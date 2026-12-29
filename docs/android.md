@@ -173,8 +173,9 @@ is described in [MERALAB.md](../MERALAB.md).
   default and apply to new messages you send from chat on this phone. Tap
   **Save** under a field after editing the interval, city or custom text.
 
-  **Revisit time reminder** can also be switched on or off near the bottom of
-  the chat drawer. In Settings, **Reminder threshold (hours)** accepts 1 to
+  **Revisit time reminder** can also be switched on or off from the chat's
+  top-right **⋯ → More options** menu, below **Auto Compact** by default.
+  In Settings, **Reminder threshold (hours)** accepts 1 to
   168, with 3 as the default. When the app returns to the foreground, it measures
   the gap since the last completed reply to a message you sent on this phone.
   If the gap meets the threshold, the first eligible new send adds a one-time
