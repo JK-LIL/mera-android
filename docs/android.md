@@ -73,6 +73,11 @@ is described in [MERALAB.md](../MERALAB.md).
   device, goal and badge subscriptions while keeping its search text and list state, then
   resumes collection when opening. These changes do not throttle model text collection
   or change stop, retry or persistence behavior.
+- **Chat history rendering.** Frozen, single-line text of up to 256 UTF-16 code units
+  uses the final selectable paragraph renderer directly when a conservative check
+  rules out Markdown syntax. Complex or streaming text keeps its existing path.
+  The current message list shares one subscription per source for device captions
+  and routine labels; each row observes only its own entry.
 - **Chat menu.** By default, session lock, new chat, rename, model selection,
   compact now and clear chat stay at the top level when available. The other
   options are grouped under *Tools* (terminal, browser and chat files),
