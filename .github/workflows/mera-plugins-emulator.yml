@@ -1,0 +1,260 @@
+name: Mera fixed-host plugin diagnostics
+
+# Diagnostic branch only. No release signing, secrets, or uploaded APKs.
+on:
+  push:
+    branches: [qa/mera-plugins-emulator-20261229]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mera-plugin-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CANDIDATE_SHA: c3ce1e402842c4f664ff511e29b954479ea0cd9e
+  NDK_VERSION: 27.2.12479018
+  MOBILE_VERSION: v0.0.0-20260813181013-1960c775504c
+  HOST_PACKAGE: io.github.jklil.mpet
+  TEST_CLASS: io.github.nanomuse.plugins.PluginFixedHostInstrumentedTest
+  TEST_METHOD: sameHostImportsUpdatesRecoversAndSeparatesTwoActivities
+
+jobs:
+  fixed-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check the fixed production source
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-list --parents -n 1 HEAD)" = "$(git rev-parse HEAD) $CANDIDATE_SHA"
+          test "$(git diff --name-status "$CANDIDATE_SHA" HEAD)" = $'A\t.github/workflows/mera-plugins-emulator.yml'
+          test -s "android/src/android/app/src/androidTest/java/${TEST_CLASS//./\/}.kt"
+          printf 'Production candidate: `%s`\n' "$CANDIDATE_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018 emulator system-images;android-35;default;x86_64
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Build the x86_64 rclone AAR
+        working-directory: android/deps/rclone-mobile
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          go install "golang.org/x/mobile/cmd/gomobile@$MOBILE_VERSION"
+          go install "golang.org/x/mobile/cmd/gobind@$MOBILE_VERSION"
+          gomobile init
+          mkdir -p ../../src/android/app/libs
+          gomobile bind -v -target=android/amd64 -androidapi 24 \
+            -javapkg=com.openminis.rclone \
+            -ldflags="-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+            -o ../../src/android/app/libs/rclone.aar ./gomobile
+
+      - name: Build both APKs once
+        working-directory: android/src/android
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pnm.abi=x86_64 \
+            --console=plain --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8"
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/mera-host.sha256"
+          sha256sum app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > "$RUNNER_TEMP/mera-tests.sha256"
+          {
+            printf '\nFixed APKs:\n\n```text\n'
+            sha256sum -c "$RUNNER_TEMP/mera-host.sha256" "$RUNNER_TEMP/mera-tests.sha256"
+            sha256sum app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack and verify examples independently of the APKs
+        run: |
+          set -euo pipefail
+          bundles="$RUNNER_TEMP/mera-plugin-bundles"
+          mkdir -p "$bundles"
+          for name in starlight-v1 starlight-v2 focus; do
+            python3 scripts/mera/plugins/pack.py "examples/mera-plugins/$name" "$bundles/$name.meraplugin"
+          done
+          python3 - "$bundles" <<'PY'
+          # Pin package contents, not compressed bytes (which can differ with zlib versions).
+          import json
+          from hashlib import sha256
+          import sys
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          folder = Path(sys.argv[1])
+          expected = {
+              "starlight-v1": ("dev.mera.starlight", "1.0.0", "0eebad0faf9acdf5fd99773e5019174adc816f0253d8c7847c36d6eaec525b4c"),
+              "starlight-v2": ("dev.mera.starlight", "1.1.0", "eb09e35665a57c56f847fd0684b0a203f22e6d073680218d0e82b652158ba7f3"),
+              "focus": ("dev.mera.focus", "1.0.0", "e1b441e9c3e2a9ada3bbae8ed10e05ee31c69e121fde7276a88e9f36b46a1ed8"),
+          }
+          for name, (plugin_id, version, expected_digest) in expected.items():
+              with ZipFile(folder / f"{name}.meraplugin") as bundle:
+                  manifest = json.loads(bundle.read("manifest.json"))
+                  identity = (manifest["id"], manifest["version"], manifest["apiVersion"], manifest["saveVersion"])
+                  if identity != (plugin_id, version, 1, 1):
+                      raise SystemExit(f"Unexpected plugin metadata for {name}: {identity}")
+                  digest = sha256()
+                  for path in sorted(bundle.namelist()):
+                      digest.update(path.encode() + b"\0" + sha256(bundle.read(path)).digest())
+                  if digest.hexdigest() != expected_digest:
+                      raise SystemExit(f"Unexpected plugin contents for {name}: {digest.hexdigest()}")
+          with ZipFile(folder / "starlight-v2.meraplugin") as original:
+              for name, incompatible in [("starlight-incompatible", True), ("starlight-no-ready", False)]:
+                  with ZipFile(folder / f"{name}.meraplugin", "w", compression=ZIP_DEFLATED) as bundle:
+                      for entry in original.infolist():
+                          data = original.read(entry.filename)
+                          if entry.filename == "manifest.json":
+                              manifest = json.loads(data)
+                              manifest.update(version="1.2.0", apiVersion=999 if incompatible else 1)
+                              data = json.dumps(manifest, sort_keys=True).encode()
+                          elif entry.filename == "index.html" and not incompatible:
+                              data = b"<!doctype html><meta charset=utf-8><title>No readiness signal</title><p>Test fixture</p>"
+                          bundle.writestr(entry.filename, data, compress_type=ZIP_DEFLATED)
+          PY
+          {
+            printf '\nIndependently built plugin packages:\n\n```text\n'
+            sha256sum "$bundles/"*.meraplugin
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the fixed APK against the independent packages
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mera-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 45 avdmanager create avd --force --name mera-plugin-qa \
+            --package 'system-images;android-35;default;x86_64' --path "$ANDROID_AVD_HOME/mera-plugin-qa.avd"
+          test -s "$ANDROID_AVD_HOME/mera-plugin-qa.ini"
+          test -s "$ANDROID_AVD_HOME/mera-plugin-qa.avd/config.ini"
+          adb start-server
+          export ANDROID_SERIAL=emulator-5554
+          log="$RUNNER_TEMP/mera-plugin-emulator.log"
+          "$ANDROID_HOME/emulator/emulator" -avd mera-plugin-qa -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+            -gpu swiftshader_indirect -memory 3072 -cores 2 > "$log" 2>&1 &
+          emulator_pid=$!
+          deadline=$((SECONDS + 300))
+          until [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
+            kill -0 "$emulator_pid" || { echo '::error::Emulator exited before boot'; exit 1; }
+            (( SECONDS < deadline )) || { echo '::error::Emulator boot timed out'; exit 124; }
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.build.fingerprint
+          adb shell cmd webviewupdate getCurrentWebViewPackage 2>/dev/null || true
+          adb shell dumpsys webviewupdate
+          grep -i 'Graphics API Version.*swiftshader' "$log"
+
+          app_dir=android/src/android
+          apk_dir="$app_dir/app/build/outputs/apk"
+          timeout 75 adb install -g "$apk_dir/debug/app-debug.apk"
+          timeout 75 adb install -t "$apk_dir/androidTest/debug/app-debug-androidTest.apk"
+          expected_host=$(cut -d ' ' -f 1 "$RUNNER_TEMP/mera-host.sha256")
+          assert_host() {
+            local installed result
+            installed=$(adb shell pm path "$HOST_PACKAGE" | tr -d '\r')
+            [[ "$installed" =~ ^package:/data/app/[^[:space:]]+/base.apk$ ]]
+            result=$(adb shell "sha256sum '${installed#package:}'" | cut -d ' ' -f 1)
+            test "$expected_host" = "$result"
+          }
+          assert_host
+
+          # Only manufacturing test input: the in-app SAF callback reads these real ZIPs via FileProvider.
+          adb shell run-as "$HOST_PACKAGE" mkdir -p cache/share/plugin-qa
+          for archive in "$RUNNER_TEMP/mera-plugin-bundles/"*.meraplugin; do
+            name="${archive##*/}"
+            [[ "$name" =~ ^[a-z0-9-]+\.meraplugin$ ]]
+            remote="cache/share/plugin-qa/$name"
+            adb shell -T "run-as $HOST_PACKAGE sh -c 'cat > $remote'" < "$archive"
+            local_hash=$(sha256sum "$archive" | cut -d ' ' -f 1)
+            remote_hash=$(adb shell run-as "$HOST_PACKAGE" sha256sum "$remote" | cut -d ' ' -f 1)
+            test "$local_hash" = "$remote_hash"
+          done
+
+          result="$RUNNER_TEMP/mera-plugin-instrumentation.txt"
+          timeout -k 10 330 adb shell -n am instrument -w -r \
+            -e class "$TEST_CLASS" \
+            "$HOST_PACKAGE.test/io.github.nanomuse.testing.AccessibilityPreservingRunner" </dev/null | tee "$result"
+          assert_host
+          adb logcat -d -s 'MeraPluginQA:I' '*:S' | tee "$RUNNER_TEMP/mera-plugin-webview.txt"
+          grep -F 'WebView supports WEB_MESSAGE_LISTENER and DOCUMENT_START_SCRIPT' "$RUNNER_TEMP/mera-plugin-webview.txt"
+          python3 - "$result" <<'PY'
+          import os
+          import re
+          import sys
+          from collections import Counter
+          from pathlib import Path
+
+          text = Path(sys.argv[1]).read_text()
+          events, fields = [], {}
+          for line in text.splitlines():
+              if line.startswith("INSTRUMENTATION_STATUS: "):
+                  key, sep, value = line.removeprefix("INSTRUMENTATION_STATUS: ").partition("=")
+                  if sep:
+                      fields[key] = value
+              elif line.startswith("INSTRUMENTATION_STATUS_CODE: "):
+                  code = int(line.removeprefix("INSTRUMENTATION_STATUS_CODE: "))
+                  events.append((code, fields.get("class"), fields.get("test")))
+                  fields.clear()
+          if re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)|Process crashed", text):
+              raise SystemExit("Instrumentation reported a failure")
+          expected = Counter((code, os.environ["TEST_CLASS"], os.environ["TEST_METHOD"]) for code in (1, 0))
+          if Counter(events) != expected or not re.search(r"^OK \(1 test\)$", text, re.M) or not re.search(r"^INSTRUMENTATION_CODE: -1$", text, re.M):
+              raise SystemExit(f"Expected exactly one started and passed test, got {events}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f'\nPassed `{os.environ["TEST_CLASS"]}#{os.environ["TEST_METHOD"]}` on the same installed APK.\n')
+          PY
+
+      - name: Print bounded failure diagnostics
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/mera-plugin-emulator.log"
+          if [[ -f "$log" ]]; then tail -n 100 "$log"; fi
+          if timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then
+            timeout 15 adb -s emulator-5554 logcat -d -v threadtime -t 1500 || true
+          fi
+
+      - name: Stop the isolated emulator
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if ! timeout 10 adb -s emulator-5554 get-state >/dev/null 2>&1; then exit 0; fi
+          timeout 15 adb -s emulator-5554 emu kill
+          timeout 30 adb -s emulator-5554 wait-for-disconnect
