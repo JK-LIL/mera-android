@@ -1,0 +1,24 @@
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#141820;color:#f4f2e9}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:420px;margin:auto;padding:22px 18px}
+h1{font-size:26px;margin:5px 0 12px}
+p{margin:0}
+.edition{font-size:12px;color:#9ed3c4;font-weight:700}
+#mood{margin-bottom:12px;color:#b7dbd1;font-size:14px}
+.sky{height:220px;position:relative;overflow:hidden;border:1px solid #455757;border-radius:8px;background-color:#1c292e;background-image:radial-gradient(circle,#a6bfc17a 1px,transparent 1.5px),radial-gradient(circle,#a6bfc13d 1px,transparent 1.5px);background-size:33px 41px,49px 37px;background-position:2px 3px,14px 16px}
+.constellation{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.constellation path{stroke:#ffd57c;stroke-width:2;stroke-dasharray:5 6;opacity:0;transition:opacity .25s}
+[data-edition="2"] .constellation path[data-lit="true"]{opacity:.85}
+.star{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;display:grid;place-items:center;padding:0;border:1px solid #6b807f;border-radius:50%;background:#21343b;color:#c2d1d1;font-size:26px}
+.star[aria-pressed="true"]{color:#201b0d;background:#ffd57c;border-color:#ffd57c}
+.star:disabled:not([aria-pressed="true"]){opacity:.55}
+#star-1{left:18.75%;top:60%} #star-2{left:50%;top:30%} #star-3{left:81.25%;top:65%}
+dl{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding-block:9px;border-bottom:1px solid #455757}
+dt{color:#c2d1d1}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+.action{width:100%;min-height:48px;font:inherit;font-weight:700;border:0;border-radius:8px;color:#162825;background:#a9e5d5;padding:8px 12px}
+.action:disabled{color:#c8d2d1;background:#394a4d}
+button:not(:disabled){cursor:pointer}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+#status{min-height:3em;margin-top:10px;color:#cadad7;font-size:14px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.constellation path{transition:none}}

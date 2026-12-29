@@ -1,0 +1,61 @@
+# Mera 活动插件
+
+本指南适用于 Android 上受信任的内部插件开发。每个插件是一项离线活动，有自己的界面和存档。先安装支持插件的 Mera APK。在已有接口范围内开发或更新活动，不需要重新构建这个 APK；增加原生能力仍需修改宿主。
+
+## 打包与运行 {#build-and-run}
+
+在仓库根目录用 Python 3.9 或更新版本执行以下命令。活动不需要 npm 或前端打包器。
+
+```sh
+python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v1 /tmp/starlight-v1.meraplugin
+python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v2 /tmp/starlight-v2.meraplugin
+python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.meraplugin
+```
+
+1. 让 Android 文件选择器能找到这三个包。打开「设置 → 插件管理 → 导入插件」，选择 `starlight-v1.meraplugin`，确认「安装插件」。要体验样例的完整流程，请勾选它申请的全部权限。清单声明不等于授权。
+2. Mera 空闲时，从聊天顶栏点她的名字进入互动页，再打开「活动」。进入「Mera Starlight」，点亮三颗星，点「完成」，用原生返回控件回到活动列表查看 Mera 的回应。重新打开，确认完成轮数显示 `1`。
+3. 导入 `starlight-v2.meraplugin`，重新勾选申请的权限，确认「更新插件」。它沿用原 ID，版本号升为 `1.1.0`。在同一个 APK 中打开它：完成轮数仍为 `1`，亮星之间出现连线。再完成一轮，确认轮数为 `2`。
+4. 导入 `focus.meraplugin`，授予申请的权限，再打开「Mera Focus」。即使已经安装星光活动，专注次数仍从 `0` 开始。启动 15 秒计时，试着把 Mera 切到后台暂停计时，再回到前台等计时结束。点「完成」，返回查看宿主回应。专注次数变为 `1`，星光的轮数不变。
+
+修改活动时，复制任一示例目录，编辑 HTML、CSS 或 JS，然后提高 `manifest.json` 的 `version`。打包后重新导入，不支持热重载。只有要做一个独立活动、使用独立存档时才改 `id`。
+
+## 包格式 {#package-format}
+
+`.meraplugin` 是根目录含 UTF-8 `manifest.json` 的 ZIP，不要将外层文件夹一起打进去。例如：
+
+```json
+{
+  "id": "dev.mera.starlight",
+  "name": "Mera Starlight",
+  "version": "1.1.0",
+  "type": "activity",
+  "apiVersion": 1,
+  "entry": "index.html",
+  "permissions": ["storage.private", "character.mood.read", "interaction.report"],
+  "saveVersion": 1
+}
+```
+
+使用固定的小写反向域名 ID，最长 80 个字符。`version` 使用三段数字字符串，每段不带前导零。`entry` 指向包内的 `.html` 文件，可选的 `icon` 指向包内的 PNG、JPEG 或 WebP 图片。文件路径区分大小写，每段只用 ASCII 字母、数字、点、下划线和连字符。不要使用隐藏路径，也不要用仅大小写不同的名称。外部 CSS、JS 及其他资源随包提供，页面用相对路径引用。宿主限制包内最多 256 个条目，单文件最多 4 MiB，清单最多 16 KiB，压缩包本身和解压后的总内容均不超过 16 MiB。
+
+`saveVersion` 默认为 `1`，兼容更新必须保持不变。更新时确保新版能读取旧存档，并提高插件版本号。打包工具会拒绝不合规的目录结构；使用相同的输入和 Python/zlib 工具链会生成相同的字节。Android 导入时会再次校验包和兼容性。
+
+## 宿主消息桥 {#host-bridge}
+
+设置 `window.MeraNative.onmessage`，收到消息时把 `event.data` 解析为 JSON。接好界面事件后，用 `window.MeraNative.postMessage(JSON.stringify(request))` 发请求。先发送 `{ "v": 1, "id": "1", "method": "ready", "params": {} }`，等回应后再调用其他方法。一次只发一个请求，每个请求使用不同的字符串 ID。回应包含 `v`、`id`，成功时有 `ok: true` 和 `result`，失败时有 `ok: false` 和 `error.code`。可以参考样例里的桥接代码。写入或上报失败时，不要自动重复提交。
+
+| 权限 | 方法与返回值 |
+| --- | --- |
+| `storage.private` | `storage.get({})` 返回字符串或 `null`。`storage.set({value})` 和 `storage.remove({})` 成功时返回 `null`。每个插件和账号组合可存一份最长 64 KiB 的 UTF-8 字符串；需要保存结构化数据时可用 JSON。 |
+| `character.mood.read` | `character.mood.read({})` 返回 `normal` 或 `happy`。如果活动不需要心情也能运行，用户未授权时可以略过。 |
+| `interaction.report` | `interaction.report({outcome})` 接受 `completed` 或 `abandoned`，成功时返回 `null`。每次打开最多上报一次。返回活动列表后，由宿主决定怎样展示 Mera 的反馈。 |
+
+消息桥也会发送 `{ "v": 1, "event": "pause" }` 和 `{ "v": 1, "event": "resume" }`。页面隐藏时应暂停正在运行的计时或动画。导航和返回由宿主管理。页面使用包内资源，不访问网络，不使用内联脚本。接口不提供浏览器存储、聊天、密钥、任意文件、设备、金币、背包或记忆访问。只导入来自可信来源的包。
+
+## 管理与排查 {#manage-and-troubleshoot}
+
+停用插件会隐藏活动入口，存档保留。卸载时可以选择保留或删除存档。损坏或不兼容的更新不会替换当前版本。更新后若在报告就绪前启动失败，宿主可恢复上一版。在「插件管理」检查权限，或回退到可用的兼容版本。授权只对已安装的版本有效，更新不会继承授权；自动或手动回退会恢复上一版的授权，你主动撤销的权限除外。活动加载失败时，可用原生的「重新加载」或返回活动列表。
+
+各账号的插件数据彼此独立，也与未登录时使用的本地资料分开。退出账号时，选择保留本地数据会在这台手机上保留该账号的插件数据，选择删除本地数据则会移除。
+
+后续的羽毛球活动可以复用离线渲染、独立存档、心情读取和互动上报。这版接口不包括聊天邀请、定制反应、奖励结算，或将经历写入聊天和长期记忆。

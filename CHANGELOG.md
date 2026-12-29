@@ -28,6 +28,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added offline Mera activity plugins with local import, per-plugin permissions and private saves that stay across compatible updates. Added two separately packable examples: Starlight and Focus.
+
+  新增离线 Mera 活动插件，支持本地导入、逐个授权及独立存档，兼容更新后保留进度。提供两个可分别打包的样例：点亮星星和专注计时。
+
 - Moved the revisit time reminder switch from the chat drawer to the chat's top-right **⋯ → More options** menu, below **Auto Compact** by default. Its existing setting is unchanged.
 
   将「回访时间提醒」开关从聊天侧栏移到聊天右上角「⋯ → 更多选项」，默认在「自动压缩」下方。原有设置不变。

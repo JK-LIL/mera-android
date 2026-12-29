@@ -76,6 +76,7 @@ function placeholderOrHtml(raw: string): string {
 const getStarted: DefaultTheme.SidebarItem[] = [
   { text: 'Glossary', link: '/glossary' },
   { text: 'Android', link: '/android' },
+  { text: 'Mera activity plugins', link: '/mera-plugins' },
   { text: 'iPhone and iPad', link: '/ios' },
   { text: 'The desktop app', link: '/desktop' },
   { text: 'The web console', link: '/web' },
@@ -140,6 +141,7 @@ const contribute: DefaultTheme.SidebarItem[] = [
 const zhGetStarted: DefaultTheme.SidebarItem[] = [
   { text: '术语表', link: '/zh/glossary' },
   { text: 'Android', link: '/zh/android' },
+  { text: 'Mera 活动插件', link: '/zh/mera-plugins' },
   { text: 'iPhone 和 iPad', link: '/zh/ios' },
   { text: '桌面版', link: '/zh/desktop' },
   { text: '网页控制台', link: '/zh/web' },

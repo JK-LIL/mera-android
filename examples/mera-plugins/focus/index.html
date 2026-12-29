@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mera Focus</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="bridge.js" defer></script>
+  <script src="activity.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="edition">02 / 1.0.0</p>
+      <h1 id="title">Mera Focus</h1>
+    </header>
+    <div class="clock" role="timer">
+      <div id="seconds">15</div>
+      <div id="unit">Seconds</div>
+      <progress id="progress" max="15" value="0" aria-hidden="true"></progress>
+    </div>
+    <dl><dt id="history">Sessions completed</dt><dd id="rounds">0</dd></dl>
+    <div class="actions">
+      <button id="start" type="button" disabled>Start</button>
+      <button id="cancel" type="button" disabled>Cancel</button>
+      <button id="finish" type="button" disabled>Finish</button>
+    </div>
+    <p id="status" role="status" data-state="loading">Opening…</p>
+  </main>
+</body>
+</html>

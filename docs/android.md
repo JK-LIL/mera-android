@@ -8,6 +8,10 @@ links from other apps use `mera://`; links inside the app keep `minis://`. Build
 and licence notes are in [README.md](../README.md), and the bundled Mera Lab page
 is described in [MERALAB.md](../MERALAB.md).
 
+- **Activity plugins.** Import a trusted local `.meraplugin` package in
+  **Settings → Plugin manager**. Open enabled plugins from **Activities** on
+  Mera's pet page. For a sample, permissions, updates and saves, see
+  [Mera activity plugins](mera-plugins.md).
 - **Quick interaction in chat.** Tap Mera's round avatar in ordinary chat,
   whether she is idle or working. She moves from the avatar to the center over
   the dimmed chat, where you can pet her without leaving the conversation. Tap

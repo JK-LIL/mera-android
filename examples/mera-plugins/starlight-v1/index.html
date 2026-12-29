@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mera Starlight</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="bridge.js" defer></script>
+  <script src="activity.js" defer></script>
+</head>
+<body data-edition="1">
+  <main>
+    <header>
+      <p class="edition">01 / 1.0.0</p>
+      <h1 id="title">Mera Starlight</h1>
+      <p id="mood" hidden></p>
+    </header>
+    <div class="sky">
+      <svg class="constellation" viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true">
+        <path id="line-1" d="M60 132L160 66"/>
+        <path id="line-2" d="M160 66L260 143"/>
+      </svg>
+      <button class="star" id="star-1" type="button" aria-label="Star 1" aria-pressed="false" disabled><span aria-hidden="true">✦</span></button>
+      <button class="star" id="star-2" type="button" aria-label="Star 2" aria-pressed="false" disabled><span aria-hidden="true">✦</span></button>
+      <button class="star" id="star-3" type="button" aria-label="Star 3" aria-pressed="false" disabled><span aria-hidden="true">✦</span></button>
+    </div>
+    <dl><dt id="history">Rounds completed</dt><dd id="rounds">0</dd></dl>
+    <button class="action" id="finish" type="button" disabled>Finish</button>
+    <p id="status" role="status" data-state="loading">Opening…</p>
+  </main>
+</body>
+</html>

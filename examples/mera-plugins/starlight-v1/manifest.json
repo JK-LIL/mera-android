@@ -1,0 +1,10 @@
+{
+  "id": "dev.mera.starlight",
+  "name": "Mera Starlight",
+  "version": "1.0.0",
+  "type": "activity",
+  "apiVersion": 1,
+  "entry": "index.html",
+  "permissions": ["storage.private", "character.mood.read", "interaction.report"],
+  "saveVersion": 1
+}
