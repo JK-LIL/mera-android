@@ -6,8 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,9 +21,12 @@ import io.github.nanomuse.chat.RoutineWakes
  * [messageId] is the database row's id.
  */
 @Composable
-fun NmRoutineWakeRow(messageId: String, bubble: @Composable () -> Unit) {
-    val wakes by RoutineWakes.wakes.collectAsState()
-    val wake = wakes[messageId]
+internal fun NmRoutineWakeRow(
+    wakes: State<Map<String, RoutineWakes.Wake>>,
+    messageId: String,
+    bubble: @Composable () -> Unit,
+) {
+    val wake = rememberChatRowValue(wakes, messageId).value
     if (wake == null) {
         bubble()
         return

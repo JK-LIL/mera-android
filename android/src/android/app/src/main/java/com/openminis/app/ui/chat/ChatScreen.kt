@@ -3850,6 +3850,13 @@ fun ChatScreen(
                 // new flattened list needs a new wrapper.
                 val reversedFlatItems = remember(flatItems) { flatItems.asReversed() }
                 val newestFlatItem = flatItems.lastOrNull()
+                // nanoMuse: collect once per transcript; each row observes just its own entry.
+                val syncCaptions = androidx.compose.runtime.key(nmDisplayedSessionId) {
+                    io.github.nanomuse.sync.ConversationSync.captions.collectAsState()
+                }
+                val routineWakes = androidx.compose.runtime.key(nmDisplayedSessionId) {
+                    io.github.nanomuse.chat.RoutineWakes.wakes.collectAsState()
+                }
                 Box {
                 // nanoMuse: platform stretch overscroll on the transcript alone, never on header or composer.
                 io.github.nanomuse.ui.chat.MeraChatStretchBox(enabled = nmConversationVisible) { nmSharedOverscroll ->
@@ -4159,9 +4166,10 @@ fun ChatScreen(
                         when (item) {
                             is FlatChatItem.UserBubble -> Column { // nanoMuse: a column, for the sync caption over the bubble
                                 // nanoMuse: "From Pixel 8" when the line was written on another device (C8)
-                                io.github.nanomuse.ui.chat.NmSyncCaption(item.message.id.substringBefore('#'), end = true)
+                                val messageId = item.message.id.substringBefore('#')
+                                io.github.nanomuse.ui.chat.NmSyncCaption(syncCaptions, messageId, end = true)
                                 // nanoMuse: a row a routine sent is one quiet line, not a bubble in the person's voice
-                                io.github.nanomuse.ui.chat.NmRoutineWakeRow(item.message.id.substringBefore('#')) {
+                                io.github.nanomuse.ui.chat.NmRoutineWakeRow(routineWakes, messageId) {
                                 // User bubbles intentionally don't register
                                 // MinisTextKit shards — long-press on a user
                                 // bubble shows its own action menu (Copy /
@@ -4261,7 +4269,7 @@ fun ChatScreen(
                             is FlatChatItem.AssistantHeader -> Column {
                                 if (nmHome != null) Spacer(Modifier.height(6.dp)) else AssistantHeader()
                                 // nanoMuse: "From Pixel 8" when the reply was written on another device (C8)
-                                io.github.nanomuse.ui.chat.NmSyncCaption(item.messageId.substringBefore('#'), end = false)
+                                io.github.nanomuse.ui.chat.NmSyncCaption(syncCaptions, item.messageId.substringBefore('#'), end = false)
                             }
                             is FlatChatItem.AssistantText -> BoundsTrackedBlock(
                                 messageId = item.messageId,
