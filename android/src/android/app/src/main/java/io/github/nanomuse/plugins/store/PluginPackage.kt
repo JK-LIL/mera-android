@@ -16,6 +16,8 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -118,15 +120,17 @@ private val discardBytes = object : OutputStream() {
     override fun write(b: ByteArray, off: Int, len: Int) = Unit
 }
 
-/** Validate the directory of a real ZIP, and read and CRC-check every entry before promotion. */
-internal fun inspectPackage(source: File): PluginManifest {
+internal data class InspectedPlugin(val manifest: PluginManifest, val contentFingerprint: String)
+
+/** Verify each bounded ZIP entry and identify its actual bytes independently of ZIP metadata. */
+internal fun inspectPackage(source: File): InspectedPlugin {
     try {
         if (source.length() > MAX_ARCHIVE) pluginError(PluginError.LIMIT_EXCEEDED)
         ZipFile(source).use { zip ->
             if (zip.size() > MAX_ENTRIES) pluginError(PluginError.LIMIT_EXCEEDED)
             val paths = mutableMapOf<String, Boolean>()
             val folded = mutableMapOf<String, String>()
-            val files = mutableSetOf<String>()
+            val files = sortedMapOf<String, ByteArray>()
             val manifestBytes = ByteArrayOutputStream()
             var expanded = 0
             for (entry in zip.entries()) {
@@ -148,12 +152,12 @@ internal fun inspectPackage(source: File): PluginManifest {
                 val max = minOf(if (path == "manifest.json") MAX_MANIFEST else MAX_FILE, MAX_ARCHIVE - expanded)
                 if (entry.size > max) pluginError(PluginError.LIMIT_EXCEEDED)
                 val crc = CRC32()
-                val read = zip.getInputStream(entry).use {
-                    it.copyBounded(if (path == "manifest.json") manifestBytes else discardBytes, max, crc)
-                }
+                val digest = MessageDigest.getInstance("SHA-256")
+                val output = DigestOutputStream(if (path == "manifest.json") manifestBytes else discardBytes, digest)
+                val read = zip.getInputStream(entry).use { it.copyBounded(output, max, crc) }
                 if (read.toLong() != entry.size || crc.value != entry.crc) pluginError(PluginError.INVALID_PACKAGE)
                 expanded += read
-                if (!entry.isDirectory) files += path
+                if (!entry.isDirectory) files[path] = digest.digest()
             }
             if (paths.keys.any { path ->
                     var rest = path
@@ -169,7 +173,13 @@ internal fun inspectPackage(source: File): PluginManifest {
             if (manifest.entry !in files || (manifest.icon != null && manifest.icon !in files)) {
                 pluginError(PluginError.INVALID_PACKAGE)
             }
-            return manifest
+            val content = MessageDigest.getInstance("SHA-256")
+            for ((path, digest) in files) {
+                content.update(path.toByteArray(Charsets.US_ASCII))
+                content.update(0)
+                content.update(digest)
+            }
+            return InspectedPlugin(manifest, content.digest().pluginHex())
         }
     } catch (failure: PluginException) {
         throw failure

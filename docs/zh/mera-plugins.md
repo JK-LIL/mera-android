@@ -10,6 +10,8 @@
 python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v1 /tmp/starlight-v1.meraplugin
 python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v2 /tmp/starlight-v2.meraplugin
 python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.meraplugin
+python3 scripts/mera/plugins/pack.py examples/mera-plugins/starlight-v3 /tmp/starlight-v3.meraplugin
+python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus-v2 /tmp/focus-v2.meraplugin
 ```
 
 无需登录或配置模型就能导入并运行插件。在欢迎页点齿轮打开「设置」。未登录时，插件使用独立的本机存档。
@@ -20,6 +22,14 @@ python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.mera
 4. 导入 `focus.meraplugin`，授予申请的权限，再打开「Mera Focus」。即使已经安装星光活动，专注次数仍从 `0` 开始。启动 15 秒计时，试着把 Mera 切到后台暂停计时，再回到前台等计时结束。点「完成」，返回查看宿主回应。专注次数变为 `1`，星光的轮数不变。
 
 修改活动时，复制任一示例目录，编辑 HTML、CSS 或 JS，然后提高 `manifest.json` 的 `version`。打包后重新导入，不支持热重载。只有要做一个独立活动、使用独立存档时才改 `id`。
+
+## 在聊天里玩 {#play-from-chat}
+
+如果 Mera APK 已支持聊天小游戏，之前导入的点亮星星（`1.0.0` 或 `1.1.0`）和专注计时（`1.0.0`）可以直接使用。聊天邀请需要插件已启用，并已授权 `storage.private` 和 `interaction.report`。查找游戏和启动时，Mera 都会核对安装包的内容。修改后的包仍可按已批准的权限从「活动」打开。
+
+在聊天里请 Mera 玩一个已安装的游戏，从邀请卡进入全屏游戏。点游戏里的「完成」，结果就会回到原对话。想先退出时，按返回键即可回到邀请。更新了插件或撤销了所需权限后，等游戏可用时，可以请 Mera 再发一张邀请。每个本地日历日首次完成的游戏最多可获 3 金币，重玩和放弃均无金币奖励。
+
+点亮星星 `1.2.0`（`starlight-v3`）和专注计时 `1.1.0`（`focus-v2`）在完成事件中分别附带点亮星数和专注秒数。两个增强版沿用原活动的 ID 和存档。旧包可以上报完成或放弃。增强版按普通更新流程导入，并批准所需权限后即可在聊天中使用。
 
 ## 包格式 {#package-format}
 
@@ -50,7 +60,7 @@ python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.mera
 | --- | --- |
 | `storage.private` | `storage.get({})` 返回字符串或 `null`。`storage.set({value})` 和 `storage.remove({})` 成功时返回 `null`。每个插件和账号组合可存一份最长 64 KiB 的 UTF-8 字符串；需要保存结构化数据时可用 JSON。 |
 | `character.mood.read` | `character.mood.read({})` 返回 `normal` 或 `happy`。如果活动不需要心情也能运行，用户未授权时可以略过。 |
-| `interaction.report` | `interaction.report({outcome})` 接受 `completed` 或 `abandoned`，成功时返回 `null`。每次打开最多上报一次。返回活动列表后，由宿主决定怎样展示 Mera 的反馈。 |
+| `interaction.report` | `interaction.report({outcome})` 接受 `completed` 或 `abandoned`，成功时返回 `null`。每次打开最多上报一次。从原生「活动」入口打开时，返回列表可看到 Mera 的反馈。宿主登记过的增强版会分别发送 `{outcome: "completed", starsLit: 3}` 或 `{outcome: "completed", focusSeconds: 15}`。在聊天中，由宿主校验结果、记录事件并结算金币。 |
 
 消息桥也会发送 `{ "v": 1, "event": "pause" }` 和 `{ "v": 1, "event": "resume" }`。页面隐藏时应暂停正在运行的计时或动画。导航和返回由宿主管理。页面使用包内资源，不访问网络，不使用内联脚本。接口不提供浏览器存储、聊天、密钥、任意文件、设备、金币、背包或记忆访问。只导入来自可信来源的包。
 
@@ -61,5 +71,3 @@ python3 scripts/mera/plugins/pack.py examples/mera-plugins/focus /tmp/focus.mera
 更新不会继承授权。无论自动还是手动回退，宿主都只恢复你曾为上一版批准的权限，主动撤销的权限不会恢复。手动回退的确认框会列出将恢复的授权；回退后仍可在「插件管理」的「权限」中调整。回退只更换插件代码，不恢复旧存档，兼容更新后取得的进度会保留。
 
 各账号的插件数据彼此独立，也与未登录时使用的本地资料分开。退出账号时，选择保留本地数据会在这台手机上保留该账号的插件数据，选择删除本地数据则会移除。
-
-后续的羽毛球活动可以复用离线渲染、独立存档、心情读取和互动上报。这版接口不包括聊天邀请、定制反应、奖励结算，或将经历写入聊天和长期记忆。

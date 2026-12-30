@@ -18,7 +18,11 @@ internal sealed interface BridgeCall {
     data class SetSave(val value: String) : BridgeCall
     data object RemoveSave : BridgeCall
     data object ReadMood : BridgeCall
-    data class Report(val feedback: PluginRuntimeFeedback) : BridgeCall
+    data class Report(
+        val feedback: PluginRuntimeFeedback,
+        val starsLit: Int? = null,
+        val focusSeconds: Int? = null,
+    ) : BridgeCall
 }
 
 internal sealed interface BridgeRequest {
@@ -54,14 +58,27 @@ internal object PluginBridgeProtocol {
             }
             "storage.remove" -> BridgeCall.RemoveSave.takeIf { params.isEmpty() }
             "character.mood.read" -> BridgeCall.ReadMood.takeIf { params.isEmpty() }
-            "interaction.report" -> when (params["outcome"].stringValue()?.takeIf { params.size == 1 }) {
-                "completed" -> BridgeCall.Report(PluginRuntimeFeedback.COMPLETED)
-                "abandoned" -> BridgeCall.Report(PluginRuntimeFeedback.ABANDONED)
-                else -> null
-            }
+            "interaction.report" -> decodeReport(params)
             else -> return BridgeRequest.Rejected(id, "UNKNOWN_METHOD")
         } ?: return BridgeRequest.Rejected(id, "INVALID_PARAMS")
         return BridgeRequest.Accepted(id, call)
+    }
+
+    private fun decodeReport(params: JsonObject): BridgeCall.Report? {
+        val outcome = params["outcome"].stringValue()
+        if (outcome == "abandoned" && params.size == 1) {
+            return BridgeCall.Report(PluginRuntimeFeedback.ABANDONED)
+        }
+        if (outcome != "completed") return null
+        val completed = PluginRuntimeFeedback.COMPLETED
+        return when (params.keys) {
+            setOf("outcome") -> BridgeCall.Report(completed)
+            setOf("outcome", "starsLit") -> BridgeCall.Report(completed, starsLit = 3)
+                .takeIf { params["starsLit"] == JsonPrimitive(3) }
+            setOf("outcome", "focusSeconds") -> BridgeCall.Report(completed, focusSeconds = 15)
+                .takeIf { params["focusSeconds"] == JsonPrimitive(15) }
+            else -> null
+        }
     }
 
     fun idOf(payload: String?): String? = readWireObject(payload)?.let(::idOf)

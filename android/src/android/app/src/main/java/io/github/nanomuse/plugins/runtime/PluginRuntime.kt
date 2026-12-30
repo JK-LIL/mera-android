@@ -40,16 +40,20 @@ import androidx.webkit.ScriptHandler
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import io.github.nanomuse.interactions.InteractionGameOutcome
+import io.github.nanomuse.interactions.InteractionGameResult
 import io.github.nanomuse.plugins.api.PluginError
 import io.github.nanomuse.plugins.api.PluginException
 import io.github.nanomuse.plugins.api.PluginPermission
 import io.github.nanomuse.plugins.api.PluginSession
+import io.github.nanomuse.plugins.store.PluginGameSession
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,23 +65,25 @@ enum class PluginRuntimeFailure {
 
 /** Owns one native launch. Back, loading UI, retry, and character feedback belong to the host. */
 @Composable
-fun PluginRuntime(
+internal fun PluginRuntime(
     session: PluginSession,
     mood: () -> String,
     onReady: () -> Unit,
     onFeedback: (PluginRuntimeFeedback) -> Unit,
     onFailure: (PluginRuntimeFailure) -> Unit,
     modifier: Modifier = Modifier,
+    onGameResult: ((InteractionGameResult) -> Unit)? = null,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentMood by rememberUpdatedState(mood)
     val currentReady by rememberUpdatedState(onReady)
     val currentFeedback by rememberUpdatedState(onFeedback)
     val currentFailure by rememberUpdatedState(onFailure)
+    val currentGameResult by rememberUpdatedState(onGameResult)
     key(session) {
         val launch = remember {
             OfflinePluginLaunch(session, { currentMood() }, { currentReady() },
-                { currentFeedback(it) }, { currentFailure(it) })
+                { currentFeedback(it) }, { currentFailure(it) }, { currentGameResult?.invoke(it) })
         }
         DisposableEffect(lifecycle, launch) {
             val observer = LifecycleEventObserver { _, event ->
@@ -107,7 +113,9 @@ private class OfflinePluginLaunch(
     private val onReady: () -> Unit,
     private val onFeedback: (PluginRuntimeFeedback) -> Unit,
     private val onFailure: (PluginRuntimeFailure) -> Unit,
+    private val onGameResult: (InteractionGameResult) -> Unit,
 ) {
+    private val gameSession = session as? PluginGameSession
     private val assets = PluginAssets(session.manifest.entry)
     private val handler = Handler(Looper.getMainLooper())
     // Keep final close/fail alive until the store finishes even after Compose disposal.
@@ -137,6 +145,12 @@ private class OfflinePluginLaunch(
         root = container
         // AndroidView factories run during composition. Do not deliver callbacks from them.
         handler.post { start() }
+        gameSession?.let { game ->
+            scope.launch {
+                game.valid.first { !it }
+                finish(PluginRuntimeFailure.SESSION_INVALID)
+            }
+        }
     }
 
     fun setForeground(active: Boolean) {
@@ -340,6 +354,11 @@ private class OfflinePluginLaunch(
             if (terminal) return
             val sameForeground = foregroundSynced && generation == foregroundGeneration
             val call = request.call
+            val gameResult = result?.game
+            if (gameResult != null && (!sameForeground || gameSession?.valid?.value != true)) {
+                finish(PluginRuntimeFailure.SESSION_INVALID)
+                return
+            }
             if (result == null || (!sameForeground && (call == BridgeCall.GetSave || call == BridgeCall.ReadMood))) {
                 send(reply, PluginBridgeProtocol.error(request.id, "BACKGROUNDED"))
                 return
@@ -354,13 +373,19 @@ private class OfflinePluginLaunch(
                 BridgeCall.GetSave -> result.value
                 BridgeCall.ReadMood -> if (mood() == "happy") "happy" else "normal"
                 is BridgeCall.Report -> {
-                    // Already accepted by the store. The host retains feedback for native Back.
-                    onFeedback(call.feedback)
+                    if (gameResult == null) onFeedback(call.feedback)
                     null
                 }
                 else -> null
             }
             send(reply, PluginBridgeProtocol.success(request.id, value))
+            if (gameResult != null) {
+                try {
+                    onGameResult(gameResult)
+                } finally {
+                    finish()
+                }
+            }
         } catch (error: PluginException) {
             if (!terminal) {
                 send(reply, PluginBridgeProtocol.error(request.id, error.code.name))
@@ -373,7 +398,7 @@ private class OfflinePluginLaunch(
         }
     }
 
-    private data class StoreResult(val value: String? = null)
+    private data class StoreResult(val value: String? = null, val game: InteractionGameResult? = null)
 
     private fun execute(call: BridgeCall): StoreResult = when (call) {
         BridgeCall.Ready -> { session.ready(); StoreResult() }
@@ -382,9 +407,18 @@ private class OfflinePluginLaunch(
         BridgeCall.RemoveSave -> { session.removeSave(); StoreResult() }
         BridgeCall.ReadMood -> { session.requirePermission(PluginPermission.CHARACTER_MOOD_READ); StoreResult() }
         is BridgeCall.Report -> {
-            session.acceptInteraction()
-            session.requirePermission(PluginPermission.INTERACTION_REPORT)
-            StoreResult()
+            if (gameSession != null) {
+                val outcome = when (call.feedback) {
+                    PluginRuntimeFeedback.COMPLETED -> InteractionGameOutcome.COMPLETED
+                    PluginRuntimeFeedback.ABANDONED -> InteractionGameOutcome.ABANDONED
+                }
+                StoreResult(game = gameSession.report(outcome, call.starsLit, call.focusSeconds))
+            } else {
+                if (call.starsLit != null || call.focusSeconds != null) throw PluginException(PluginError.INVALID_REPORT)
+                session.acceptInteraction()
+                session.requirePermission(PluginPermission.INTERACTION_REPORT)
+                StoreResult()
+            }
         }
     }
 

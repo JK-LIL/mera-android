@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.nanomuse.plugins.store
 
+import io.github.nanomuse.interactions.InteractionGame
+import io.github.nanomuse.interactions.InteractionGameOutcome
+import io.github.nanomuse.interactions.InteractionGameResult
 import io.github.nanomuse.plugins.api.InstalledPlugin
 import io.github.nanomuse.plugins.api.PluginError
 import io.github.nanomuse.plugins.api.PluginException
@@ -19,6 +22,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** One instance per private root and process. Use an IO dispatcher for all operations. */
 class PluginStore(private val root: File, private val accountKey: () -> String = { "local" }) {
@@ -63,7 +69,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
         var retained = false
         try {
             slot.archive.atomicWrite { source.copyBounded(it, MAX_ARCHIVE) }
-            val manifest = inspectPackage(slot.archive)
+            val manifest = inspectPackage(slot.archive).manifest
             synchronized(this) {
                 owner(slot.owner, PluginError.STALE_IMPORT)
                 if (slot.epoch != epoch) pluginError(PluginError.STALE_IMPORT)
@@ -183,21 +189,59 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
     }
 
     @Synchronized
-    fun open(id: String, expectedAccountKey: String? = null): PluginSession = diskCall {
+    internal fun playableGames(expectedAccountKey: String): List<RegisteredPluginGame> = diskCall {
+        val owner = owner(expectedAccountKey)
+        val games = directories(owner).mapNotNull(::playableGame)
+        this.owner(owner)
+        games.sortedBy { it.id }
+    }
+
+    @Synchronized
+    internal fun isGamePlayable(expectedAccountKey: String, game: InteractionGame): Boolean = diskCall {
+        val owner = owner(expectedAccountKey)
+        val matches = playableGame(directory(owner, game.id))?.matches(game) == true
+        this.owner(owner)
+        matches
+    }
+
+    private fun playableGame(dir: File): RegisteredPluginGame? = try {
+        val state = readPluginState(dir)
+        state?.current
+            ?.takeIf { state.enabled && it.mayBeChatGame() }
+            ?.let { it.registeredGame(validateRevision(dir, it)) }
+    } catch (_: PluginException) {
+        // A damaged package stays available to the management UI and does not hide other games.
+        null
+    }
+
+    @Synchronized
+    fun open(id: String, expectedAccountKey: String? = null): PluginSession =
+        openSession(id, expectedAccountKey, expectedGame = null)
+
+    @Synchronized
+    internal fun openGame(game: InteractionGame, expectedAccountKey: String): PluginGameSession =
+        openSession(game.id, expectedAccountKey, expectedGame = game)
+
+    private fun openSession(id: String, expectedAccountKey: String?, expectedGame: InteractionGame?): Session = diskCall {
         val owner = owner(expectedAccountKey)
         val dir = directory(owner, id)
         val state = readPluginState(dir) ?: pluginError(PluginError.NOT_FOUND)
         if (!state.enabled) pluginError(PluginError.DISABLED)
-        try {
+        val fingerprint = try {
             validateRevision(dir, state.current)
         } catch (failure: PluginException) {
             this.owner(owner)
-            recover(dir, state)
-            invalidate(owner, id)
+            if (expectedGame == null) {
+                recover(dir, state)
+                invalidate(owner, id)
+            }
             throw failure
         }
+        val registered = state.current.registeredGame(fingerprint)
+        if (expectedGame != null && registered?.matches(expectedGame) != true) pluginError(PluginError.STALE_SESSION)
         this.owner(owner)
-        Session(owner, dir, state).also { active = it }
+        clearActive()
+        Session(owner, dir, state, registered, expectedGame != null).also { active = it }
     }
 
     /** Invalidate every live handle before account credentials or other stores move. */
@@ -205,7 +249,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
     fun accountLeaving(account: String, keep: Boolean) = diskCall {
         departing.add(account)
         epoch++
-        if (active?.owner == account) active = null
+        if (active?.owner == account) clearActive()
         candidates.filterValues { it.owner == account }.keys.toList().forEach(::discard)
         if (!keep) deleteTree(ownerDir(account))
     }
@@ -239,21 +283,14 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
     private fun observeOwner(current: String) {
         if (observedOwner == current) return
         epoch++
-        active = null
+        clearActive()
         observedOwner = current
         candidates.filterValues { it.owner != current }.keys.toList().forEach(::discard)
     }
 
     private fun ownerDir(owner: String): File {
         val digest = MessageDigest.getInstance("SHA-256").digest(owner.toByteArray(Charsets.UTF_8))
-        val hex = "0123456789abcdef"
-        val safeId = buildString(64) {
-            digest.forEach { byte ->
-                append(hex[(byte.toInt() and 0xff) ushr 4])
-                append(hex[byte.toInt() and 0xf])
-            }
-        }
-        return File(root, "accounts/$safeId")
+        return File(root, "accounts/${digest.pluginHex()}")
     }
 
     private fun directories(owner: String): List<File> = ownerDir(owner).listFiles()
@@ -285,7 +322,12 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
     }
 
     private fun invalidate(owner: String, id: String) {
-        if (active?.let { it.owner == owner && it.manifest.id == id } == true) active = null
+        if (active?.let { it.owner == owner && it.manifest.id == id } == true) clearActive()
+    }
+
+    private fun clearActive() {
+        active?.invalidate()
+        active = null
     }
 
     private fun recover(dir: File, state: PluginState) {
@@ -308,9 +350,20 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
         current.manifest, enabled, current.grants, pending, previous?.manifest?.version, previous?.grants.orEmpty(),
     )
 
-    private inner class Session(val owner: String, private val dir: File, private val state: PluginState) : PluginSession {
+    private inner class Session(
+        val owner: String,
+        private val dir: File,
+        private val state: PluginState,
+        private val game: RegisteredPluginGame?,
+        private val chatLaunch: Boolean,
+    ) : PluginGameSession {
         override val manifest = state.current.manifest
         override val grants = immutablePermissions(state.current.grants)
+        private val mutableValid = MutableStateFlow(true)
+        override val valid: StateFlow<Boolean> = mutableValid.asStateFlow()
+
+        fun invalidate() { mutableValid.value = false }
+
         private var foreground = true
         private var ready = false
         private var reported = false
@@ -347,13 +400,13 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
                     current()
                     if (!ready && state.pending) recover(dir, state)
                 } finally {
-                    if (active === this) active = null
+                    if (active === this) clearActive()
                 }
             }
         }
 
         override fun close() = locked {
-            if (active === this) active = null
+            if (active === this) clearActive()
         }
 
         override fun setForeground(active: Boolean) = locked {
@@ -394,10 +447,21 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
             deleteFile(File(dir, "save.bin"))
         }
 
-        override fun acceptInteraction() = locked {
+        override fun acceptInteraction() {
+            report(InteractionGameOutcome.COMPLETED, null, null)
+        }
+
+        override fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?) = locked {
             permitted(PluginPermission.INTERACTION_REPORT)
             if (reported) pluginError(PluginError.ALREADY_REPORTED)
+            val result = if (chatLaunch || starsLit != null || focusSeconds != null) {
+                val registered = game ?: pluginError(PluginError.PERMISSION_DENIED)
+                registered.result(outcome, starsLit, focusSeconds)
+            } else {
+                null
+            }
             reported = true
+            result.takeIf { chatLaunch }
         }
 
         override fun openAsset(path: String): InputStream = locked {

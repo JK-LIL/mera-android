@@ -1,0 +1,10 @@
+{
+  "id": "dev.mera.focus",
+  "name": "Mera Focus",
+  "version": "1.1.0",
+  "type": "activity",
+  "apiVersion": 1,
+  "entry": "index.html",
+  "permissions": ["storage.private", "interaction.report"],
+  "saveVersion": 1
+}

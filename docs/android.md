@@ -12,6 +12,15 @@ is described in [MERALAB.md](../MERALAB.md).
   **Settings → Plugin manager**. Open enabled plugins from **Activities** on
   Mera's pet page. For a sample, permissions, updates and saves, see
   [Mera activity plugins](mera-plugins.md).
+- **Game invitations and drink requests in chat.** Ask Mera to play Starlight or
+  Focus after enabling the corresponding example under **Plugin manager**. Start
+  from the invitation card to play full-screen. A reported result returns you to
+  the same chat. Tap the event to see the details. Back during a game lets you
+  return to the invitation before reporting a result. The first successful
+  non-replay game each local day can add up to 3 coins to the care wallet.
+  A drink card shows whether serving uses a cup from the backpack or costs
+  coins. You can confirm or decline the request in chat. If the quote changes,
+  ask for a new one. Game and drink results use the same wallet as the pet page.
 - **Quick interaction in chat.** Tap Mera's round avatar in ordinary chat,
   whether she is idle or working. She moves from the avatar to the center over
   the dimmed chat, where you can pet her without leaving the conversation. Tap

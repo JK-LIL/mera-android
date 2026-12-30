@@ -94,7 +94,7 @@ internal suspend fun <T> pluginResult(operation: suspend () -> T): PluginUiResul
 
 @StringRes
 private fun PluginError.message(): Int = when (this) {
-    PluginError.INVALID_PACKAGE, PluginError.INVALID_MANIFEST -> R.string.nm_plugin_error_package
+    PluginError.INVALID_PACKAGE, PluginError.INVALID_MANIFEST, PluginError.INVALID_REPORT -> R.string.nm_plugin_error_package
     PluginError.UNSUPPORTED_API -> R.string.nm_plugin_error_api
     PluginError.UNSUPPORTED_SAVE_VERSION -> R.string.nm_plugin_error_save
     PluginError.LIMIT_EXCEEDED -> R.string.nm_plugin_error_limit

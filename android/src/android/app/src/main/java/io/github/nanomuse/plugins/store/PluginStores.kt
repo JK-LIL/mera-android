@@ -2,8 +2,13 @@
 package io.github.nanomuse.plugins.store
 
 import android.content.Context
+import com.openminis.app.R
 import io.github.nanomuse.account.AccountData
+import io.github.nanomuse.interactions.InteractionGame
+import io.github.nanomuse.interactions.InteractionGameKind
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Android binding. Plugin data stays off backups and outside the agent's file workspace. */
 object PluginStores {
@@ -20,6 +25,33 @@ object PluginStores {
             shared = store
         }
     }
+
+    internal suspend fun playableGames(context: Context, account: String): List<InteractionGame> =
+        withContext(Dispatchers.IO) { get(context).playableGames(account) }.map { game ->
+            val (title, description, rules) = when (game.kind) {
+                InteractionGameKind.STARLIGHT -> Triple(
+                    R.string.nm_plugin_game_starlight_title,
+                    R.string.nm_plugin_game_starlight_description,
+                    R.string.nm_plugin_game_starlight_rules,
+                )
+                InteractionGameKind.FOCUS -> Triple(
+                    R.string.nm_plugin_game_focus_title,
+                    R.string.nm_plugin_game_focus_description,
+                    R.string.nm_plugin_game_focus_rules,
+                )
+            }
+            InteractionGame(
+                id = game.id,
+                title = context.getString(title),
+                description = context.getString(description),
+                rules = context.getString(rules),
+                revision = game.revision,
+                kind = game.kind,
+            )
+        }
+
+    internal suspend fun isGamePlayable(context: Context, account: String, game: InteractionGame): Boolean =
+        withContext(Dispatchers.IO) { get(context).isGamePlayable(account, game) }
 
     @Synchronized
     internal fun accountLeaving(context: Context, account: String, keep: Boolean) {

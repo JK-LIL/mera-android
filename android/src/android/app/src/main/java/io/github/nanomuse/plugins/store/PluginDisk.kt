@@ -139,11 +139,12 @@ internal fun readAsset(dir: File, revision: PluginRevision, path: String): Input
     }
 }
 
-internal fun validateRevision(dir: File, revision: PluginRevision) {
+internal fun validateRevision(dir: File, revision: PluginRevision): String {
     val actual = inspectPackage(File(dir, revision.archive))
-    if (manifestJson(actual).toString() != manifestJson(revision.manifest).toString()) {
+    if (manifestJson(actual.manifest).toString() != manifestJson(revision.manifest).toString()) {
         pluginError(PluginError.INVALID_PACKAGE)
     }
+    return actual.contentFingerprint
 }
 
 internal fun evictArchives(dir: File, current: PluginState?) {

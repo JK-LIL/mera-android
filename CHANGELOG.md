@@ -32,6 +32,10 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
   上翻聊天记录时，符合条件的短纯文本段落直接渲染，消息行共享设备来源标记和例行任务标记的订阅，减少重复工作。
 
+- Added game invitations and drink requests to Mera chat. Games opened full-screen and returned their results to the same conversation. Previously installed Starlight and Focus packages worked with their existing grants, and updated samples added progress details. Drink cards showed the stock or coin cost for approval.
+
+  Mera 聊天新增小游戏邀请和饮品请求。游戏全屏打开，结果回到原对话。已经安装并授权的点亮星星和专注计时可直接使用，更新版样例增加了过程详情。饮品卡在确认前显示库存来源或金币价格。
+
 - Added offline Mera activity plugins with local import, per-plugin permissions and private saves that stay across compatible updates. Added two separately packable examples: Starlight and Focus.
 
   新增离线 Mera 活动插件，支持本地导入、逐个授权及独立存档，兼容更新后保留进度。提供两个可分别打包的样例：点亮星星和专注计时。
