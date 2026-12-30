@@ -8,6 +8,8 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
@@ -47,6 +50,7 @@ import com.openminis.app.ui.settings.getAppearancePrefs
 import com.openminis.app.ui.theme.MinisTheme
 import io.github.nanomuse.care.Drink
 import io.github.nanomuse.care.MeraCare
+import io.github.nanomuse.chat.hasInteractionTool
 import io.github.nanomuse.chat.replyId
 import io.github.nanomuse.interactions.InteractionModelFixture.Tool
 import io.github.nanomuse.plugins.store.PluginStores
@@ -218,12 +222,39 @@ class InteractionChatInstrumentedTest {
         awaitReply(CONTINUED)
         assertEquals(InteractionStatus.PENDING, cards(first).single { it.id == drink.id }.status)
         assertEquals(balance + 3, wallet())
-        val approveDrink = "mera_interaction_accept_${drink.id}"
-        if (!compose.onNodeWithTag(approveDrink).isDisplayed()) {
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag(approveDrink))
+        assertTrue("Drink tool anchor must still be saved after the continuation", rows(first).any {
+            it.id == drink.anchor.messageId && it.hasInteractionTool(drink.anchor.toolCallId)
+        })
+        clickDrinkApproval(drink)
+        // CI reports source lines only. Keep each post-tap checkpoint on its own line.
+        fun drinkCard() = cards(first).single { it.id == drink.id }
+        compose.waitUntil("Drink approval leaves pending", 15_000) {
+            drinkCard().status != InteractionStatus.PENDING
         }
-        click(approveDrink)
-        val served = awaitEvent(drink.id, InteractionDelivery.SENT)
+        compose.waitUntil("Drink settlement ends", 15_000) {
+            drinkCard().status != InteractionStatus.RUNNING
+        }
+        val settled = drinkCard()
+        assertEquals("Drink settlement (${settled.failure})", InteractionStatus.COMPLETED, settled.status)
+        val event = checkNotNull(settled.events.singleOrNull()) { "Drink settlement must create one event" }
+        compose.waitUntil("Original drink event is saved to the transcript", 30_000) {
+            model.checkHealthy()
+            rows(first).any { it.id == event.id }
+        }
+        compose.waitUntil("Original drink event reaches the local model", 30_000) {
+            model.checkHealthy()
+            eventRequests(event).isNotEmpty()
+        }
+        compose.waitUntil("Drink event delivery reaches a terminal state", 90_000) {
+            model.checkHealthy()
+            val status = drinkCard().events.single().status
+            status == InteractionDelivery.SENT || status == InteractionDelivery.FAILED
+        }
+        val served = drinkCard().events.single()
+        assertEquals("Drink event delivery succeeds", InteractionDelivery.SENT, served.status)
+        assertTrue("Drink event has a durable model reply", rows(first).any {
+            it.id == served.replyId() && it.role == "assistant" && it.partsJson.contains(EVENT_REPLY)
+        })
         assertEventMessage(first, served)
         assertEquals(1, eventRequests(served).size)
         assertEquals(balance + 3 - Drink.ORANGE.price, wallet())
@@ -353,6 +384,34 @@ class InteractionChatInstrumentedTest {
         val node = compose.onNode(matcher)
         if (!node.isDisplayed()) node.performScrollTo()
         node.performClick()
+    }
+
+    private fun clickDrinkApproval(drink: InteractionCard) {
+        val tag = hasTestTag("mera_interaction_accept_${drink.id}")
+        val list = compose.onNode(hasScrollToIndexAction())
+        if (!compose.onNode(tag).isDisplayed()) list.performScrollToNode(tag)
+        val matcher = tag and hasClickAction() and isEnabled()
+        compose.waitUntil("Drink approval button is enabled", 15_000) {
+            compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1
+        }
+        val button = compose.onNode(matcher)
+        val viewport = list.fetchSemanticsNode()
+        val bounds = viewport.boundsInRoot
+        val composerTop = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.top
+        val availableBottom = minOf(bounds.bottom, composerTop)
+        val margin = (availableBottom - bounds.top) / 4f
+        val safeCenters = (bounds.top + margin)..(availableBottom - margin)
+        val initialCenter = button.fetchSemanticsNode().boundsInRoot.center.y
+        if (initialCenter !in safeCenters) {
+            val delta = (bounds.top + availableBottom) / 2f - initialCenter
+            val reversed = viewport.config[SemanticsProperties.VerticalScrollAxisRange].reverseScrolling
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+                scroll(0f, if (reversed) delta else -delta)
+            }
+        }
+        assertTrue("Drink approval touch center is in the unobstructed transcript",
+            button.fetchSemanticsNode().boundsInRoot.center.y in safeCenters)
+        button.performClick()
     }
 
     private fun script(source: String): String? {
