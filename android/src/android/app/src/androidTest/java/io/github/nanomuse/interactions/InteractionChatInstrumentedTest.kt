@@ -8,6 +8,7 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -395,22 +396,35 @@ class InteractionChatInstrumentedTest {
             compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1
         }
         val button = compose.onNode(matcher)
-        val viewport = list.fetchSemanticsNode()
-        val bounds = viewport.boundsInRoot
-        val composerTop = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot.top
-        val availableBottom = minOf(bounds.bottom, composerTop)
-        val margin = (availableBottom - bounds.top) / 4f
-        val safeCenters = (bounds.top + margin)..(availableBottom - margin)
-        val initialCenter = button.fetchSemanticsNode().boundsInRoot.center.y
-        if (initialCenter !in safeCenters) {
-            val delta = (bounds.top + availableBottom) / 2f - initialCenter
-            val reversed = viewport.config[SemanticsProperties.VerticalScrollAxisRange].reverseScrolling
+        val header = compose.onNodeWithTag("mera_chat_top_chrome", useUnmergedTree = true).assertIsDisplayed()
+        val footer = compose.onNodeWithTag("mera_chat_bottom_chrome", useUnmergedTree = true).assertIsDisplayed()
+
+        // The list extends behind the floating chrome. Measure the actual opening in root coordinates.
+        fun unobstructedRows(): ClosedFloatingPointRange<Float> {
+            val viewport = list.fetchSemanticsNode().boundsInRoot
+            val top = maxOf(viewport.top, header.fetchSemanticsNode().boundsInRoot.bottom)
+            val bottom = minOf(viewport.bottom, footer.fetchSemanticsNode().boundsInRoot.top)
+            return (top + 1f)..(bottom - 1f)
+        }
+
+        fun Rect.fitsIn(rows: ClosedFloatingPointRange<Float>): Boolean =
+            width > 0f && height > 0f && top in rows && bottom in rows
+
+        val initialRows = unobstructedRows()
+        assertFalse("Top and bottom chrome leave no unobstructed transcript", initialRows.isEmpty())
+        val initialButton = button.fetchSemanticsNode().boundsInRoot
+        if (!initialButton.fitsIn(initialRows)) {
+            val targetCenter = (initialRows.start + initialRows.endInclusive) / 2f
+            val delta = initialButton.center.y - targetCenter
+            val reversed = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].reverseScrolling
             list.performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-                scroll(0f, if (reversed) delta else -delta)
+                scroll(0f, if (reversed) -delta else delta)
             }
         }
-        assertTrue("Drink approval touch center is in the unobstructed transcript",
-            button.fetchSemanticsNode().boundsInRoot.center.y in safeCenters)
+        compose.waitUntil("Drink approval button is between the visible top and bottom chrome", 15_000) {
+            val bounds = compose.onAllNodes(matcher).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+            bounds != null && bounds.fitsIn(unobstructedRows())
+        }
         button.performClick()
     }
 
