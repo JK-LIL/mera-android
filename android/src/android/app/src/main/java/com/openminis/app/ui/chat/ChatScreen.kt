@@ -228,6 +228,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -2454,8 +2455,8 @@ fun ChatScreen(
         containerColor = nmChatBackground, // nanoMuse: chat-only canvas
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            // nanoMuse: measured notice height also insets the transcript below the header.
-            Column {
+            // nanoMuse: expose the measured header and notice bounds to touch tests.
+            Column(Modifier.testTag("mera_chat_top_chrome")) {
             // nanoMuse: the header is an overlay. The list slides underneath and
             // the scrim melts it away: a soft shade at the top edge dissolving
             // to clear, never a bar.

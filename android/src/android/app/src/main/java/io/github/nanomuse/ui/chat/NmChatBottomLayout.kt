@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,7 @@ fun NmChatBottomLayout(
     val currentBottomContent = rememberUpdatedState(bottomContent)
     val footerSlot: @Composable () -> Unit = remember {
         val slot: @Composable () -> Unit = {
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().testTag("mera_chat_bottom_chrome")) {
                 currentBottomContent.value.invoke(this)
             }
         }
