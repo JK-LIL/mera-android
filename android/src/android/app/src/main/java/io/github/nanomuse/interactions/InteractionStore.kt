@@ -44,7 +44,7 @@ internal interface InteractionCare {
     }
 }
 
-/** A single writer publishes only committed cards. The care store journals effects separately. */
+/** A single writer persists cards and coordinates care receipts and chat delivery. */
 internal class InteractionStore(
     private val storage: InteractionStorage,
     private val care: InteractionCare,
@@ -55,6 +55,7 @@ internal class InteractionStore(
 ) {
     private class Session(var entries: List<InteractionEntry>) {
         var observers = 0
+        var deliveryNeedsSave = false
         val cards = MutableStateFlow(entries.map { it.card })
     }
 
@@ -222,10 +223,13 @@ internal class InteractionStore(
         val entry = session.entries.firstOrNull { it.card.events.any { event -> event.id == eventId } } ?: return null
         val event = entry.card.events.first { it.id == eventId }
         if (!allowed(event.status)) return null
-        if (event.status == status) return event
+        if (event.status == status) return event.takeUnless { session.deliveryNeedsSave }
         val next = event.copy(status = status)
         val card = entry.card.copy(events = entry.card.events.map { if (it.id == eventId) next else it })
-        return if (replace(scope, session, entry.copy(card = card))) next else null
+        // A claim must be durable before sending. Once the request has ended, release the
+        // in-process claim even if the status write fails, and retain the exact outcome.
+        val terminal = status == InteractionDelivery.SENT || status == InteractionDelivery.FAILED
+        return if (replace(scope, session, entry.copy(card = card), retainDeliveryOutcome = terminal)) next else null
     }
 
     private fun Session.card(id: String) = entries.firstOrNull { it.card.id == id }?.card
@@ -265,16 +269,36 @@ internal class InteractionStore(
         return copy(events = events + event)
     }
 
-    private suspend fun replace(scope: InteractionScope, session: Session, entry: InteractionEntry): Boolean =
-        commit(scope, session, session.entries.map { if (it.card.id == entry.card.id) entry else it })
+    private suspend fun replace(
+        scope: InteractionScope,
+        session: Session,
+        entry: InteractionEntry,
+        retainDeliveryOutcome: Boolean = false,
+    ): Boolean = commit(
+        scope, session, session.entries.map { if (it.card.id == entry.card.id) entry else it },
+        retainDeliveryOutcome,
+    )
 
-    private suspend fun commit(scope: InteractionScope, session: Session, entries: List<InteractionEntry>): Boolean =
-        withContext(NonCancellable) {
-            if (!storage.write(scope, InteractionCodec.encode(scope, entries))) return@withContext false
+    private suspend fun commit(
+        scope: InteractionScope,
+        session: Session,
+        entries: List<InteractionEntry>,
+        retainDeliveryOutcome: Boolean = false,
+    ): Boolean = withContext(NonCancellable) {
+        val written = try {
+            storage.write(scope, InteractionCodec.encode(scope, entries))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (written || retainDeliveryOutcome) {
+            session.deliveryNeedsSave = !written
             session.entries = entries
             session.cards.value = entries.map { it.card }
-            true
         }
+        written
+    }
 
     private suspend fun <T> access(scope: InteractionScope, fallback: T, action: suspend (Session) -> T): T =
         withContext(io) {
@@ -283,6 +307,7 @@ internal class InteractionStore(
                 try {
                     val session = sessions[scope] ?: open(scope) ?: return@withLock fallback
                     // Retry reconciliation after transient storage failure, before another click.
+                    if (session.deliveryNeedsSave) commit(scope, session, session.entries)
                     session.entries.filter { it.hasPendingEffect }.forEach { settle(session, it) }
                     session.entries.filter { entry ->
                         entry.card.status == InteractionStatus.RUNNING && !entry.hasPendingEffect &&
@@ -306,7 +331,7 @@ internal class InteractionStore(
         val iterator = sessions.entries.iterator()
         while (sessions.size > 16 && iterator.hasNext()) {
             val (scope, session) = iterator.next()
-            if (session.observers == 0 && activeRun?.scope != scope &&
+            if (session.observers == 0 && !session.deliveryNeedsSave && activeRun?.scope != scope &&
                 session.entries.none { entry -> entry.card.events.any { it.status == InteractionDelivery.SENDING } }
             ) iterator.remove()
         }
