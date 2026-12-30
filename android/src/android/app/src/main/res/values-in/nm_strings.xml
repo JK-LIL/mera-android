@@ -1758,4 +1758,36 @@
     <string name="nm_plugin_error_renderer">Aktivitas berhenti tiba-tiba. Anda dapat memuatnya ulang.</string>
     <string name="nm_plugin_feedback_completed">Mera: Aku senang kita melakukannya bersama.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Kita bisa melanjutkannya lain kali.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">Sedang berlangsung</string>
+    <string name="nm_interaction_drink_served">Minuman disajikan</string>
+    <string name="nm_interaction_game_ended">Gim berakhir lebih awal</string>
+    <string name="nm_interaction_game_complete">Gim selesai</string>
+    <string name="nm_interaction_declined">Ditolak</string>
+    <string name="nm_interaction_unavailable">Tidak tersedia</string>
+    <string name="nm_interaction_game_start">Mulai</string>
+    <string name="nm_interaction_game_later">Nanti saja</string>
+    <string name="nm_interaction_game_replay">Main lagi</string>
+    <string name="nm_interaction_event_queued">Acara menunggu dikirim</string>
+    <string name="nm_interaction_event_sending">Mengirim acara…</string>
+    <string name="nm_interaction_event_sent">Lihat acara</string>
+    <string name="nm_interaction_event_failed">Acara gagal dikirim</string>
+    <string name="nm_interaction_event_original">Teks acara</string>
+    <string name="nm_interaction_event_retry">Coba lagi</string>
+    <string name="nm_interaction_event_game_completed">Gim selesai: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Gim ditolak: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Gim berakhir lebih awal: %1$s.</string>
+    <string name="nm_interaction_event_stars">%1$d bintang menyala.</string>
+    <string name="nm_interaction_event_focus">Fokus selama %1$d detik.</string>
+    <string name="nm_interaction_event_drink_stock">%1$s disajikan dari ransel.</string>
+    <string name="nm_interaction_event_drink_purchase">%1$s dibeli dan disajikan.</string>
+    <string name="nm_interaction_event_drink_declined">Minuman ditolak: %1$s.</string>
+    <string name="nm_interaction_event_coins">Koin: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Cahaya Bintang</string>
+    <string name="nm_plugin_game_starlight_description">Nyalakan tiga bintang.</string>
+    <string name="nm_plugin_game_starlight_rules">Ketuk ketiga bintang, lalu ketuk Selesai.</string>
+    <string name="nm_plugin_game_focus_title">Fokus</string>
+    <string name="nm_plugin_game_focus_description">Luangkan waktu sejenak untuk fokus.</string>
+    <string name="nm_plugin_game_focus_rules">Mulai pengatur waktu, fokus selama 15 detik, lalu ketuk Selesai.</string>
 </resources>

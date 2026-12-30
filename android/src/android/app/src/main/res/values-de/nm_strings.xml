@@ -1762,4 +1762,36 @@
     <string name="nm_plugin_error_renderer">Die Aktivität wurde unerwartet beendet. Du kannst sie neu laden.</string>
     <string name="nm_plugin_feedback_completed">Mera: Ich freue mich, dass wir das zusammen gemacht haben.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Wir können ein anderes Mal weitermachen.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">Läuft</string>
+    <string name="nm_interaction_drink_served">Getränk serviert</string>
+    <string name="nm_interaction_game_ended">Spiel vorzeitig beendet</string>
+    <string name="nm_interaction_game_complete">Spiel abgeschlossen</string>
+    <string name="nm_interaction_declined">Abgelehnt</string>
+    <string name="nm_interaction_unavailable">Nicht verfügbar</string>
+    <string name="nm_interaction_game_start">Starten</string>
+    <string name="nm_interaction_game_later">Vielleicht später</string>
+    <string name="nm_interaction_game_replay">Erneut spielen</string>
+    <string name="nm_interaction_event_queued">Ereignis wartet auf Versand</string>
+    <string name="nm_interaction_event_sending">Ereignis wird gesendet…</string>
+    <string name="nm_interaction_event_sent">Ereignis ansehen</string>
+    <string name="nm_interaction_event_failed">Ereignis konnte nicht gesendet werden</string>
+    <string name="nm_interaction_event_original">Ereignistext</string>
+    <string name="nm_interaction_event_retry">Erneut versuchen</string>
+    <string name="nm_interaction_event_game_completed">Spiel abgeschlossen: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Spiel abgelehnt: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Spiel vorzeitig beendet: %1$s.</string>
+    <string name="nm_interaction_event_stars">%1$d Sterne leuchten.</string>
+    <string name="nm_interaction_event_focus">%1$d Sekunden konzentriert.</string>
+    <string name="nm_interaction_event_drink_stock">%1$s aus dem Rucksack serviert.</string>
+    <string name="nm_interaction_event_drink_purchase">%1$s gekauft und serviert.</string>
+    <string name="nm_interaction_event_drink_declined">Getränk abgelehnt: %1$s.</string>
+    <string name="nm_interaction_event_coins">Münzen: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Sternenlicht</string>
+    <string name="nm_plugin_game_starlight_description">Bringe drei Sterne zum Leuchten.</string>
+    <string name="nm_plugin_game_starlight_rules">Tippe auf alle drei Sterne und dann auf „Fertig“.</string>
+    <string name="nm_plugin_game_focus_title">Fokus</string>
+    <string name="nm_plugin_game_focus_description">Nimm dir einen kurzen Moment zum Konzentrieren.</string>
+    <string name="nm_plugin_game_focus_rules">Starte den Timer, konzentriere dich 15 Sekunden und tippe dann auf „Fertig“.</string>
 </resources>

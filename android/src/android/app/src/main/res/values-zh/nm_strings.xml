@@ -1734,4 +1734,36 @@
     <string name="nm_plugin_error_renderer">活动意外停止，可以重新加载。</string>
     <string name="nm_plugin_feedback_completed">Mera：很开心能和你一起完成这次活动。</string>
     <string name="nm_plugin_feedback_abandoned">Mera：我们可以下次再继续。</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">进行中</string>
+    <string name="nm_interaction_drink_served">已送出饮料</string>
+    <string name="nm_interaction_game_ended">游戏提前结束</string>
+    <string name="nm_interaction_game_complete">游戏完成</string>
+    <string name="nm_interaction_declined">已拒绝</string>
+    <string name="nm_interaction_unavailable">当前不可用</string>
+    <string name="nm_interaction_game_start">开始</string>
+    <string name="nm_interaction_game_later">暂不玩</string>
+    <string name="nm_interaction_game_replay">再玩一次</string>
+    <string name="nm_interaction_event_queued">事件等待发送</string>
+    <string name="nm_interaction_event_sending">正在发送事件…</string>
+    <string name="nm_interaction_event_sent">查看事件</string>
+    <string name="nm_interaction_event_failed">事件发送失败</string>
+    <string name="nm_interaction_event_original">事件原文</string>
+    <string name="nm_interaction_event_retry">重试</string>
+    <string name="nm_interaction_event_game_completed">游戏已完成：%1$s。</string>
+    <string name="nm_interaction_event_game_declined">已拒绝游戏：%1$s。</string>
+    <string name="nm_interaction_event_game_abandoned">游戏提前结束：%1$s。</string>
+    <string name="nm_interaction_event_stars">点亮了 %1$d 颗星星。</string>
+    <string name="nm_interaction_event_focus">专注了 %1$d 秒。</string>
+    <string name="nm_interaction_event_drink_stock">已从背包取出并送上%1$s。</string>
+    <string name="nm_interaction_event_drink_purchase">已购买并送上%1$s。</string>
+    <string name="nm_interaction_event_drink_declined">已拒绝饮料：%1$s。</string>
+    <string name="nm_interaction_event_coins">金币变动：%1$s（%2$d → %3$d）。</string>
+    <string name="nm_plugin_game_starlight_title">星光</string>
+    <string name="nm_plugin_game_starlight_description">点亮三颗星星。</string>
+    <string name="nm_plugin_game_starlight_rules">依次点击三颗星星，再点「完成」。</string>
+    <string name="nm_plugin_game_focus_title">专注</string>
+    <string name="nm_plugin_game_focus_description">给自己一小段专注时间。</string>
+    <string name="nm_plugin_game_focus_rules">启动计时器，专注 15 秒后点击「完成」。</string>
 </resources>

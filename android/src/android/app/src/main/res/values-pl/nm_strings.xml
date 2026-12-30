@@ -1770,4 +1770,36 @@
     <string name="nm_plugin_error_renderer">Aktywność niespodziewanie się zatrzymała. Możesz wczytać ją ponownie.</string>
     <string name="nm_plugin_feedback_completed">Mera: Cieszę się, że zrobiliśmy to razem.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Możemy do tego wrócić innym razem.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">W toku</string>
+    <string name="nm_interaction_drink_served">Napój podany</string>
+    <string name="nm_interaction_game_ended">Gra zakończona przed czasem</string>
+    <string name="nm_interaction_game_complete">Gra ukończona</string>
+    <string name="nm_interaction_declined">Odrzucono</string>
+    <string name="nm_interaction_unavailable">Niedostępne</string>
+    <string name="nm_interaction_game_start">Zacznij</string>
+    <string name="nm_interaction_game_later">Może później</string>
+    <string name="nm_interaction_game_replay">Zagraj ponownie</string>
+    <string name="nm_interaction_event_queued">Zdarzenie czeka na wysłanie</string>
+    <string name="nm_interaction_event_sending">Wysyłanie zdarzenia…</string>
+    <string name="nm_interaction_event_sent">Zobacz zdarzenie</string>
+    <string name="nm_interaction_event_failed">Nie udało się wysłać zdarzenia</string>
+    <string name="nm_interaction_event_original">Treść zdarzenia</string>
+    <string name="nm_interaction_event_retry">Spróbuj ponownie</string>
+    <string name="nm_interaction_event_game_completed">Ukończono grę: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Odrzucono grę: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Zakończono grę przed czasem: %1$s.</string>
+    <string name="nm_interaction_event_stars">Zapalone gwiazdy: %1$d.</string>
+    <string name="nm_interaction_event_focus">Czas skupienia: %1$d s.</string>
+    <string name="nm_interaction_event_drink_stock">Podano napój z plecaka: %1$s.</string>
+    <string name="nm_interaction_event_drink_purchase">Kupiono i podano napój: %1$s.</string>
+    <string name="nm_interaction_event_drink_declined">Odrzucono napój: %1$s.</string>
+    <string name="nm_interaction_event_coins">Monety: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Blask gwiazd</string>
+    <string name="nm_plugin_game_starlight_description">Zapal trzy gwiazdy.</string>
+    <string name="nm_plugin_game_starlight_rules">Dotknij wszystkich trzech gwiazd, a potem wybierz „Zakończ”.</string>
+    <string name="nm_plugin_game_focus_title">Skupienie</string>
+    <string name="nm_plugin_game_focus_description">Poświęć chwilę na skupienie.</string>
+    <string name="nm_plugin_game_focus_rules">Włącz minutnik, skup się przez 15 sekund, a potem wybierz „Zakończ”.</string>
 </resources>

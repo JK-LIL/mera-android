@@ -1758,4 +1758,36 @@
     <string name="nm_plugin_error_renderer">활동이 예기치 않게 중지되었습니다. 다시 로드할 수 있습니다.</string>
     <string name="nm_plugin_feedback_completed">Mera: 같이해서 즐거웠어.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: 다음에 이어서 하자.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">진행 중</string>
+    <string name="nm_interaction_drink_served">음료를 제공했어요</string>
+    <string name="nm_interaction_game_ended">게임을 일찍 끝냈어요</string>
+    <string name="nm_interaction_game_complete">게임 완료</string>
+    <string name="nm_interaction_declined">거절했어요</string>
+    <string name="nm_interaction_unavailable">사용할 수 없어요</string>
+    <string name="nm_interaction_game_start">시작</string>
+    <string name="nm_interaction_game_later">다음에 할게요</string>
+    <string name="nm_interaction_game_replay">다시 플레이</string>
+    <string name="nm_interaction_event_queued">이벤트 전송 대기 중</string>
+    <string name="nm_interaction_event_sending">이벤트 전송 중…</string>
+    <string name="nm_interaction_event_sent">이벤트 보기</string>
+    <string name="nm_interaction_event_failed">이벤트를 보내지 못했어요</string>
+    <string name="nm_interaction_event_original">이벤트 원문</string>
+    <string name="nm_interaction_event_retry">다시 시도</string>
+    <string name="nm_interaction_event_game_completed">게임을 완료했어요: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">게임을 거절했어요: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">게임을 일찍 끝냈어요: %1$s.</string>
+    <string name="nm_interaction_event_stars">별 %1$d개를 밝혔어요.</string>
+    <string name="nm_interaction_event_focus">%1$d초 동안 집중했어요.</string>
+    <string name="nm_interaction_event_drink_stock">가방에서 %1$s 음료를 꺼내 제공했어요.</string>
+    <string name="nm_interaction_event_drink_purchase">%1$s 음료를 사서 제공했어요.</string>
+    <string name="nm_interaction_event_drink_declined">음료를 거절했어요: %1$s.</string>
+    <string name="nm_interaction_event_coins">코인 변동: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">별빛</string>
+    <string name="nm_plugin_game_starlight_description">별 세 개를 밝혀 보세요.</string>
+    <string name="nm_plugin_game_starlight_rules">별 세 개를 모두 누른 뒤 완료를 누르세요.</string>
+    <string name="nm_plugin_game_focus_title">집중</string>
+    <string name="nm_plugin_game_focus_description">잠깐 시간을 내어 집중해 보세요.</string>
+    <string name="nm_plugin_game_focus_rules">타이머를 시작하고 15초간 집중한 뒤 완료를 누르세요.</string>
 </resources>

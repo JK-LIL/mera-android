@@ -1762,4 +1762,36 @@
     <string name="nm_plugin_error_renderer">Etkinlik beklenmedik şekilde durdu. Yeniden yükleyebilirsiniz.</string>
     <string name="nm_plugin_feedback_completed">Mera: Bunu birlikte yaptığımıza sevindim.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Başka bir zaman devam edebiliriz.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">Devam ediyor</string>
+    <string name="nm_interaction_drink_served">İçecek servis edildi</string>
+    <string name="nm_interaction_game_ended">Oyun erken bitti</string>
+    <string name="nm_interaction_game_complete">Oyun tamamlandı</string>
+    <string name="nm_interaction_declined">Reddedildi</string>
+    <string name="nm_interaction_unavailable">Kullanılamıyor</string>
+    <string name="nm_interaction_game_start">Başla</string>
+    <string name="nm_interaction_game_later">Belki sonra</string>
+    <string name="nm_interaction_game_replay">Tekrar oyna</string>
+    <string name="nm_interaction_event_queued">Olay gönderilmeyi bekliyor</string>
+    <string name="nm_interaction_event_sending">Olay gönderiliyor…</string>
+    <string name="nm_interaction_event_sent">Olayı görüntüle</string>
+    <string name="nm_interaction_event_failed">Olay gönderilemedi</string>
+    <string name="nm_interaction_event_original">Olay metni</string>
+    <string name="nm_interaction_event_retry">Tekrar dene</string>
+    <string name="nm_interaction_event_game_completed">Oyun tamamlandı: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Oyun reddedildi: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Oyun erken bitti: %1$s.</string>
+    <string name="nm_interaction_event_stars">Yanan yıldız sayısı: %1$d.</string>
+    <string name="nm_interaction_event_focus">Odaklanma süresi: %1$d saniye.</string>
+    <string name="nm_interaction_event_drink_stock">%1$s sırt çantasından çıkarılıp servis edildi.</string>
+    <string name="nm_interaction_event_drink_purchase">%1$s satın alınıp servis edildi.</string>
+    <string name="nm_interaction_event_drink_declined">İçecek reddedildi: %1$s.</string>
+    <string name="nm_interaction_event_coins">Jetonlar: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Yıldız Işığı</string>
+    <string name="nm_plugin_game_starlight_description">Üç yıldızı yak.</string>
+    <string name="nm_plugin_game_starlight_rules">Üç yıldıza da dokun, ardından Bitir\'e dokun.</string>
+    <string name="nm_plugin_game_focus_title">Odaklan</string>
+    <string name="nm_plugin_game_focus_description">Odaklanmak için kısa bir mola ver.</string>
+    <string name="nm_plugin_game_focus_rules">Zamanlayıcıyı başlat, 15 saniye odaklan ve ardından Bitir\'e dokun.</string>
 </resources>

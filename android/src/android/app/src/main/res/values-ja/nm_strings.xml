@@ -1758,4 +1758,36 @@
     <string name="nm_plugin_error_renderer">アクティビティが予期せず停止しました。再読み込みできます。</string>
     <string name="nm_plugin_feedback_completed">Mera：一緒にできてうれしかったよ。</string>
     <string name="nm_plugin_feedback_abandoned">Mera：続きはまた今度にしよう。</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">進行中</string>
+    <string name="nm_interaction_drink_served">ドリンクを提供しました</string>
+    <string name="nm_interaction_game_ended">ゲームを途中で終了しました</string>
+    <string name="nm_interaction_game_complete">ゲーム完了</string>
+    <string name="nm_interaction_declined">辞退しました</string>
+    <string name="nm_interaction_unavailable">利用できません</string>
+    <string name="nm_interaction_game_start">始める</string>
+    <string name="nm_interaction_game_later">また今度</string>
+    <string name="nm_interaction_game_replay">もう一度遊ぶ</string>
+    <string name="nm_interaction_event_queued">イベントの送信待ち</string>
+    <string name="nm_interaction_event_sending">イベントを送信中…</string>
+    <string name="nm_interaction_event_sent">イベントを見る</string>
+    <string name="nm_interaction_event_failed">イベントを送信できませんでした</string>
+    <string name="nm_interaction_event_original">イベントの原文</string>
+    <string name="nm_interaction_event_retry">再試行</string>
+    <string name="nm_interaction_event_game_completed">ゲーム完了：%1$s。</string>
+    <string name="nm_interaction_event_game_declined">ゲームを辞退：%1$s。</string>
+    <string name="nm_interaction_event_game_abandoned">ゲームを途中で終了：%1$s。</string>
+    <string name="nm_interaction_event_stars">星を %1$d 個点灯しました。</string>
+    <string name="nm_interaction_event_focus">%1$d 秒間集中しました。</string>
+    <string name="nm_interaction_event_drink_stock">リュックから%1$sを出して提供しました。</string>
+    <string name="nm_interaction_event_drink_purchase">%1$sを購入して提供しました。</string>
+    <string name="nm_interaction_event_drink_declined">ドリンクを辞退：%1$s。</string>
+    <string name="nm_interaction_event_coins">コインの増減：%1$s（%2$d → %3$d）。</string>
+    <string name="nm_plugin_game_starlight_title">星の光</string>
+    <string name="nm_plugin_game_starlight_description">3 つの星に明かりを灯します。</string>
+    <string name="nm_plugin_game_starlight_rules">3 つの星をタップしてから「完了」をタップします。</string>
+    <string name="nm_plugin_game_focus_title">集中</string>
+    <string name="nm_plugin_game_focus_description">短い時間だけ集中してみましょう。</string>
+    <string name="nm_plugin_game_focus_rules">タイマーを開始して 15 秒間集中し、「完了」をタップします。</string>
 </resources>

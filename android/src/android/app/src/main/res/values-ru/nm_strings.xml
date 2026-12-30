@@ -1770,4 +1770,36 @@
     <string name="nm_plugin_error_renderer">Занятие неожиданно остановилось. Его можно перезагрузить.</string>
     <string name="nm_plugin_feedback_completed">Mera: Я рада, что мы сделали это вместе.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Продолжим в другой раз.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">В процессе</string>
+    <string name="nm_interaction_drink_served">Напиток подан</string>
+    <string name="nm_interaction_game_ended">Игра завершена досрочно</string>
+    <string name="nm_interaction_game_complete">Игра пройдена</string>
+    <string name="nm_interaction_declined">Отклонено</string>
+    <string name="nm_interaction_unavailable">Недоступно</string>
+    <string name="nm_interaction_game_start">Начать</string>
+    <string name="nm_interaction_game_later">Может быть, позже</string>
+    <string name="nm_interaction_game_replay">Сыграть ещё раз</string>
+    <string name="nm_interaction_event_queued">Событие ожидает отправки</string>
+    <string name="nm_interaction_event_sending">Отправка события…</string>
+    <string name="nm_interaction_event_sent">Посмотреть событие</string>
+    <string name="nm_interaction_event_failed">Не удалось отправить событие</string>
+    <string name="nm_interaction_event_original">Текст события</string>
+    <string name="nm_interaction_event_retry">Повторить</string>
+    <string name="nm_interaction_event_game_completed">Игра пройдена: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Игра отклонена: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Игра завершена досрочно: %1$s.</string>
+    <string name="nm_interaction_event_stars">Зажжено звёзд: %1$d.</string>
+    <string name="nm_interaction_event_focus">Время концентрации: %1$d с.</string>
+    <string name="nm_interaction_event_drink_stock">Из рюкзака подан напиток: %1$s.</string>
+    <string name="nm_interaction_event_drink_purchase">Куплен и подан напиток: %1$s.</string>
+    <string name="nm_interaction_event_drink_declined">Напиток отклонён: %1$s.</string>
+    <string name="nm_interaction_event_coins">Монеты: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Звёздный свет</string>
+    <string name="nm_plugin_game_starlight_description">Зажгите три звезды.</string>
+    <string name="nm_plugin_game_starlight_rules">Нажмите на все три звезды, затем на кнопку «Завершить».</string>
+    <string name="nm_plugin_game_focus_title">Фокус</string>
+    <string name="nm_plugin_game_focus_description">Уделите немного времени концентрации.</string>
+    <string name="nm_plugin_game_focus_rules">Запустите таймер, сосредоточьтесь на 15 секунд, затем нажмите «Завершить».</string>
 </resources>

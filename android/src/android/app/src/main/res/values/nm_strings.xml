@@ -1741,4 +1741,36 @@
     <string name="nm_plugin_error_renderer">The activity stopped unexpectedly. You can reload it.</string>
     <string name="nm_plugin_feedback_completed">Mera: I’m glad we did that together.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: We can pick this up another time.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">In progress</string>
+    <string name="nm_interaction_drink_served">Drink served</string>
+    <string name="nm_interaction_game_ended">Game ended early</string>
+    <string name="nm_interaction_game_complete">Game completed</string>
+    <string name="nm_interaction_declined">Declined</string>
+    <string name="nm_interaction_unavailable">Unavailable</string>
+    <string name="nm_interaction_game_start">Start</string>
+    <string name="nm_interaction_game_later">Maybe later</string>
+    <string name="nm_interaction_game_replay">Play again</string>
+    <string name="nm_interaction_event_queued">Event waiting to send</string>
+    <string name="nm_interaction_event_sending">Sending event…</string>
+    <string name="nm_interaction_event_sent">View event</string>
+    <string name="nm_interaction_event_failed">Event failed to send</string>
+    <string name="nm_interaction_event_original">Event text</string>
+    <string name="nm_interaction_event_retry">Retry</string>
+    <string name="nm_interaction_event_game_completed">Game finished: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Game declined: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Game ended early: %1$s.</string>
+    <string name="nm_interaction_event_stars">%1$d stars lit.</string>
+    <string name="nm_interaction_event_focus">Focused for %1$d seconds.</string>
+    <string name="nm_interaction_event_drink_stock">Served %1$s from the backpack.</string>
+    <string name="nm_interaction_event_drink_purchase">Bought and served %1$s.</string>
+    <string name="nm_interaction_event_drink_declined">Drink declined: %1$s.</string>
+    <string name="nm_interaction_event_coins">Coins: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Starlight</string>
+    <string name="nm_plugin_game_starlight_description">Light up three stars.</string>
+    <string name="nm_plugin_game_starlight_rules">Tap all three stars, then tap Finish.</string>
+    <string name="nm_plugin_game_focus_title">Focus</string>
+    <string name="nm_plugin_game_focus_description">Take a short focus break.</string>
+    <string name="nm_plugin_game_focus_rules">Start the timer, focus for 15 seconds, then tap Finish.</string>
 </resources>

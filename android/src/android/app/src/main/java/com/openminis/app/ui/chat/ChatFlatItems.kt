@@ -430,6 +430,7 @@ internal sealed class FlatChatItem {
         val allToolBlocks: List<AssistantBlock>,
         /** True if this is the last cancelled tool in its message — only one Retry button per message. */
         val isLastCancelled: Boolean = false,
+        val showAsStep: Boolean = true, // nanoMuse: interaction anchors also exist with steps hidden.
     ) : FlatChatItem() {
         override val key = "tool:$messageId:${block.id}"
         override val contentType = "tool"
@@ -668,9 +669,10 @@ internal fun buildFlatChatItems(
         // The look-back below skips such turns too, so the reply that
         // follows one keeps its header.
         val onlyHiddenSteps = !showSteps && !isSystem && stepsOnlyTurn(message)
-        // nanoMuse: a replay in a tool-only turn stands on its own, without an empty assistant header.
+        // nanoMuse: replays and interaction cards can stand on their own in a tool-only turn.
         if (onlyHiddenSteps && message.toolBlocks.none {
-                it.handsRunId != null || it.hasLiveHandsProgress()
+                it.handsRunId != null || it.hasLiveHandsProgress() ||
+                    io.github.nanomuse.ui.chat.isChatInteractionTool(it.toolName)
             }
         ) continue
         val prevNonSystem = (idx - 1 downTo 0).asSequence()
@@ -728,12 +730,19 @@ internal fun buildFlatChatItems(
                 "nm_avatar_share" -> out.add(dedupe(FlatChatItem.NanoMuseAvatarShare(message.id, block.content))) // nanoMuse
                 "nm_avatar_confirm" -> out.add(dedupe(FlatChatItem.NanoMuseAvatarConfirm(message.id, block.content))) // nanoMuse
                 "nm_allowance" -> out.add(dedupe(FlatChatItem.NanoMuseAllowance(message.id))) // nanoMuse
-                else -> if (showSteps || block.hasLiveHandsProgress()) out.add(dedupe(FlatChatItem.AssistantToolUse( // nanoMuse: a step
-                    messageId = message.id,
-                    block = block,
-                    allToolBlocks = toolPillBlocks,
-                    isLastCancelled = block.id == lastCancelledToolId,
-                )))
+                // nanoMuse: retain the tool position for a native interaction, even when steps are hidden.
+                else -> {
+                    val showAsStep = showSteps || block.hasLiveHandsProgress()
+                    if (showAsStep || io.github.nanomuse.ui.chat.isChatInteractionTool(block.toolName)) {
+                        out.add(dedupe(FlatChatItem.AssistantToolUse(
+                            messageId = message.id,
+                            block = block,
+                            allToolBlocks = toolPillBlocks,
+                            isLastCancelled = block.id == lastCancelledToolId,
+                            showAsStep = showAsStep,
+                        )))
+                    }
+                }
             }
             // nanoMuse: the native receipt belongs to this tool result. Never derive links from assistant text.
             block.handsRunId?.let { out.add(dedupe(FlatChatItem.HandsReplay(message.id, it))) }
@@ -760,7 +769,8 @@ internal fun buildFlatChatItems(
             when (it.kind) {
                 "info", "text" -> false // nanoMuse: visible text was counted above
                 "thinking" -> showSteps && (message.thinkingLevel?.isEnabled ?: true) // nanoMuse: hidden steps do not count
-                "tool_use" -> showSteps || it.hasLiveHandsProgress() // nanoMuse: live background progress stays visible
+                "tool_use" -> (showSteps && !io.github.nanomuse.ui.chat.isChatInteractionTool(it.toolName)) ||
+                    it.hasLiveHandsProgress() // nanoMuse: live background progress stays visible
                 else -> true // the app's own cards
             }
         }

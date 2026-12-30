@@ -1766,4 +1766,36 @@
     <string name="nm_plugin_error_renderer">Activitatea s-a oprit neașteptat. O poți reîncărca.</string>
     <string name="nm_plugin_feedback_completed">Mera: Mă bucur că am făcut asta împreună.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Putem continua altă dată.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">În desfășurare</string>
+    <string name="nm_interaction_drink_served">Băutură servită</string>
+    <string name="nm_interaction_game_ended">Joc încheiat mai devreme</string>
+    <string name="nm_interaction_game_complete">Joc finalizat</string>
+    <string name="nm_interaction_declined">Refuzat</string>
+    <string name="nm_interaction_unavailable">Indisponibil</string>
+    <string name="nm_interaction_game_start">Începe</string>
+    <string name="nm_interaction_game_later">Poate mai târziu</string>
+    <string name="nm_interaction_game_replay">Joacă din nou</string>
+    <string name="nm_interaction_event_queued">Eveniment în așteptare</string>
+    <string name="nm_interaction_event_sending">Se trimite evenimentul…</string>
+    <string name="nm_interaction_event_sent">Vezi evenimentul</string>
+    <string name="nm_interaction_event_failed">Evenimentul nu a putut fi trimis</string>
+    <string name="nm_interaction_event_original">Textul evenimentului</string>
+    <string name="nm_interaction_event_retry">Încearcă din nou</string>
+    <string name="nm_interaction_event_game_completed">Joc finalizat: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Joc refuzat: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Joc încheiat mai devreme: %1$s.</string>
+    <string name="nm_interaction_event_stars">Stele aprinse: %1$d.</string>
+    <string name="nm_interaction_event_focus">Timp de concentrare: %1$d secunde.</string>
+    <string name="nm_interaction_event_drink_stock">S-a servit %1$s din rucsac.</string>
+    <string name="nm_interaction_event_drink_purchase">S-a cumpărat și s-a servit %1$s.</string>
+    <string name="nm_interaction_event_drink_declined">Băutură refuzată: %1$s.</string>
+    <string name="nm_interaction_event_coins">Monede: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Lumina stelelor</string>
+    <string name="nm_plugin_game_starlight_description">Aprinde trei stele.</string>
+    <string name="nm_plugin_game_starlight_rules">Atinge toate cele trei stele, apoi atinge „Termină”.</string>
+    <string name="nm_plugin_game_focus_title">Concentrare</string>
+    <string name="nm_plugin_game_focus_description">Ia-ți un moment pentru concentrare.</string>
+    <string name="nm_plugin_game_focus_rules">Pornește cronometrul, concentrează-te 15 secunde, apoi atinge „Termină”.</string>
 </resources>

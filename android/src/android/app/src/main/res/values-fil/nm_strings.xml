@@ -1762,4 +1762,36 @@
     <string name="nm_plugin_error_renderer">Biglang huminto ang aktibidad. Maaari mo itong i-reload.</string>
     <string name="nm_plugin_feedback_completed">Mera: Masaya akong ginawa natin ito nang magkasama.</string>
     <string name="nm_plugin_feedback_abandoned">Mera: Maaari nating ituloy ito sa ibang oras.</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">Isinasagawa</string>
+    <string name="nm_interaction_drink_served">Naihain na ang inumin</string>
+    <string name="nm_interaction_game_ended">Maagang natapos ang laro</string>
+    <string name="nm_interaction_game_complete">Tapos na ang laro</string>
+    <string name="nm_interaction_declined">Tinanggihan</string>
+    <string name="nm_interaction_unavailable">Hindi available</string>
+    <string name="nm_interaction_game_start">Magsimula</string>
+    <string name="nm_interaction_game_later">Sa susunod na lang</string>
+    <string name="nm_interaction_game_replay">Maglaro ulit</string>
+    <string name="nm_interaction_event_queued">Naghihintay na maipadala ang kaganapan</string>
+    <string name="nm_interaction_event_sending">Ipinapadala ang kaganapan…</string>
+    <string name="nm_interaction_event_sent">Tingnan ang kaganapan</string>
+    <string name="nm_interaction_event_failed">Hindi naipadala ang kaganapan</string>
+    <string name="nm_interaction_event_original">Teksto ng kaganapan</string>
+    <string name="nm_interaction_event_retry">Subukan ulit</string>
+    <string name="nm_interaction_event_game_completed">Tapos na ang laro: %1$s.</string>
+    <string name="nm_interaction_event_game_declined">Tinanggihan ang laro: %1$s.</string>
+    <string name="nm_interaction_event_game_abandoned">Maagang natapos ang laro: %1$s.</string>
+    <string name="nm_interaction_event_stars">%1$d bituin ang pinailaw.</string>
+    <string name="nm_interaction_event_focus">Nagpokus nang %1$d segundo.</string>
+    <string name="nm_interaction_event_drink_stock">Inihain ang %1$s mula sa backpack.</string>
+    <string name="nm_interaction_event_drink_purchase">Binili at inihain ang %1$s.</string>
+    <string name="nm_interaction_event_drink_declined">Tinanggihan ang inumin: %1$s.</string>
+    <string name="nm_interaction_event_coins">Mga barya: %1$s (%2$d → %3$d).</string>
+    <string name="nm_plugin_game_starlight_title">Liwanag ng Bituin</string>
+    <string name="nm_plugin_game_starlight_description">Pailawin ang tatlong bituin.</string>
+    <string name="nm_plugin_game_starlight_rules">I-tap ang tatlong bituin, pagkatapos ay i-tap ang Tapos na.</string>
+    <string name="nm_plugin_game_focus_title">Pokus</string>
+    <string name="nm_plugin_game_focus_description">Maglaan ng sandali para magpokus.</string>
+    <string name="nm_plugin_game_focus_rules">Simulan ang timer, magpokus nang 15 segundo, pagkatapos ay i-tap ang Tapos na.</string>
 </resources>

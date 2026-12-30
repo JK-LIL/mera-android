@@ -1758,4 +1758,36 @@
     <string name="nm_plugin_error_renderer">กิจกรรมหยุดโดยไม่คาดคิด คุณสามารถโหลดใหม่ได้</string>
     <string name="nm_plugin_feedback_completed">Mera: ดีใจที่เราได้ทำกิจกรรมนี้ด้วยกัน</string>
     <string name="nm_plugin_feedback_abandoned">Mera: ไว้เราค่อยมาทำต่อกันนะ</string>
+
+    <!-- Chat interactions -->
+    <string name="nm_interaction_game_running">กำลังดำเนินการ</string>
+    <string name="nm_interaction_drink_served">เสิร์ฟเครื่องดื่มแล้ว</string>
+    <string name="nm_interaction_game_ended">จบเกมก่อนกำหนด</string>
+    <string name="nm_interaction_game_complete">เล่นเกมสำเร็จ</string>
+    <string name="nm_interaction_declined">ปฏิเสธแล้ว</string>
+    <string name="nm_interaction_unavailable">ไม่พร้อมใช้งาน</string>
+    <string name="nm_interaction_game_start">เริ่ม</string>
+    <string name="nm_interaction_game_later">ไว้คราวหน้า</string>
+    <string name="nm_interaction_game_replay">เล่นอีกครั้ง</string>
+    <string name="nm_interaction_event_queued">เหตุการณ์รอส่ง</string>
+    <string name="nm_interaction_event_sending">กำลังส่งเหตุการณ์…</string>
+    <string name="nm_interaction_event_sent">ดูเหตุการณ์</string>
+    <string name="nm_interaction_event_failed">ส่งเหตุการณ์ไม่สำเร็จ</string>
+    <string name="nm_interaction_event_original">ข้อความเหตุการณ์</string>
+    <string name="nm_interaction_event_retry">ลองอีกครั้ง</string>
+    <string name="nm_interaction_event_game_completed">เล่นเกมสำเร็จ: %1$s</string>
+    <string name="nm_interaction_event_game_declined">ปฏิเสธเกม: %1$s</string>
+    <string name="nm_interaction_event_game_abandoned">จบเกมก่อนกำหนด: %1$s</string>
+    <string name="nm_interaction_event_stars">จุดดาวแล้ว %1$d ดวง</string>
+    <string name="nm_interaction_event_focus">จดจ่อเป็นเวลา %1$d วินาที</string>
+    <string name="nm_interaction_event_drink_stock">เสิร์ฟ %1$s จากกระเป๋าเป้แล้ว</string>
+    <string name="nm_interaction_event_drink_purchase">ซื้อและเสิร์ฟ %1$s แล้ว</string>
+    <string name="nm_interaction_event_drink_declined">ปฏิเสธเครื่องดื่ม: %1$s</string>
+    <string name="nm_interaction_event_coins">เหรียญ: %1$s (%2$d → %3$d)</string>
+    <string name="nm_plugin_game_starlight_title">แสงดาว</string>
+    <string name="nm_plugin_game_starlight_description">จุดดาวให้สว่างสามดวง</string>
+    <string name="nm_plugin_game_starlight_rules">แตะดาวทั้งสามดวง แล้วแตะเสร็จสิ้น</string>
+    <string name="nm_plugin_game_focus_title">จดจ่อ</string>
+    <string name="nm_plugin_game_focus_description">ใช้เวลาสั้น ๆ เพื่อจดจ่อ</string>
+    <string name="nm_plugin_game_focus_rules">เริ่มจับเวลา จดจ่อ 15 วินาที แล้วแตะเสร็จสิ้น</string>
 </resources>

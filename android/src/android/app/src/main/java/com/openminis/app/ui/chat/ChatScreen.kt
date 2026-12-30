@@ -3281,7 +3281,11 @@ fun ChatScreen(
                 messageId = { it.id },
                 isAssistant = { it.role == "assistant" },
                 blocks = { it.toolBlocks },
-                accepts = { it.toolStatus != null && it.kind != "thinking" && it.kind != "info" },
+                accepts = {
+                    it.toolStatus != null && it.kind != "thinking" && it.kind != "info" &&
+                        (!io.github.nanomuse.ui.chat.isChatInteractionTool(it.toolName) ||
+                            io.github.nanomuse.ui.chat.showChatInteractionToolStep(it))
+                },
             )
         }
         // nanoMuse: equality is decided by the active-range cache, not a full List.equals
@@ -3618,6 +3622,10 @@ fun ChatScreen(
                         }
                     }
                 }
+                // nanoMuse: native interactions share the transcript's flattened positions.
+                val nmInteractions = io.github.nanomuse.ui.chat.rememberChatInteractions(
+                    viewModel, nmDisplayedSessionId, nmConversationVisible, isStreaming, flatItems,
+                )
                 // T304: when a new tool-use item appears at the trailing
                 // edge (head of flatItems with reverseLayout=true), pin
                 // back to the bottom so the just-arrived tool card is
@@ -4164,7 +4172,12 @@ fun ChatScreen(
                                 ),
                         ) {
                         when (item) {
-                            is FlatChatItem.UserBubble -> Column { // nanoMuse: a column, for the sync caption over the bubble
+                            is FlatChatItem.UserBubble -> if (io.github.nanomuse.interactions.isInteractionEventId(originalMessageId(item.message.id))) {
+                                // nanoMuse: interaction events are system-authored rows, including when synced.
+                                io.github.nanomuse.ui.chat.ChatInteractionMessageRow(
+                                    nmInteractions, item.message.id, item.message.content,
+                                )
+                            } else Column { // nanoMuse: a column, for the sync caption over the bubble
                                 // nanoMuse: "From Pixel 8" when the line was written on another device (C8)
                                 val messageId = item.message.id.substringBefore('#')
                                 io.github.nanomuse.ui.chat.NmSyncCaption(syncCaptions, messageId, end = true)
@@ -4348,51 +4361,70 @@ fun ChatScreen(
                                     )
                                 }
                             }
-                            is FlatChatItem.AssistantToolUse -> ToolCallPill(
-                                block = item.block,
-                                allToolBlocks = item.allToolBlocks,
-                                onRetry = if (item.isLastCancelled && !isStreaming && !canResume) ({ safeMutate { viewModel.retryLast() } }) else null,
-                                // T14: route per-card stop to the global
-                                // cancelStream(). The button only renders
-                                // when the block is RUNNING/STREAMING — see
-                                // ToolCallPill `isRunning && onStop != null`
-                                // — so passing it unconditionally is safe.
-                                onStop = { viewModel.cancelStream() },
-                                onOpenTerminalWithCommand = onOpenTerminalWithCommand,
-                                // T261: route detail open through ViewModel so
-                                // the sheet is hoisted out of LazyColumn item
-                                // scope (otherwise the sheet snaps shut when
-                                // the pill scrolls off-screen and Compose
-                                // disposes the item).
-                                onOpenDetail = { viewModel.openToolDetail(it) },
-                                // [T-android-rerun-from-tool-block-position]
-                                // Re-run cuts at THIS tool_use block: keep the
-                                // blocks before it in the same turn, drop it +
-                                // everything after, then regenerate. The block
-                                // id (== tool_use id for a tool_use block) is
-                                // the stable anchor. Gated off while streaming
-                                // (mutating an in-flight turn corrupts agent
-                                // state, same rule as Retry on the user bubble).
-                                // safeMutate tears down the selection toolbar
-                                // before the truncation reshuffles the list.
-                                onRerunFromHere = if (!isStreaming) ({
-                                    followPolicy.onExplicitJumpToBottom()
-                                    coroutineScope.launch {
-                                        if (!followPolicy.userTouchActive) tracedScrollToItem("RERUN-FROM-TOOL", 0, 0)
+                            is FlatChatItem.AssistantToolUse -> {
+                                val showToolPill: @Composable () -> Unit = {
+                                    ToolCallPill(
+                                        block = item.block,
+                                        allToolBlocks = item.allToolBlocks,
+                                        onRetry = if (item.isLastCancelled && !isStreaming && !canResume) ({ safeMutate { viewModel.retryLast() } }) else null,
+                                        // T14: route per-card stop to the global
+                                        // cancelStream(). The button only renders
+                                        // when the block is RUNNING/STREAMING — see
+                                        // ToolCallPill `isRunning && onStop != null`
+                                        // — so passing it unconditionally is safe.
+                                        onStop = { viewModel.cancelStream() },
+                                        onOpenTerminalWithCommand = onOpenTerminalWithCommand,
+                                        // T261: route detail open through ViewModel so
+                                        // the sheet is hoisted out of LazyColumn item
+                                        // scope (otherwise the sheet snaps shut when
+                                        // the pill scrolls off-screen and Compose
+                                        // disposes the item).
+                                        onOpenDetail = { viewModel.openToolDetail(it) },
+                                        // [T-android-rerun-from-tool-block-position]
+                                        // Re-run cuts at THIS tool_use block: keep the
+                                        // blocks before it in the same turn, drop it +
+                                        // everything after, then regenerate. The block
+                                        // id (== tool_use id for a tool_use block) is
+                                        // the stable anchor. Gated off while streaming
+                                        // (mutating an in-flight turn corrupts agent
+                                        // state, same rule as Retry on the user bubble).
+                                        // safeMutate tears down the selection toolbar
+                                        // before the truncation reshuffles the list.
+                                        onRerunFromHere = if (!isStreaming) ({
+                                            followPolicy.onExplicitJumpToBottom()
+                                            coroutineScope.launch {
+                                                if (!followPolicy.userTouchActive) tracedScrollToItem("RERUN-FROM-TOOL", 0, 0)
+                                            }
+                                            safeMutate { viewModel.rerunFromToolBlock(item.messageId, item.block.id) }
+                                        }) else null,
+                                        onCopyDetails = {
+                                            val text = formatToolDetailsForClipboard(item.block)
+                                            val cb = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            cb.setPrimaryClip(android.content.ClipData.newPlainText("tool", text))
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.tool_longpress_copied_toast),
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        },
+                                    )
+                                }
+                                // nanoMuse: a posted interaction replaces its tool pill at the same position.
+                                if (io.github.nanomuse.ui.chat.isChatInteractionTool(item.block.toolName)) {
+                                    io.github.nanomuse.ui.chat.ChatInteractionAnchorRow(
+                                        interactions = nmInteractions,
+                                        position = io.github.nanomuse.ui.chat.ChatInteractionPosition(
+                                            item.messageId, item.block.id,
+                                        ),
+                                    ) {
+                                        if (item.showAsStep && io.github.nanomuse.ui.chat.showChatInteractionToolStep(item.block)) {
+                                            showToolPill()
+                                        }
                                     }
-                                    safeMutate { viewModel.rerunFromToolBlock(item.messageId, item.block.id) }
-                                }) else null,
-                                onCopyDetails = {
-                                    val text = formatToolDetailsForClipboard(item.block)
-                                    val cb = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                    cb.setPrimaryClip(android.content.ClipData.newPlainText("tool", text))
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        context.getString(R.string.tool_longpress_copied_toast),
-                                        android.widget.Toast.LENGTH_SHORT,
-                                    ).show()
-                                },
-                            )
+                                } else {
+                                    showToolPill()
+                                }
+                            }
                             is FlatChatItem.AssistantInfo -> FallbackInfoBlock(
                                 block = item.block,
                                 // Only the compact-divider info block should
@@ -4919,14 +4951,6 @@ fun ChatScreen(
                 sessionId = viewModel.activeSessionId,
                 onOpenSession = { onMoveToSession(it) },
             )
-            // nanoMuse: hidden tabs keep the chat composed, but must release its checkout.
-            if (nmConversationVisible) {
-                io.github.nanomuse.ui.chat.DrinkRequestHost(
-                    gate = viewModel.nmDrinkRequests,
-                    sessionId = nmDisplayedSessionId,
-                    modifier = Modifier.widthIn(max = CHAT_MAX_CONTENT_WIDTH).align(Alignment.CenterHorizontally),
-                )
-            }
             // nanoMuse: a long task that hit the step ceiling asks "continue?" here.
             io.github.nanomuse.ui.chat.ContinueAskHost(viewModel)
             // nanoMuse: the browser handed to the person (a login, a code) — "Your turn", Open, Done.
