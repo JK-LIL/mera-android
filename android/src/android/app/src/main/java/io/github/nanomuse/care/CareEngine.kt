@@ -236,6 +236,8 @@ internal class CareEngine(
     /** Text that was on disk but could not be decoded; preserved before this engine overwrites it. */
     private var unreadable: String? = null
     private var unreadablePreserved = false
+    private var interactionLedger: InteractionCareLedger? = InteractionCareLedger()
+    private var unreadableLedgerLine: String? = null
 
     /** The committed state, or null until the first successful load. */
     val state: StateFlow<CareState?> get() = _state
@@ -305,6 +307,59 @@ internal class CareEngine(
         }
     }
 
+    suspend fun applyInteraction(id: String, command: InteractionCareCommand): InteractionCareReceipt? =
+        mutex.withLock {
+            val current = loadLocked()
+            val ledger = interactionLedger ?: return@withLock null
+            if (unreadable != null) return@withLock null
+            ledger.receipts[id]?.let { return@withLock it }
+            val rolled = rollLocked(current)
+            currentCoroutineContext().ensureActive()
+            val mayReward = command is InteractionCareCommand.CompleteGame && command.mayEarnReward &&
+                ledger.rewardedThrough?.let { rolled.day > it } != false
+            val (result, updated) = when (command) {
+                is InteractionCareCommand.ServeDrink -> decideInteractionDrink(rolled, command.quote)
+                is InteractionCareCommand.CompleteGame -> null to if (mayReward) {
+                    rolled.copy(coins = addCoins(rolled.coins, INTERACTION_GAME_REWARD))
+                } else rolled
+            }
+            val next = updated ?: rolled
+            val receipt = InteractionCareReceipt(rolled.coins, next.coins, result?.takeUnless { it == CareResult.SERVED })
+            val nextLedger = ledger.copy(
+                rewardedThrough = if (mayReward) rolled.day else ledger.rewardedThrough,
+                receipts = ledger.receipts + (id to receipt),
+            )
+            withContext(NonCancellable) {
+                if (!write(next, nextLedger)) return@withContext null
+                interactionLedger = nextLedger
+                mutableState.value = next
+                receipt
+            }
+        }
+
+    /** Called only after the chat store has committed the corresponding terminal state. */
+    suspend fun acknowledgeInteractions(ids: Set<String>) = mutex.withLock {
+        if (ids.isEmpty()) return@withLock
+        val current = loadLocked()
+        val ledger = interactionLedger ?: return@withLock
+        if (unreadable != null || ids.none(ledger.receipts::containsKey)) return@withLock
+        val next = ledger.copy(receipts = ledger.receipts - ids)
+        withContext(NonCancellable) {
+            if (write(current, next)) interactionLedger = next
+        }
+    }
+
+    private fun decideInteractionDrink(current: CareState, quote: CareDrinkQuote): Pair<CareResult, CareState?> {
+        val drink = quote.drink
+        val currentPrice = if (current.stock.hasDrink(drink)) 0 else drink.price
+        return when {
+            quote.day != current.day || quote.price != currentPrice -> CareResult.QUOTE_CHANGED to null
+            quote.blocked != null -> quote.blocked to null
+            currentPrice == 0 -> serveFromStock(current, drink)
+            else -> buyAndServe(current, drink)
+        }
+    }
+
     private fun buyAndServe(current: CareState, drink: Drink): Pair<CareResult, CareState?> =
         if (current.coins < drink.price) CareResult.TOO_POOR to null
         else CareResult.SERVED to current.copy(coins = current.coins - drink.price, todayDrink = drink)
@@ -348,6 +403,10 @@ internal class CareEngine(
         mutableState.value?.let { return it }
         val raw = withContext(io) { storage.read() }
         val decoded = CareCodec.decode(raw)
+        interactionLedger = runCatching { InteractionCareLedger.decode(raw) }.getOrNull()
+        if (interactionLedger == null) {
+            unreadableLedgerLine = raw?.lineSequence()?.firstOrNull { it.startsWith("interactionLedger=") }
+        }
         // Absent storage is a fresh install; any existing text that does not decode (even an
         // empty file, as after a cut-off write) is kept before it can be replaced.
         if (decoded == null && raw != null) unreadable = raw
@@ -371,7 +430,7 @@ internal class CareEngine(
      * Keeps undecodable text first, then commits the new record. If either step fails no new
      * state is exposed, and a later retry still has the original text to preserve.
      */
-    private suspend fun write(next: CareState): Boolean {
+    private suspend fun write(next: CareState, ledger: InteractionCareLedger? = interactionLedger): Boolean {
         val damaged = unreadable
         if (damaged != null && !unreadablePreserved) {
             val kept = try {
@@ -385,7 +444,13 @@ internal class CareEngine(
             unreadablePreserved = true
         }
         return try {
-            withContext(io) { storage.write(CareCodec.encode(next)) }.also { written ->
+            val encoded = when {
+                ledger != null && ledger != InteractionCareLedger() -> ledger.encodeInto(next)
+                unreadableLedgerLine != null -> CareCodec.encode(next).removeSuffix("end\n") +
+                    unreadableLedgerLine + "\nend\n"
+                else -> CareCodec.encode(next)
+            }
+            withContext(io) { storage.write(encoded) }.also { written ->
                 if (written) unreadable = null
             }
         } catch (e: CancellationException) {

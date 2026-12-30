@@ -107,6 +107,9 @@ object AccountData {
         io.github.nanomuse.hands.HandsRunMemory.shared.clearAll()
         val ctx = context.applicationContext
         runCatching {
+            io.github.nanomuse.interactions.InteractionStores.accountLeaving(ctx, account, keep)
+        }.onFailure { AppLogger.warning(TAG, "interaction data not put aside: ${it.message}") }
+        runCatching {
             kotlinx.coroutines.withContext(Dispatchers.IO) {
                 io.github.nanomuse.plugins.store.PluginStores.accountLeaving(ctx, account, keep)
             }
@@ -203,6 +206,7 @@ object AccountData {
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             io.github.nanomuse.plugins.store.PluginStores.accountEntered(account)
         }
+        io.github.nanomuse.interactions.InteractionStores.accountEntered(ctx, account)
     }
 
     /** `minis-global/nanomuse/accounts/` holds something for [account]. */
@@ -228,6 +232,7 @@ object AccountData {
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             io.github.nanomuse.plugins.store.PluginStores.accountEntered(account)
         }
+        io.github.nanomuse.interactions.InteractionStores.accountEntered(ctx, account)
         AppLogger.info(TAG, "migrated local data (${localIds.size} chat(s)) into signed-in account")
     }
 

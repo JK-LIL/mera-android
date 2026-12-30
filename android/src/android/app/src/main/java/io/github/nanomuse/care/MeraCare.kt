@@ -130,6 +130,15 @@ object MeraCare {
     internal suspend fun approvedDrink(context: Context, quote: CareDrinkQuote): CareResult =
         perform(context) { it.approvedDrink(quote) }
 
+    internal suspend fun applyInteraction(
+        context: Context,
+        id: String,
+        command: InteractionCareCommand,
+    ): InteractionCareReceipt? = withEngine(context, null) { it.applyInteraction(id, command) }
+
+    internal suspend fun acknowledgeInteractions(context: Context, ids: Set<String>) =
+        withEngine(context, Unit) { it.acknowledgeInteractions(ids) }
+
     private suspend fun perform(context: Context, action: suspend (CareEngine) -> CareResult): CareResult =
         withEngine(context, CareResult.ERROR, action)
 
