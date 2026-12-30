@@ -207,6 +207,10 @@ interface ChatDao {
         read()
     }
 
+    // nanoMuse: event IDs must be checked across all sessions before any insert.
+    @Query("SELECT * FROM messages WHERE id = :id")
+    suspend fun messageById(id: String): MessageEntity?
+
     // nanoMuse: a failed append must leave no row that a retry could send twice.
     @Transaction
     suspend fun appendWithPreview(message: MessageEntity, preview: String?): MessageEntity {

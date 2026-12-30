@@ -6,6 +6,7 @@ import com.openminis.app.data.db.ChatSessionEntity
 import com.openminis.app.data.db.FolderEntity
 import com.openminis.app.data.db.MessageEntity
 import com.openminis.app.data.model.ModelAttributionSnapshot
+import io.github.nanomuse.chat.MeraInteractionTools // nanoMuse: card tools close their own turn.
 import io.github.nanomuse.chat.SessionTitles // nanoMuse
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -101,7 +102,15 @@ class ChatRepository(
         val arr = runCatching { org.json.JSONArray(partsJson) }.getOrNull() ?: return false
         val types = ArrayList<String>(arr.length())
         for (i in 0 until arr.length()) {
-            arr.optJSONObject(i)?.let { types.add(it.optString("type")) }
+            val part = arr.optJSONObject(i) ?: continue
+            val type = part.optString("type")
+            types.add(type)
+            // nanoMuse: posting a card neither waits for the model nor resumes on restore.
+            val value = part.optJSONObject("value") ?: continue
+            if ((type == "toolUse" && MeraInteractionTools.isCardTool(value.optString("name"))) ||
+                (type == "toolResult" && MeraInteractionTools.endsCardTurn(
+                    value.optString("name"), value.optString("output"),
+                ))) return false
         }
         return when (role.uppercase()) {
             "USER" -> {
@@ -425,6 +434,7 @@ class ChatRepository(
         tokenUsage: String? = null,
         reasoningContent: String? = null,
         modelSnapshot: ModelAttributionSnapshot? = null,
+        interactionMessageId: String? = null, // nanoMuse: reuse a durable interaction row on retry.
     ): MessageEntity {
         val now = System.currentTimeMillis()
         // Cap the body so a runaway tool_result (e.g. a 13 MB browser_use
@@ -439,7 +449,7 @@ class ChatRepository(
             partsJson
         }
         val message = MessageEntity(
-            id = UUID.randomUUID().toString(),
+            id = interactionMessageId ?: UUID.randomUUID().toString(), // nanoMuse: stable interaction identity.
             sessionId = sessionId,
             role = role,
             partsJson = capped,
@@ -464,10 +474,28 @@ class ChatRepository(
         //
         // The row's own timestamp is still worth recording: it is what keeps
         // the session sorted as recently-active while a long tool chain runs.
-        val stored = dao.appendWithPreview(message, extractTextPreview(capped)) // nanoMuse: one commit for row and session metadata
+        val preview = extractTextPreview(capped)
+        // nanoMuse: global primary keys must never replace another session's message on retry.
+        val stored = if (interactionMessageId == null) dao.appendWithPreview(message, preview)
+            else appendInteractionMessage(message, preview)
         // nanoMuse: a moment after the turn's last row, the chat reaches the account's other devices
         io.github.nanomuse.sync.ConversationSync.changed()
         return stored
+    }
+
+    // nanoMuse: Room holds both the global lookup and the normal append in the same transaction.
+    private suspend fun appendInteractionMessage(message: MessageEntity, preview: String?): MessageEntity {
+        var stored: MessageEntity? = null
+        dao.withMessageReadTransaction {
+            val existing = dao.messageById(message.id)
+            stored = if (existing == null) dao.appendWithPreview(message, preview)
+            else {
+                check(existing.sessionId == message.sessionId && existing.role == message.role &&
+                    existing.partsJson == message.partsJson)
+                existing
+            }
+        }
+        return checkNotNull(stored)
     }
 
     /**

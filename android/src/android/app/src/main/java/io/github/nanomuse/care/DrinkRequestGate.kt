@@ -38,7 +38,19 @@ internal class DrinkRequestGate(
         val decision = CompletableDeferred<Decision>()
     }
 
+    private var protectedHost: ChatHost? = null
     private var host: ChatHost? = null
+
+    @Synchronized
+    fun showHost(next: ChatHost, protectActions: Boolean) {
+        showHost(next)
+        if (protectActions && protectedHost == null) pendingCards.incrementAndGet()
+        if (!protectActions && protectedHost != null) pendingCards.decrementAndGet()
+        protectedHost = next.takeIf { protectActions }
+    }
+
+    @Synchronized
+    fun canAct(source: ChatHost): Boolean = host === source && protectedHost === source
     private var generation = 0L
     private var pending: Pending? = null
     private val shown = MutableStateFlow<Card?>(null)
@@ -53,13 +65,17 @@ internal class DrinkRequestGate(
     @Synchronized
     fun showHost(next: ChatHost) {
         if (host === next) return
-        dismiss()
+        host?.let(::hideHost)
         host = next
     }
 
     @Synchronized
     fun hideHost(previous: ChatHost) {
         if (host !== previous) return
+        if (protectedHost === previous) {
+            protectedHost = null
+            pendingCards.decrementAndGet()
+        }
         host = null
         dismiss()
     }

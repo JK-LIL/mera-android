@@ -48,6 +48,19 @@ import io.github.nanomuse.injection.definition
 import io.github.nanomuse.injection.executeInjectionTool
 import io.github.nanomuse.injection.injectionToolNamed
 import io.github.nanomuse.injection.revisitHoursText
+// nanoMuse: native chat interactions use persisted message and tool-call identities.
+import io.github.nanomuse.chat.MeraChatInteractions
+import io.github.nanomuse.chat.MeraInteractionTools
+import io.github.nanomuse.chat.replyId
+import io.github.nanomuse.chat.userPartsJson
+import io.github.nanomuse.care.DrinkRequestGate
+import io.github.nanomuse.interactions.InteractionAnchor
+import io.github.nanomuse.interactions.InteractionCard
+import io.github.nanomuse.interactions.InteractionDelivery
+import io.github.nanomuse.interactions.InteractionEvent
+import io.github.nanomuse.interactions.InteractionRun
+import io.github.nanomuse.interactions.isInteractionEventId
+import kotlinx.coroutines.flow.flatMapLatest
 import com.openminis.app.data.db.MessageEntity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Compress
@@ -1286,8 +1299,50 @@ class ChatViewModel(
      */
     private val toolLoopDetector = ToolLoopDetector()
 
-    // nanoMuse: a private checkout for this chat, not a generic or remote tool approval.
-    internal val nmDrinkRequests = io.github.nanomuse.care.DrinkRequestGate()
+    // nanoMuse: only the resumed native chat host can authorize an interaction action.
+    private val nmInteractions = MeraChatInteractions(context, chatRepository) { realSessionId }
+    internal val nmInteractionHost get() = nmInteractions.host
+    private var nmInteractionJob: Job? = null
+    private var nmInteractionClaimRetry: Job? = null
+    private val nmInteractionRetryTick = MutableStateFlow(0)
+    private val nmLiveInteractionAnchors = mutableMapOf<Pair<String, String>, String>()
+
+    internal fun nmInteractionMessageId(messageId: String, toolCallId: String): String =
+        nmLiveInteractionAnchors[messageId to toolCallId] ?: messageId
+
+    internal fun nmInteractionCards(displayedSessionId: String) =
+        nmInteractions.observe(nmInteractions.scope(displayedSessionId))
+
+    private suspend fun nmCanActOnCard(host: DrinkRequestGate.ChatHost, card: InteractionCard): Boolean =
+        nmInteractionHost.canAct(host) && !_isStreaming.value &&
+            nmInteractions.anchorExists(card.anchor) && nmInteractionHost.canAct(host) && !_isStreaming.value
+
+    internal suspend fun nmAnswerDrink(host: DrinkRequestGate.ChatHost, card: InteractionCard, approve: Boolean) {
+        if (nmCanActOnCard(host, card)) nmInteractions.store.answerDrink(card.anchor.scope, card.id, approve)
+    }
+
+    internal suspend fun nmDeclineGame(host: DrinkRequestGate.ChatHost, card: InteractionCard) {
+        if (nmCanActOnCard(host, card)) nmInteractions.store.declineGame(card.anchor.scope, card.id)
+    }
+
+    internal suspend fun nmStartGame(host: DrinkRequestGate.ChatHost, card: InteractionCard): InteractionRun? {
+        if (!nmCanActOnCard(host, card)) return null
+        val caller = kotlin.coroutines.coroutineContext[Job]
+        // Keep the run token available for rollback if navigation cancels the launch.
+        return withContext(NonCancellable) {
+            val run = nmInteractions.store.startGame(card.anchor.scope, card.id, card.round) ?: return@withContext null
+            if (caller?.isActive == true && nmInteractionHost.canAct(host) && nmInteractions.canAccess(run.scope)) {
+                run
+            } else {
+                nmInteractions.store.cancelGame(run)
+                null
+            }
+        }
+    }
+
+    internal suspend fun nmRetryInteractionEvent(host: DrinkRequestGate.ChatHost, event: InteractionEvent) {
+        if (nmInteractionHost.canAct(host)) nmSendInteractionEvent(event, retry = true)
+    }
 
     /**
      * Cached reference to the lazily-created [BrowserTabPool] so
@@ -3090,7 +3145,8 @@ class ChatViewModel(
         }
         val injection = InjectionRuntime.preview(context, injectionOrigin)
         val requestInjection = injection?.request()
-        val tools = (if (localApproval) agentTools + io.github.nanomuse.care.DrinkRequestTool.definition else agentTools) +
+        // nanoMuse: preflight counts the same local interaction tool definitions.
+        val tools = (if (localApproval) agentTools + MeraInteractionTools.definitions else agentTools) +
             requestInjection?.tools.orEmpty().map { it.definition }
         // Attachment dimensions and final file references are known only after preparation.
         val model = nmResolvedModel(provider)
@@ -3303,6 +3359,7 @@ class ChatViewModel(
 
     init {
         loadSession()
+        nmObserveInteractionEvents() // nanoMuse: settled cards start a separate turn in their own conversation.
         // nanoMuse: rows synced from the account's other devices land in this chat while it is
         // open — reloaded from the database between turns, never under a running one; what
         // arrives during a turn is shown the moment the turn ends (C8: no reload by hand).
@@ -4087,6 +4144,7 @@ class ChatViewModel(
             }
             nmInvalidateContextUsage()
             nmCompactUiRows.clear() // nanoMuse: restored bubbles use database IDs.
+            nmLiveInteractionAnchors.clear() // nanoMuse: restored card rows use their database IDs too.
             agentHistory.clear()
             agentHistory.addAll(loaded.llmHistory)
             _compactSummary.value = marker?.summary
@@ -4137,7 +4195,9 @@ class ChatViewModel(
             // works on it) is not this phone's turn — no Resume banner, no PAUSED badge (C9).
             val nmRemoteTail = lastEntry != null &&
                 io.github.nanomuse.sync.RemoteRows.isRemote(context, activeSessionId, lastEntry.dbMessageId)
-            if (lastEntry != null && !_isStreaming.value && !trackerActive && !nmRemoteTail) {
+            // nanoMuse: settled cards and replies to app events have their own recovery path.
+            if (lastEntry != null && !_isStreaming.value && !trackerActive && !nmRemoteTail &&
+                !nmIsInteractionTail(lastEntry)) {
                 val isInterrupted = when (lastEntry.role) {
                     LLMMessage.Role.USER -> {
                         val parts = lastEntry.contentParts
@@ -4889,6 +4949,7 @@ class ChatViewModel(
         // Memory state — match iOS clearChat() field list one-for-one.
         _messages.value = emptyList()
         nmCompactUiRows.clear() // nanoMuse: discard aliases for erased rows.
+        nmLiveInteractionAnchors.clear() // nanoMuse: discard live interaction addresses for erased rows.
         agentHistory.clear()
         _error.value = null
         _cachedLatestMarker = null
@@ -5268,6 +5329,7 @@ class ChatViewModel(
      * Mirrors iOS's edit/retry behavior — no duplicate user messages.
      */
     fun retryFromMessage(messageId: String) {
+        if (isInteractionEventId(messageId)) return // nanoMuse: use the original event's retry.
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
         if (_isStreaming.value) return
         _canResume.value = false
@@ -5656,6 +5718,7 @@ class ChatViewModel(
      * Mirrors iOS AIChatViewModel.editMessage(_:) (L2468).
      */
     fun editMessage(messageId: String): String? {
+        if (isInteractionEventId(messageId)) return null // nanoMuse: the app's event text is immutable.
         if (!sessionLoaded.value) return null // nanoMuse: keep drafts/history intact until initial restore completes.
         if (_isStreaming.value) return null
         val msg = _messages.value.firstOrNull { it.id == messageId } ?: return null
@@ -6255,7 +6318,7 @@ class ChatViewModel(
                 // nanoMuse: merge only wholly local prompts into a quiet turn.
                 withContext(io.github.nanomuse.guard.LocalApprovalScope(
                     queued.all { it.localApproval },
-                    io.github.nanomuse.guard.SafetyLevels.userProvidedMatcher { _messages.value.asSequence().filter { it.role == "user" }.map { it.content }.toList() },
+                    io.github.nanomuse.guard.SafetyLevels.userProvidedMatcher { _messages.value.asSequence().filter { it.role == "user" && !isInteractionEventId(it.id) }.map { it.content }.toList() },
                 )) {
                     runAgentLoop(
                         provider = provider,
@@ -6454,6 +6517,174 @@ class ChatViewModel(
         io.github.nanomuse.sync.RemoteChatBridge(viewModelScope, host) { device, text, id ->
             io.github.nanomuse.sync.RemoteTaskChat(context, device, text, id)
         }
+    }
+
+    // nanoMuse: follow the real session through draft promotion, lock changes and account settings.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun nmObserveInteractionEvents() {
+        viewModelScope.launch {
+            val scopes = combine(displayedSessionId, io.github.nanomuse.cloud.NanoMuseCloud.signedIn,
+                io.github.nanomuse.guard.SessionAccess.revision, io.github.nanomuse.guard.AppAccess.locked,
+                io.github.nanomuse.sync.ConversationSync.hidden) { sid, _, _, _, _ ->
+                nmInteractions.scope(sid)
+            }
+            val cards = combine(scopes.flatMapLatest { nmInteractions.observe(it) }, nmInteractionRetryTick) {
+                currentCards, _ -> currentCards
+            }
+            combine(cards, sessionLoaded, _isStreaming, _isCompacting, _showCompactBeforeSendPrompt) {
+                currentCards, ready, streaming, compacting, waitingForCompact ->
+                if (ready && !streaming && !compacting && !waitingForCompact) currentCards else emptyList()
+            }.collect { currentCards ->
+                val events = currentCards.flatMap { it.events }
+                // A process may have stopped after committing the reply and before updating delivery.
+                for (event in events.filter { it.status == InteractionDelivery.FAILED }) {
+                    if (nmInteractionReplyExists(event) && nmInteractions.canAccess(event.scope)) {
+                        nmInteractions.store.markDelivered(event.scope, event.id)
+                    }
+                }
+                if (events.none { it.status == InteractionDelivery.SENDING }) {
+                    events.firstOrNull { it.status == InteractionDelivery.QUEUED }?.let {
+                        nmSendInteractionEvent(it, retry = false)
+                    }
+                }
+            }
+        }
+    }
+
+    // nanoMuse: a partial reply never gets the stable reply ID in the first place.
+    private suspend fun nmInteractionReplyExists(event: InteractionEvent): Boolean {
+        if (!nmInteractions.canAccess(event.scope)) return false
+        val rows = try {
+            chatRepository.dao.headlessPair(event.scope.sessionId, event.id, event.replyId())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Interaction reply lookup failed", error)
+            return false
+        }
+        val (user, reply) = if (rows.size == 2) rows else return false
+        return user.id == event.id && user.role == "user" && user.partsJson == event.userPartsJson() &&
+            reply.id == event.replyId() && reply.role == "assistant"
+    }
+
+    private fun nmIsInteractionTail(last: LLMMessage): Boolean =
+        isInteractionEventId(last.dbMessageId.orEmpty()) ||
+            last.contentParts.any {
+                when (it) {
+                    is AgentContentPart.ToolUse -> MeraInteractionTools.isCardTool(it.name)
+                    is AgentContentPart.ToolResult -> MeraInteractionTools.endsCardTurn(it.name, it.content)
+                    else -> false
+                }
+            }
+
+    // nanoMuse: a generated event has its own send path and never takes the composer's text,
+    // attachments, queued prompts or edit target.
+    private fun nmSendInteractionEvent(event: InteractionEvent, retry: Boolean) {
+        if (!retry && nmInteractionClaimRetry?.isActive == true) return
+        if (!sessionLoaded.value || _isStreaming.value || _isCompacting.value ||
+            _showCompactBeforeSendPrompt.value || !nmInteractions.canAccess(event.scope)) return
+        val sid = event.scope.sessionId
+        val store = nmInteractions.store
+        nmStartStreaming()
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            var claimed: InteractionEvent? = null
+            var sent = false
+            try {
+                if (nmInteractionReplyExists(event)) {
+                    sent = true
+                    store.markDelivered(event.scope, event.id)
+                    return@launch
+                }
+                // Keep a claim available for the finally block even if cancellation arrives during its write.
+                withContext(NonCancellable) {
+                    claimed = store.beginDelivery(event.scope, event.id, retry)
+                }
+                val sending = claimed
+                if (sending == null) {
+                    // Leave the composer idle during storage backoff.
+                    if (!retry) nmInteractionClaimRetry = viewModelScope.launch {
+                        kotlinx.coroutines.delay(2_000)
+                        nmInteractionClaimRetry = null
+                        nmInteractionRetryTick.value++
+                    }
+                    return@launch
+                }
+                ensureActive()
+                val card = store.observe(sending.scope).first().firstOrNull { it.id == sending.cardId }
+                if (card == null || !nmInteractions.anchorExists(card.anchor)) return@launch
+
+                val row = chatRepository.appendMessage(sid, "user", sending.userPartsJson(),
+                    interactionMessageId = sending.id)
+                if (!nmInteractions.canAccess(sending.scope)) return@launch
+                if (_messages.value.none { it.id == row.id }) {
+                    _messages.value = _messages.value + ChatMessage(
+                        id = row.id, role = "user", content = sending.originalText, createdAt = row.createdAt,
+                    )
+                }
+                if (agentHistory.none { it.dbMessageId == row.id }) {
+                    agentHistory.add(LLMMessage(
+                        role = LLMMessage.Role.USER, content = sending.originalText,
+                        contentParts = listOf(AgentContentPart.Text(sending.originalText)), dbMessageId = row.id,
+                    ))
+                }
+                io.github.nanomuse.sync.ConversationSync.sent(sid)
+                val provider = currentProvider ?: return@launch
+                val basePrompt = buildSystemPrompt()
+                val systemPrompt = if ((provider as? com.openminis.app.provider.anthropic.AnthropicProvider)?.isOAuth == true) {
+                    val prefix = io.github.nanomuse.cloud.ClaudeSignIn.identifier
+                    if (basePrompt?.startsWith(prefix) == true) basePrompt else "$prefix\n\n${basePrompt.orEmpty()}"
+                } else basePrompt
+                withContext(Dispatchers.IO) {
+                    SessionConcurrencyManager.acquireSlot(sid)
+                    try {
+                        if (!nmInteractions.canAccess(sending.scope)) return@withContext
+                        runAgentLoop(
+                            provider = provider,
+                            systemPrompt = systemPrompt,
+                            fallbackProviders = buildFallbackProviders(provider),
+                            compactIntent = ContextCompactIntent.SEND_DIRECT,
+                            interactionEvent = sending,
+                        )
+                    } finally {
+                        SessionConcurrencyManager.releaseSlot(sid)
+                    }
+                }
+                sent = nmInteractionReplyExists(sending)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Interaction event delivery failed", error)
+            } finally {
+                val ownJob = coroutineContext[Job]
+                try {
+                    withContext(NonCancellable) {
+                        claimed?.let {
+                            // Read the durable pair again if cancellation came just after the reply was written.
+                            if (!sent) sent = nmInteractionReplyExists(it)
+                            if (!store.finishDelivery(it.scope, it.id, sent)) {
+                                Log.w(TAG, "Interaction delivery state could not be committed")
+                            }
+                        }
+                    }
+                } catch (error: Exception) {
+                    Log.w(TAG, "Interaction delivery state could not be updated", error)
+                } finally {
+                    if (!sent) {
+                        clearStreamFlushState(event.replyId())
+                        _streamingById.value = _streamingById.value - event.replyId()
+                        _messages.value = _messages.value.filterNot { it.id == event.replyId() }
+                    }
+                    if (nmInteractionJob === ownJob) nmInteractionJob = null
+                    if (streamJob === ownJob) {
+                        _isStreaming.value = false
+                        if (ownJob?.isCancelled != true) nmSendNextQueued()
+                    }
+                }
+            }
+        }
+        streamJob = job
+        nmInteractionJob = job
+        job.start()
     }
 
     private fun nmSendNextQueued() {
@@ -7129,7 +7360,7 @@ class ChatViewModel(
             streamLaunched = true
             streamJob = launch(Dispatchers.IO + io.github.nanomuse.guard.LocalApprovalScope(
                 localApproval,
-                io.github.nanomuse.guard.SafetyLevels.userProvidedMatcher { _messages.value.asSequence().filter { it.role == "user" }.map { it.content }.toList() },
+                io.github.nanomuse.guard.SafetyLevels.userProvidedMatcher { _messages.value.asSequence().filter { it.role == "user" && !isInteractionEventId(it.id) }.map { it.content }.toList() },
             )) { // nanoMuse: same native origin through the tool calls.
                 AppLogger.info(TAG_STREAM, "send streamJob ENTER sid=$activeSessionId")
                 try {
@@ -7396,6 +7627,7 @@ class ChatViewModel(
 
     // nanoMuse: an early return must not leave a Cloud override for a later retry.
     private fun retryLastWith(turnProvider: LLMProvider?) {
+        if (agentHistory.lastOrNull()?.let(::nmIsInteractionTail) == true) return // nanoMuse
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
         if (_isStreaming.value) return
         val initialProvider = turnProvider ?: currentProvider ?: return
@@ -7743,6 +7975,7 @@ class ChatViewModel(
         headless: io.github.nanomuse.hub.HeadlessTurn.Receipt? = null, // nanoMuse: record the final row, not intermediate text.
         compactIntent: ContextCompactIntent = ContextCompactIntent.DEFAULT, // nanoMuse: shared by tool turns and fallback routes.
         injection: InjectionTurn? = null,
+        interactionEvent: InteractionEvent? = null, // nanoMuse: reply-only feedback turn.
     ) {
         AppLogger.info(TAG_STREAM, "runAgentLoop ENTER provider=${provider.javaClass.simpleName} historySize=${agentHistory.size}")
         // [T-android-mem-probe-trust] Send-path context shape. The existing
@@ -7802,18 +8035,18 @@ class ChatViewModel(
         // starts empty and `buildTurnParts(allToolBlocks, turnStartBlockIndex,
         // toolInputMap)` continues to slice only the current turn's blocks
         // (turnStartBlockIndex is captured at iteration start to 0 after reset).
-        var assistantId = "assistant_${System.currentTimeMillis()}"
-        // nanoMuse: only a local composer turn may request a drink. The card supplies its own consent.
-        val drinkOrigin = kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]
-        var drinkTurn = io.github.nanomuse.care.DrinkRequestTurn()
-        fun drinkRequestAvailable() = headless == null && drinkOrigin?.enabled == true
+        var assistantId = interactionEvent?.replyId() ?: "assistant_${System.currentTimeMillis()}" // nanoMuse
+        // nanoMuse: only local composer prompts can nominate an interaction.
+        val localOrigin = kotlin.coroutines.coroutineContext[io.github.nanomuse.guard.LocalApprovalScope]
+        val interactionScope = nmInteractions.scope(realSessionId)
+        fun interactionToolsAvailable() = headless == null && interactionEvent == null &&
+            localOrigin?.enabled == true && nmInteractions.canAccess(interactionScope)
         var injectionTurn = injection
         var includeRevisit = true
         var injectionSnapshotPrepared = false
-        fun toolsForTurn(): List<AgentToolDefinition> = agentTools.let { tools ->
-            (if (drinkRequestAvailable()) tools + io.github.nanomuse.care.DrinkRequestTool.definition else tools) +
+        fun toolsForTurn(): List<AgentToolDefinition> = if (interactionEvent != null) emptyList() else
+            agentTools + (if (interactionToolsAvailable()) MeraInteractionTools.definitions else emptyList()) +
                 injectionTurn?.request()?.tools.orEmpty().map { it.definition }
-        }
         val allToolBlocks = mutableListOf<AssistantBlock>()
         // Per-tool ring of the most recent `accumulated` JSON snapshots emitted
         // by `LLMStreamChunk.ToolInputDelta`. Capped at TOOL_INPUT_CHUNK_RING_MAX
@@ -7933,9 +8166,15 @@ class ChatViewModel(
             requestBudget = ContextBudget.forModel(window,
                 currentProvider.effectiveMaxOutputTokens(nmResolvedModel(currentProvider)), fixed)
         }
-        fun outboundHistory(): List<LLMMessage> = appendInjectionSuffix(
-            effectiveAgentHistory(), injectionTurn?.userId, injectionTurn?.request(includeRevisit)?.suffix,
-        )
+        fun outboundHistory(): List<LLMMessage> {
+            val history = effectiveAgentHistory()
+            // nanoMuse: replay the exact event last on the wire without reordering saved history.
+            if (interactionEvent != null) return history.filterNot { it.dbMessageId == interactionEvent.id } +
+                LLMMessage(role = LLMMessage.Role.USER, content = interactionEvent.originalText,
+                    contentParts = listOf(AgentContentPart.Text(interactionEvent.originalText)),
+                    dbMessageId = interactionEvent.id)
+            return appendInjectionSuffix(history, injectionTurn?.userId, injectionTurn?.request(includeRevisit)?.suffix)
+        }
         fun rawTokens(messages: List<LLMMessage>): Int = ContextEstimate.request(
             messages, requestSystemPrompt, toolsForTurn(), imageTokens = ::nmReplayImageTokens, // nanoMuse: reuse image costs on the prepared turn.
         )
@@ -8148,6 +8387,7 @@ class ChatViewModel(
                     continue
                 }
                 ContextMaintenance.Action.STOP -> {
+                    if (interactionEvent != null) return // nanoMuse: retry belongs to the event row.
                     if (nmPauseForCompact) { // nanoMuse: do not offer ordinary Resume or drain the queue.
                         pauseForSummary()
                         return
@@ -8266,6 +8506,7 @@ class ChatViewModel(
             // T321: capture finish_reason from LLMStreamChunk.Finished so we can
             // log it at turn-end alongside the empty-turn warning.
             var turnFinishReason: String? = null
+            var explicitFinish = false // nanoMuse: some providers synthesize an EOF terminal.
             var lastUsage: LLMUsage? = null
             val toolCalls = mutableListOf<Triple<String, String, JSONObject>>() // id, name, args
             // [T-android-gemini3-thoughtsig / #179] toolCallId -> Gemini 3.x
@@ -8402,6 +8643,7 @@ class ChatViewModel(
                         requestProvider === this@ChatViewModel.currentProvider && _isStreaming.value
                     lastUsage = null
                     turnFinishReason = null // nanoMuse: never calibrate a retry using a failed attempt's terminal.
+                    explicitFinish = false // nanoMuse: isolate each attempt's completion.
                     val requestMessages = checkNotNull(preparedMessages)
                     val requestTools = toolsForTurn() // nanoMuse: scheduled and remote requests do not advertise drink checkout.
                     var requestUsage: LLMUsage? = null
@@ -8426,6 +8668,8 @@ class ChatViewModel(
                     withContext(Dispatchers.Main.immediate) {
                         if (ownsUsage()) _lastTurnContextTokens.value = lastContextTokens
                     }
+                    // nanoMuse: a queued event must still belong to the current account and chat.
+                    if (interactionEvent != null && !nmInteractions.canAccess(interactionEvent.scope)) return
                     currentProvider.streamMessage(
                         requestMessages,
                         requestSystemPrompt, dynamicMaxTokens(currentProvider, lastContextTokens), // nanoMuse: send the same care snapshot.
@@ -8761,6 +9005,7 @@ class ChatViewModel(
                     is LLMStreamChunk.Finished -> {
                         // T321: stash for empty-turn diagnostic logging below.
                         turnFinishReason = chunk.stopReason
+                        explicitFinish = chunk.explicit // nanoMuse: do not deliver a reply on implicit EOF.
                     }
                     LLMStreamChunk.Refused -> Unit // nanoMuse: no raw refusal content in ordinary chat either.
                     is LLMStreamChunk.Started -> { /* no-op */ }
@@ -9111,6 +9356,25 @@ class ChatViewModel(
             val turnReasoningContent: String? = turnReasoningBlob
                 ?: turnThinking.toString().takeIf { it.isNotEmpty() }
 
+            // nanoMuse: only a terminal model reply can settle delivery of this event.
+            if (interactionEvent != null) {
+                if (!explicitFinish || toolCalls.isNotEmpty() || turnText.isBlank() ||
+                    (turnFinishReason != "stop" && turnFinishReason != "end_turn")) return
+                kotlin.coroutines.coroutineContext.ensureActive()
+                withContext(Dispatchers.Main.immediate + NonCancellable) {
+                    if (!nmInteractions.canAccess(interactionEvent.scope)) return@withContext
+                    val replyParts = listOf(AgentContentPart.Text(turnText))
+                    val saved = persistAssistantTurn(replyParts, lastUsage, turnReasoningContent,
+                        interactionEvent = interactionEvent) ?: return@withContext
+                    if (!nmInteractions.canAccess(interactionEvent.scope)) return@withContext
+                    agentHistory.add(LLMMessage(role = LLMMessage.Role.ASSISTANT, content = turnText,
+                        contentParts = replyParts, reasoningContent = turnReasoningContent, dbMessageId = saved))
+                    updateAssistantMessage(assistantId, turnText, false, allToolBlocks)
+                    _canResume.value = false
+                }
+                return
+            }
+
             // nanoMuse: capture this exact turn across the suspending insert, even for identical replies.
             val assistantTurn = LLMMessage(
                 role = LLMMessage.Role.ASSISTANT,
@@ -9141,6 +9405,53 @@ class ChatViewModel(
                         "reasoningLen=${turnThinking.length} reasoningBlobLen=${turnReasoningBlob?.length ?: -1} " +
                         "model=${provider.model.id} provider=${provider.name}"
                 )
+            }
+
+            // nanoMuse: a card ends the turn. Pair every tool call with a result for replay.
+            val cardCall = toolCalls.firstOrNull { MeraInteractionTools.isCardTool(it.second) }
+            if (cardCall != null) {
+                val (callId, name, input) = cardCall
+                val meta = allToolBlocks.filter { it.kind == "tool_use" }.associateBy { it.id }
+                val dbId = persistAssistantTurn(assistantParts, lastUsage, turnReasoningContent, meta)
+                bindAssistantRow(dbId)
+                if (dbId != null) withContext(Dispatchers.Main.immediate) {
+                    nmLiveInteractionAnchors[assistantId to callId] = dbId
+                }
+                val anchor = dbId?.let { InteractionAnchor(interactionScope, it, callId) }
+                val card = if (anchor != null && explicitFinish && interactionToolsAvailable() &&
+                    turnFinishReason in setOf("tool_calls", "tool_use", "function_call", "stop", "end_turn") &&
+                    nmInteractions.anchorExists(anchor)) {
+                    MeraInteractionTools.createCard(nmInteractions.store, anchor, name, input) {
+                        io.github.nanomuse.plugins.store.PluginStores.playableGames(context, interactionScope.account)
+                    }
+                } else null
+                val results = toolCalls.map { (id, tool, _) ->
+                    val output = when {
+                        id != callId -> MeraInteractionTools.CARD_BATCH_SKIPPED
+                        card == null -> MeraInteractionTools.CARD_UNAVAILABLE
+                        else -> MeraInteractionTools.CARD_POSTED
+                    }
+                    AgentContentPart.ToolResult(id = id, name = tool, content = output,
+                        isError = id != callId || card == null)
+                }
+                val resultId = persistToolResultMessage(results)
+                agentHistory.add(LLMMessage(role = LLMMessage.Role.USER, content = "",
+                    contentParts = results, dbMessageId = resultId))
+                val byCallId = results.associateBy { it.id }
+                val finalized = allToolBlocks.map { block ->
+                    val result = byCallId[block.id]
+                    if (block.kind != "tool_use" || result == null) block else block.copy(
+                        toolStatus = if (result.isError) ToolBlockStatus.FAILED else ToolBlockStatus.SUCCESS,
+                        content = result.content,
+                    )
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    if (resultId != null) nmCompactUiRows[resultId] = assistantId
+                    updateAssistantMessage(assistantId, accumulatedText, false, finalized)
+                }
+                _canResume.value = false
+                if (turn == 0) generateSessionTitleIfNeeded()
+                return
             }
 
             // A completed network iteration ends delivery of the one-shot reminder. Fallbacks
@@ -9321,10 +9632,10 @@ class ChatViewModel(
                 // Mutates `args` in place; downstream argsStr and preflight see
                 // the repaired payload. Mirrors iOS repairToolArgs in
                 // AIChatViewModel.swift.
-                // nanoMuse: a drink choice must be explicit; do not repair checkout arguments.
-                val drinkRequest = name == io.github.nanomuse.care.DrinkRequestTool.NAME
+                // nanoMuse: the local catalogue validates its own inputs.
+                val listGames = name == MeraInteractionTools.LIST_GAMES
                 val injectionTool = injectionToolNamed(name)
-                val repairs = if (drinkRequest || injectionTool != null) emptyList() else com.openminis.app.provider.ToolJsonRepair.repair(
+                val repairs = if (listGames || injectionTool != null) emptyList() else com.openminis.app.provider.ToolJsonRepair.repair(
                     name, args, toolInputChunkRings[id]?.lastOrNull(), agentTools,
                 )
                 if (repairs.isNotEmpty()) {
@@ -9439,7 +9750,7 @@ class ChatViewModel(
                 // shells or touching the filesystem on `{}` args.
                 // nanoMuse: checkout validates its own strict schema and local origin.
                 val preflightError = when {
-                    drinkRequest -> null
+                    listGames -> null // nanoMuse
                     injectionTool != null -> if (args.length() == 0) null else "This tool takes no arguments."
                     else -> preflightValidateToolCall(name, args, agentTools)
                 }
@@ -9488,12 +9799,15 @@ class ChatViewModel(
                     continue
                 }
 
-                // nanoMuse: local-only checkout cannot be reached through the generic dispatcher.
-                val result = if (drinkRequest) {
-                    io.github.nanomuse.care.DrinkRequestTool.execute(
-                        context, nmDrinkRequests,
-                        drinkTurn.takeIf { drinkRequestAvailable() }, args,
-                    )
+                // nanoMuse: enumerate only games from the current account's playable registry.
+                val result = if (listGames) {
+                    val allowed = interactionToolsAvailable() && args.length() == 0
+                    val games = if (allowed) io.github.nanomuse.plugins.store.PluginStores.playableGames(
+                        context, interactionScope.account,
+                    ) else emptyList()
+                    val visible = allowed && interactionToolsAvailable()
+                    ToolExecutionResult(success = visible,
+                        output = if (visible) MeraInteractionTools.listResult(games) else "The local game catalogue is unavailable.")
                 } else if (injectionTool != null) {
                     val local = injectionTurn
                     executeInjectionTool(
@@ -9708,7 +10022,6 @@ class ChatViewModel(
                     contextOverflowRetried = false
                     preparedMessages = null
                     usageMeter.clear()
-                    drinkTurn = io.github.nanomuse.care.DrinkRequestTurn() // nanoMuse: a fresh queued user message.
                     accumulatedText = ""
                     allToolBlocks.clear()
                     allToolInputs.clear()
@@ -10728,13 +11041,15 @@ class ChatViewModel(
         usage: LLMUsage?,
         reasoningContent: String? = null,
         toolBlockMeta: Map<String, AssistantBlock> = emptyMap(),
+        interactionEvent: InteractionEvent? = null, // nanoMuse: stable ID only for a completed reply.
     ): String? {
         if (parts.isEmpty()) return null
         val partsJson = buildAssistantPartsJson(parts, toolBlockMeta)
         // nanoMuse: retain reported cache misses and the reasoning subset of output.
         val tokenJson = usage?.let { io.github.nanomuse.models.usageRecord(it) }
         val entity = chatRepository.appendMessage(
-            realSessionId.ifEmpty { sessionId }, "assistant", partsJson, tokenJson,
+            interactionEvent?.scope?.sessionId ?: realSessionId.ifEmpty { sessionId }, "assistant", partsJson, tokenJson,
+            interactionMessageId = interactionEvent?.replyId(), // nanoMuse
             reasoningContent = reasoningContent,
             // [T-token-attribution-snapshot] From the live request context, not
             // the session row — see currentModelSnapshot().
@@ -12009,7 +12324,6 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
 
     // nanoMuse: cancelling a summary must not dispatch queued messages.
     private fun stopStream(keepPartial: Boolean, drainQueue: Boolean = true) {
-        nmDrinkRequests.dismiss() // nanoMuse: Stop invalidates pending checkout immediately.
         // nanoMuse: the background screen runs in a native worker, outside the shell process.
         // Stop only the run owned by this chat, including either side of a draft-id rename.
         linkedSetOf(activeSessionId, sessionId, realSessionId)
@@ -12060,7 +12374,8 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             ExecutionCoordinator.stopCurrentCommand(sessionId)
         }
         if (!keepPartial) return // nanoMuse: Clear discards this reply and the queued prompts.
-        handleUserCancelledCleanup()
+        // nanoMuse: an interrupted event has its own retry and never persists partial output.
+        if (nmInteractionJob == null || streamJob !== nmInteractionJob) handleUserCancelledCleanup()
         if (!drainQueue) return // nanoMuse: keep the queue parked until an explicit send.
 
         // T189: iOS parity (AIChatViewModel.swift L2592-2610). If the user
@@ -12386,6 +12701,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
      * Clears [_canResume] on entry so repeated taps don't stack.
      */
     fun resume() {
+        if (agentHistory.lastOrNull()?.let(::nmIsInteractionTail) == true) return // nanoMuse
         if (!sessionLoaded.value) return // nanoMuse: keep drafts/history intact until initial restore completes.
         if (_isStreaming.value || !_canResume.value) return
         val provider = currentProvider ?: run {
@@ -12870,7 +13186,9 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
             // nanoMuse: a local check-in or a synced final answer is a distinct incoming message.
             if (msg.role == "assistant" && prev?.role == "assistant" &&
                 !io.github.nanomuse.feed.ChatCheckIns.isMessage(msg.id) && !io.github.nanomuse.feed.ChatCheckIns.isMessage(prev.id) &&
-                msg.id !in io.github.nanomuse.sync.ConversationSync.remoteRows.value && prev.id !in io.github.nanomuse.sync.ConversationSync.remoteRows.value) {
+                msg.id !in io.github.nanomuse.sync.ConversationSync.remoteRows.value && prev.id !in io.github.nanomuse.sync.ConversationSync.remoteRows.value &&
+                // nanoMuse: a posted card keeps its exact assistant-row identity on restore.
+                prev.toolBlocks.none { MeraInteractionTools.isCardTool(it.toolName) }) {
                 // Merge: combine tool blocks, append text, keep the last id.
                 // Deduplicate by block.id — the agent loop may persist the same tool
                 // use in multiple consecutive turns (as it carries tool state across),
