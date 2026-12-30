@@ -8,11 +8,14 @@ import io.github.nanomuse.care.CareState
 import io.github.nanomuse.care.CareStorage
 import io.github.nanomuse.care.Drink
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -150,6 +153,63 @@ class InteractionTransactionTest {
         assertTrue(afterInterruptedDelivery.finishDelivery(home, event.id, sent = true))
         assertEquals(listOf(event.copy(status = InteractionDelivery.SENT)),
             fixture.store().observe(home).first().single().events)
+        assertEquals(30 - Drink.ORANGE.price, fixture.balance())
+    }
+
+    @Test fun failedDeliveryCanRetryWithTheSameEventAfterATerminalWriteFailure() = runBlocking {
+        val fixture = Fixture()
+        val store = fixture.store()
+        val card = checkNotNull(store.createDrink(anchor(home, "served"), Drink.ORANGE))
+        val event = checkNotNull(store.answerDrink(home, card.id, true)).events.single()
+        val sending = event.copy(status = InteractionDelivery.SENDING)
+        assertEquals(sending, store.beginDelivery(home, event.id))
+
+        fixture.cards.successesBeforeFailure = 0
+        assertFalse(store.finishDelivery(home, event.id, sent = false))
+        val failed = event.copy(status = InteractionDelivery.FAILED)
+        assertEquals(listOf(failed), store.observe(home).first().single().events)
+
+        fixture.cards.successesBeforeFailure = null
+        assertNull(store.beginDelivery(home, event.id))
+        assertEquals(sending, store.beginDelivery(home, event.id, retry = true))
+        assertNull(store.beginDelivery(home, event.id, retry = true))
+        assertTrue(store.finishDelivery(home, event.id, sent = true))
+        assertEquals(listOf(event.copy(status = InteractionDelivery.SENT)),
+            fixture.store().observe(home).first().single().events)
+        assertEquals(30 - Drink.ORANGE.price, fixture.balance())
+    }
+
+    @Test fun sentDeliveryCannotRetryAndDoesNotBlockTheNextEventAfterATerminalWriteFailure() = runBlocking {
+        val fixture = Fixture()
+        val store = fixture.store()
+        val first = checkNotNull(store.createDrink(anchor(home, "first-drink"), Drink.ORANGE))
+        val firstEvent = checkNotNull(store.answerDrink(home, first.id, true)).events.single()
+        val second = checkNotNull(store.createGame(anchor(home, "later-game"), starlight))
+        val queued = checkNotNull(store.declineGame(home, second.id)).events.single()
+        val sending = firstEvent.copy(status = InteractionDelivery.SENDING)
+        val sent = firstEvent.copy(status = InteractionDelivery.SENT)
+        assertEquals(sending, store.beginDelivery(home, firstEvent.id))
+
+        val observing = CompletableDeferred<Unit>()
+        val terminal = async {
+            withTimeout(5_000) {
+                store.observe(home).map { cards -> cards.flatMap { it.events } }.first { events ->
+                    if (sending in events) observing.complete(Unit)
+                    sent in events
+                }
+            }
+        }
+        withTimeout(5_000) { observing.await() }
+        fixture.cards.successesBeforeFailure = 0
+        assertFalse(store.finishDelivery(home, firstEvent.id, sent = true))
+        assertEquals(listOf(sent, queued), terminal.await())
+        assertNull(store.beginDelivery(home, firstEvent.id, retry = true))
+
+        fixture.cards.successesBeforeFailure = null
+        assertEquals(queued.copy(status = InteractionDelivery.SENDING), store.beginDelivery(home, queued.id))
+        assertTrue(store.finishDelivery(home, queued.id, sent = true))
+        assertEquals(listOf(sent, queued.copy(status = InteractionDelivery.SENT)),
+            fixture.store().observe(home).first().flatMap { it.events })
         assertEquals(30 - Drink.ORANGE.price, fixture.balance())
     }
 
