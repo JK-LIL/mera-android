@@ -1790,4 +1790,8 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Luangkan masa seketika untuk fokus.</string>
     <string name="nm_plugin_game_focus_rules">Mulakan pemasa, fokus selama 15 saat, kemudian ketik Selesai.</string>
+    <string name="nm_plugin_permission_game">Benarkan jemputan sembang, perkongsian keputusan dan ganjaran harian</string>
+    <string name="nm_game_target">Sasaran %1$d. Harian: menang 6/8/10, kalah 2/3/4 syiling.</string>
+    <string name="nm_game_task">Permainan pertama sehari: 3 syiling.</string>
+    <string name="nm_game_score">Tahap %1$d · Pemain %2$d : %3$d Mera</string>
 </resources>

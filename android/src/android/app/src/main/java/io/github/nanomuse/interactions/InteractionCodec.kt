@@ -62,10 +62,12 @@ internal object InteractionCodec {
     private fun encodeGame(game: InteractionGame): JSONObject =
         JSONObject().put("id", game.id).put("title", game.title).put("description", game.description)
             .put("rules", game.rules).put("revision", game.revision).put("kind", game.kind.name)
+            .put("target", game.target).put("labels", game.labels)
 
     private fun decodeGame(data: JSONObject): InteractionGame = InteractionGame(
         data.getString("id"), data.getString("title"), data.getString("description"), data.getString("rules"),
         data.getString("revision"), InteractionGameKind.valueOf(data.getString("kind")),
+        data.optionalInt("target"), data.optString("labels", ""),
     )
 
     private fun encodeQuote(quote: CareDrinkQuote): JSONObject =
@@ -91,10 +93,12 @@ internal object InteractionCodec {
     private fun encodeGameResult(result: InteractionGameResult): JSONObject =
         JSONObject().put("revision", result.revision).put("outcome", result.outcome.name)
             .put("starsLit", result.starsLit).put("focusSeconds", result.focusSeconds)
+            .put("score", result.score?.let { JSONArray(it.numbers()) })
 
     private fun decodeGameResult(data: JSONObject): InteractionGameResult =
         InteractionGameResult(data.getString("revision"), InteractionGameOutcome.valueOf(data.getString("outcome")),
-            data.optionalInt("starsLit"), data.optionalInt("focusSeconds"))
+            data.optionalInt("starsLit"), data.optionalInt("focusSeconds"),
+            data.optJSONArray("score")?.let { a -> requireNotNull(ActivityScore.parse(List(a.length(), a::getInt))) })
 
     private fun encodeEvent(event: InteractionEvent): JSONObject =
         JSONObject().put("id", event.id).put("round", event.round)

@@ -1766,4 +1766,8 @@
     <string name="nm_plugin_game_focus_title">专注</string>
     <string name="nm_plugin_game_focus_description">给自己一小段专注时间。</string>
     <string name="nm_plugin_game_focus_rules">启动计时器，专注 15 秒后点击「完成」。</string>
+    <string name="nm_plugin_permission_game">允许聊天邀请、战报回传和每日奖励</string>
+    <string name="nm_game_target">先得 %1$d 分。每日首局按难度，胜 6/8/10 金币，负 2/3/4 金币。</string>
+    <string name="nm_game_task">每日首次完成可获 3 金币。</string>
+    <string name="nm_game_score">难度 %1$d · 玩家 %2$d : %3$d Mera</string>
 </resources>

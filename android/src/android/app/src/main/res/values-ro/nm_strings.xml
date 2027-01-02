@@ -1798,4 +1798,8 @@
     <string name="nm_plugin_game_focus_title">Concentrare</string>
     <string name="nm_plugin_game_focus_description">Ia-ți un moment pentru concentrare.</string>
     <string name="nm_plugin_game_focus_rules">Pornește cronometrul, concentrează-te 15 secunde, apoi atinge „Termină”.</string>
+    <string name="nm_plugin_permission_game">Permite invitații în chat, rezultate și recompense zilnice</string>
+    <string name="nm_game_target">Țintă: %1$d. Zilnic: victorie 6/8/10, înfrângere 2/3/4 monede.</string>
+    <string name="nm_game_task">Primul joc zilnic: 3 monede.</string>
+    <string name="nm_game_score">Nivel %1$d · Jucător %2$d : %3$d Mera</string>
 </resources>

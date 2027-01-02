@@ -1760,4 +1760,8 @@
     <string name="nm_plugin_game_focus_title">專注</string>
     <string name="nm_plugin_game_focus_description">給自己一小段專注時間。</string>
     <string name="nm_plugin_game_focus_rules">啟動計時器，專注 15 秒後點擊「完成」。</string>
+    <string name="nm_plugin_permission_game">允許聊天邀請、回傳結果與每日獎勵</string>
+    <string name="nm_game_target">先得 %1$d 分。每日首局勝 6/8/10 金幣，負 2/3/4 金幣。</string>
+    <string name="nm_game_task">每日首次完成可獲 3 金幣。</string>
+    <string name="nm_game_score">難度 %1$d · 玩家 %2$d : %3$d Mera</string>
 </resources>

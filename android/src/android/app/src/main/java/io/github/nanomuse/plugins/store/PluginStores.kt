@@ -34,6 +34,13 @@ object PluginStores {
                     R.string.nm_plugin_game_starlight_description,
                     R.string.nm_plugin_game_starlight_rules,
                 )
+                InteractionGameKind.ACTIVITY -> {
+                    val target = requireNotNull(game.target)
+                    val rulesText = if (target == 0) context.getString(R.string.nm_game_task)
+                        else context.getString(R.string.nm_game_target, target)
+                    return@map InteractionGame(game.id, game.title, game.labels, rulesText,
+                        game.revision, game.kind, target, game.labels)
+                }
                 InteractionGameKind.FOCUS -> Triple(
                     R.string.nm_plugin_game_focus_title,
                     R.string.nm_plugin_game_focus_description,

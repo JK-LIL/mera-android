@@ -1794,4 +1794,8 @@
     <string name="nm_plugin_game_focus_title">Pokus</string>
     <string name="nm_plugin_game_focus_description">Maglaan ng sandali para magpokus.</string>
     <string name="nm_plugin_game_focus_rules">Simulan ang timer, magpokus nang 15 segundo, pagkatapos ay i-tap ang Tapos na.</string>
+    <string name="nm_plugin_permission_game">Payagan ang imbitasyon sa chat, resulta at arawang gantimpala</string>
+    <string name="nm_game_target">Target: %1$d. Arawang panalo: 6/8/10, talo: 2/3/4 na barya.</string>
+    <string name="nm_game_task">Unang laro bawat araw: 3 barya.</string>
+    <string name="nm_game_score">Antas %1$d · Manlalaro %2$d : %3$d Mera</string>
 </resources>

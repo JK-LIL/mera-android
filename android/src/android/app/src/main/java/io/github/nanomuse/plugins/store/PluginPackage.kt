@@ -31,7 +31,7 @@ private const val MAX_ENTRIES = 256
 private val idPattern = Regex("[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+")
 private val segment = Regex("[A-Za-z0-9_-][A-Za-z0-9._-]*")
 private val versionPattern = Regex("(?:0|[1-9][0-9]{0,5})(?:\\.(?:0|[1-9][0-9]{0,5})){2}")
-private val manifestKeys = setOf("id", "name", "version", "type", "apiVersion", "entry", "permissions", "icon", "saveVersion")
+private val manifestKeys = setOf("id", "name", "version", "type", "apiVersion", "entry", "permissions", "icon", "saveVersion", "target", "labels")
 
 internal fun validId(id: String): Boolean = id.length <= 80 && idPattern.matches(id)
 
@@ -73,6 +73,7 @@ internal fun manifestJson(manifest: PluginManifest): JSONObject = JSONObject().a
     put("permissions", permissionsJson(manifest.permissions))
     manifest.icon?.let { put("icon", it) }
     put("saveVersion", manifest.saveVersion)
+    manifest.target?.let { put("target", it); put("labels", manifest.labels) }
 }
 
 internal fun manifestFromJson(json: JSONObject): PluginManifest {
@@ -94,7 +95,16 @@ internal fun manifestFromJson(json: JSONObject): PluginManifest {
     if (type != "activity" || apiVersion != 1) pluginError(PluginError.UNSUPPORTED_API)
     if (saveVersion !in 1..999999) pluginError(PluginError.UNSUPPORTED_SAVE_VERSION)
     val permissions = permissionsFromJson(json.optJSONArray("permissions") ?: invalid())
-    return PluginManifest(id, name, version, type, apiVersion, entry, permissions, icon, saveVersion)
+    val target = if (json.has("target")) json.opt("target") as? Int ?: invalid() else null
+    val labels = if (json.has("labels")) string("labels") else ""
+    if (PluginPermission.CHAT_GAME in permissions) {
+        val fields = labels.split(',')
+        if (target == null || target !in 0..999 || PluginPermission.STORAGE_PRIVATE !in permissions ||
+            PluginPermission.INTERACTION_REPORT !in permissions || fields.size !in 1..12 ||
+            fields.distinct().size != fields.size || fields.any { !it.matches(Regex("""[\p{L}\p{N}]{1,14}""")) } ||
+            !name.matches(Regex("""[\p{L}\p{N}][\p{L}\p{N} ._-]{0,31}"""))) invalid()
+    } else if (target != null || json.has("labels")) invalid()
+    return PluginManifest(id, name, version, type, apiVersion, entry, permissions, icon, saveVersion, target, labels)
 }
 
 internal fun decodeUtf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()

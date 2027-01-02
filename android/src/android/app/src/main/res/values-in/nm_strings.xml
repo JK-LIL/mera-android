@@ -1790,4 +1790,8 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Luangkan waktu sejenak untuk fokus.</string>
     <string name="nm_plugin_game_focus_rules">Mulai pengatur waktu, fokus selama 15 detik, lalu ketuk Selesai.</string>
+    <string name="nm_plugin_permission_game">Izinkan undangan obrolan, berbagi hasil dan hadiah harian</string>
+    <string name="nm_game_target">Target %1$d. Harian: menang 6/8/10, kalah 2/3/4 koin.</string>
+    <string name="nm_game_task">Penyelesaian pertama hari ini: 3 koin.</string>
+    <string name="nm_game_score">Level %1$d · Pemain %2$d : %3$d Mera</string>
 </resources>

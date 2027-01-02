@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.nanomuse.plugins.store
 
+import io.github.nanomuse.interactions.ActivityScore
 import io.github.nanomuse.interactions.InteractionGame
 import io.github.nanomuse.interactions.InteractionGameOutcome
 import io.github.nanomuse.interactions.InteractionGameResult
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** One instance per private root and process. Use an IO dispatcher for all operations. */
 class PluginStore(private val root: File, private val accountKey: () -> String = { "local" }) {
-    private data class Candidate(val owner: String, val archive: File, val installed: String?, val expires: Long)
+    private data class Candidate(val owner: String, val archive: File, val installed: String?, val expires: Long, val digest: String)
     private data class ImportSlot(val owner: String, val epoch: Long, val archive: File)
     private val staging = File(root, "imports")
     private val candidates = mutableMapOf<PluginImport, Candidate>()
@@ -69,7 +70,8 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
         var retained = false
         try {
             slot.archive.atomicWrite { source.copyBounded(it, MAX_ARCHIVE) }
-            val manifest = inspectPackage(slot.archive).manifest
+            val inspected = inspectPackage(slot.archive)
+            val manifest = inspected.manifest
             synchronized(this) {
                 owner(slot.owner, PluginError.STALE_IMPORT)
                 if (slot.epoch != epoch) pluginError(PluginError.STALE_IMPORT)
@@ -78,7 +80,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
                 checkImport(dir, existing, manifest.version, manifest.saveVersion)
                 PluginImport(manifest, existing?.installed()).also { candidate ->
                     candidates[candidate] = Candidate(slot.owner, slot.archive, existing?.encode()?.toString(),
-                        System.nanoTime() + IMPORT_TTL)
+                        System.nanoTime() + IMPORT_TTL, inspected.contentFingerprint)
                     retained = true
                 }
             }
@@ -112,7 +114,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
             dir.mkdirChecked()
             evictArchives(dir, existing)
             val prior = if (existing?.pending == true) existing.previous else existing?.current
-            val state = PluginState(existing?.enabled ?: true, PluginRevision(staged.archive.name, manifest, requested), prior, true)
+            val state = PluginState(existing?.enabled ?: true, PluginRevision(staged.archive.name, manifest, requested, staged.digest), prior, true)
             this.owner(owner)
             Files.move(staged.archive.toPath(), File(dir, staged.archive.name).toPath(), ATOMIC_MOVE)
             // The only commit point. An orphaned archive after a failure never becomes loadable.
@@ -358,6 +360,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
         private val chatLaunch: Boolean,
     ) : PluginGameSession {
         override val manifest = state.current.manifest
+        override val activityChat = chatLaunch && manifest.target != null
         override val grants = immutablePermissions(state.current.grants)
         private val mutableValid = MutableStateFlow(true)
         override val valid: StateFlow<Boolean> = mutableValid.asStateFlow()
@@ -451,12 +454,13 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
             report(InteractionGameOutcome.COMPLETED, null, null)
         }
 
-        override fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?) = locked {
+        override fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, score: ActivityScore?) = locked {
             permitted(PluginPermission.INTERACTION_REPORT)
             if (reported) pluginError(PluginError.ALREADY_REPORTED)
+            if (!chatLaunch && score != null) pluginError(PluginError.INVALID_REPORT)
             val result = if (chatLaunch || starsLit != null || focusSeconds != null) {
                 val registered = game ?: pluginError(PluginError.PERMISSION_DENIED)
-                registered.result(outcome, starsLit, focusSeconds)
+                registered.result(outcome, starsLit, focusSeconds, score)
             } else {
                 null
             }

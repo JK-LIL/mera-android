@@ -1795,4 +1795,8 @@
     <string name="nm_plugin_game_focus_title">Concentration</string>
     <string name="nm_plugin_game_focus_description">Prenez un instant pour vous concentrer.</string>
     <string name="nm_plugin_game_focus_rules">Lancez le minuteur, concentrez-vous pendant 15 secondes, puis touchez « Terminer ».</string>
+    <string name="nm_plugin_permission_game">Autoriser les invitations, le partage des résultats et les récompenses</string>
+    <string name="nm_game_target">Objectif : %1$d. Par jour : victoire 6/8/10, défaite 2/3/4 pièces.</string>
+    <string name="nm_game_task">Première partie du jour : 3 pièces.</string>
+    <string name="nm_game_score">Niveau %1$d · Joueur %2$d : %3$d Mera</string>
 </resources>

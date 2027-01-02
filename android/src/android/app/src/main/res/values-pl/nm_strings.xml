@@ -1802,4 +1802,8 @@
     <string name="nm_plugin_game_focus_title">Skupienie</string>
     <string name="nm_plugin_game_focus_description">Poświęć chwilę na skupienie.</string>
     <string name="nm_plugin_game_focus_rules">Włącz minutnik, skup się przez 15 sekund, a potem wybierz „Zakończ”.</string>
+    <string name="nm_plugin_permission_game">Zezwól na zaproszenia na czacie, wyniki i dzienne nagrody</string>
+    <string name="nm_game_target">Cel: %1$d. Dziennie: wygrana 6/8/10, przegrana 2/3/4 monet.</string>
+    <string name="nm_game_task">Pierwsza gra dnia: 3 monety.</string>
+    <string name="nm_game_score">Poziom %1$d · Gracz %2$d : %3$d Mera</string>
 </resources>

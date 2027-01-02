@@ -33,6 +33,28 @@ class InteractionTransactionTest {
     )
     private val completed = InteractionGameResult(starlight.revision, InteractionGameOutcome.COMPLETED, starsLit = 3)
 
+    @Test fun approvedResultPersistsAndPaysOnlyOnce() = runBlocking {
+        val game = starlight.copy(id = "dev.test.match", title = "Court", kind = InteractionGameKind.ACTIVITY,
+            target = 7, labels = "Best,Saves")
+        for (level in 1..3) for (won in listOf(false, true)) {
+            val fixture = Fixture()
+            val store = fixture.store()
+            val score = ActivityScore(level, if (won) 7 else 4, if (won) 4 else 7, listOf(13, 2))
+            val result = InteractionGameResult(game.revision, InteractionGameOutcome.COMPLETED, score = score)
+            val card = checkNotNull(store.createGame(anchor(home, "match"), game))
+            val run = checkNotNull(store.startGame(home, card.id, 0))
+            val closed = checkNotNull(store.finishGame(run, result))
+            val expected = (if (won) listOf(6, 8, 10) else listOf(2, 3, 4))[level - 1]
+            assertEquals(expected, closed.settlement?.coinDelta)
+            assertNull(store.finishGame(run, result))
+            assertEquals(30 + expected, fixture.balance())
+            val saved = fixture.store().observe(home).first().single()
+            assertEquals(score, saved.settlement?.gameResult?.score)
+            assertTrue(saved.events.single().originalText.contains("Saves: 2"))
+            assertFalse(score.copy(player = 7, opponent = 7).valid(7, game.labels))
+        }
+    }
+
     @Test fun forgedStaleAndDuplicateGameCallbacksCannotMutateWallet() = runBlocking {
         val fixture = Fixture()
         val store = fixture.store()

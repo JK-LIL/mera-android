@@ -1795,4 +1795,8 @@
     <string name="nm_plugin_game_focus_title">Foco</string>
     <string name="nm_plugin_game_focus_description">Reserve um momento para se concentrar.</string>
     <string name="nm_plugin_game_focus_rules">Inicie o cronômetro, concentre-se por 15 segundos e toque em Concluir.</string>
+    <string name="nm_plugin_permission_game">Permitir convites no chat, envio de resultados e recompensas diárias</string>
+    <string name="nm_game_target">Meta: %1$d. Por dia: vitória 6/8/10, derrota 2/3/4 moedas.</string>
+    <string name="nm_game_task">Primeira partida do dia: 3 moedas.</string>
+    <string name="nm_game_score">Nível %1$d · Jogador %2$d : %3$d Mera</string>
 </resources>

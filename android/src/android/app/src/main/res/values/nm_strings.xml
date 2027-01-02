@@ -1773,4 +1773,8 @@
     <string name="nm_plugin_game_focus_title">Focus</string>
     <string name="nm_plugin_game_focus_description">Take a short focus break.</string>
     <string name="nm_plugin_game_focus_rules">Start the timer, focus for 15 seconds, then tap Finish.</string>
+    <string name="nm_plugin_permission_game">Allow chat invitations, result sharing and daily rewards</string>
+    <string name="nm_game_target">First to %1$d. Daily win: 6/8/10, loss: 2/3/4 coins.</string>
+    <string name="nm_game_task">Daily completion: 3 coins.</string>
+    <string name="nm_game_score">Level %1$d. Player %2$d:%3$d Mera.</string>
 </resources>

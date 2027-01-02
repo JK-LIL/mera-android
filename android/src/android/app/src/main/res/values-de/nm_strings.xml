@@ -1794,4 +1794,8 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Nimm dir einen kurzen Moment zum Konzentrieren.</string>
     <string name="nm_plugin_game_focus_rules">Starte den Timer, konzentriere dich 15 Sekunden und tippe dann auf „Fertig“.</string>
+    <string name="nm_plugin_permission_game">Chat-Einladungen, Ergebnisse und Tagesbonus erlauben</string>
+    <string name="nm_game_target">Ziel: %1$d. Tagesbonus: Sieg 6/8/10, Niederlage 2/3/4 Münzen.</string>
+    <string name="nm_game_task">Täglich 3 Münzen für den ersten Abschluss.</string>
+    <string name="nm_game_score">Stufe %1$d · Spieler %2$d : %3$d Mera</string>
 </resources>

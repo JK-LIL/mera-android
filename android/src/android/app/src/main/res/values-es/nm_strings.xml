@@ -1794,4 +1794,8 @@
     <string name="nm_plugin_game_focus_title">Concentración</string>
     <string name="nm_plugin_game_focus_description">Dedica un momento a concentrarte.</string>
     <string name="nm_plugin_game_focus_rules">Inicia el temporizador, concéntrate durante 15 segundos y toca «Finalizar».</string>
+    <string name="nm_plugin_permission_game">Permitir invitaciones por chat, resultados y premios diarios</string>
+    <string name="nm_game_target">Meta: %1$d. Premio diario: victoria 6/8/10, derrota 2/3/4 monedas.</string>
+    <string name="nm_game_task">Primer juego del día: 3 monedas.</string>
+    <string name="nm_game_score">Nivel %1$d · Jugador %2$d : %3$d Mera</string>
 </resources>

@@ -1790,4 +1790,8 @@
     <string name="nm_plugin_game_focus_title">จดจ่อ</string>
     <string name="nm_plugin_game_focus_description">ใช้เวลาสั้น ๆ เพื่อจดจ่อ</string>
     <string name="nm_plugin_game_focus_rules">เริ่มจับเวลา จดจ่อ 15 วินาที แล้วแตะเสร็จสิ้น</string>
+    <string name="nm_plugin_permission_game">อนุญาตคำเชิญในแชต การแชร์ผล และรางวัลรายวัน</string>
+    <string name="nm_game_target">ถึง %1$d คะแนนก่อน รางวัลรายวัน ชนะ 6/8/10 แพ้ 2/3/4 เหรียญ</string>
+    <string name="nm_game_task">จบเกมแรกของวันรับ 3 เหรียญ</string>
+    <string name="nm_game_score">ระดับ %1$d · ผู้เล่น %2$d : %3$d Mera</string>
 </resources>

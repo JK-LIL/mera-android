@@ -32,10 +32,11 @@ internal object InteractionStores {
             isGamePlayable = { scope, game -> PluginStores.isGamePlayable(app, scope.account, game) },
             formatEvent = { card, result ->
                 interactionEventText(card, result, { game ->
-                    app.getString(when (game.kind) {
-                        InteractionGameKind.STARLIGHT -> R.string.nm_plugin_game_starlight_title
-                        InteractionGameKind.FOCUS -> R.string.nm_plugin_game_focus_title
-                    })
+                    when (game.kind) {
+                        InteractionGameKind.ACTIVITY -> game.title
+                        InteractionGameKind.STARLIGHT -> app.getString(R.string.nm_plugin_game_starlight_title)
+                        InteractionGameKind.FOCUS -> app.getString(R.string.nm_plugin_game_focus_title)
+                    }
                 }, { drink -> app.getString(drink.nameRes) }) { phrase, arguments ->
                     app.getString(phrase.resource, *arguments)
                 }
@@ -57,6 +58,7 @@ private val InteractionPhrase.resource: Int
         InteractionPhrase.GAME_COMPLETED -> R.string.nm_interaction_event_game_completed
         InteractionPhrase.GAME_DECLINED -> R.string.nm_interaction_event_game_declined
         InteractionPhrase.GAME_ABANDONED -> R.string.nm_interaction_event_game_abandoned
+        InteractionPhrase.SCORE -> R.string.nm_game_score
         InteractionPhrase.STARS -> R.string.nm_interaction_event_stars
         InteractionPhrase.FOCUS -> R.string.nm_interaction_event_focus
         InteractionPhrase.DRINK_STOCK -> R.string.nm_interaction_event_drink_stock

@@ -216,6 +216,7 @@ private fun PluginManager(account: String) {
             id = snapshot.manifest.id,
             oldVersion = snapshot.installed?.manifest?.version,
             requested = snapshot.manifest.permissions,
+            activity = snapshot.manifest,
             initial = emptySet(),
             confirmLabel = stringResource(title),
             confirmTag = "plugin_import_confirm",
@@ -235,6 +236,7 @@ private fun PluginManager(account: String) {
             version = row.manifest.version,
             id = row.manifest.id,
             requested = row.manifest.permissions,
+            activity = row.manifest,
             initial = row.grants,
             confirmLabel = stringResource(R.string.nm_save),
             confirmTag = "plugin_permissions_save",
@@ -332,6 +334,7 @@ private fun PermissionDialog(
     version: String,
     id: String,
     requested: Set<PluginPermission>,
+    activity: io.github.nanomuse.plugins.api.PluginManifest,
     initial: Set<PluginPermission>,
     confirmLabel: String,
     confirmTag: String,
@@ -347,6 +350,11 @@ private fun PermissionDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.nm_plugin_version, version, id))
+                activity.target?.let { target ->
+                    Text(if (target == 0) stringResource(R.string.nm_game_task)
+                        else stringResource(R.string.nm_game_target, target))
+                    Text(activity.labels)
+                }
                 if (oldVersion != null) Text(stringResource(R.string.nm_plugin_current, oldVersion))
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(if (requested.isEmpty()) R.string.nm_plugin_permission_none else R.string.nm_plugin_permission_hint))
@@ -372,6 +380,7 @@ private fun PermissionDialog(
 }
 
 private fun PluginPermission.label(): Int = when (this) {
+    PluginPermission.CHAT_GAME -> R.string.nm_plugin_permission_game
     PluginPermission.STORAGE_PRIVATE -> R.string.nm_plugin_permission_save
     PluginPermission.CHARACTER_MOOD_READ -> R.string.nm_plugin_permission_mood
     PluginPermission.INTERACTION_REPORT -> R.string.nm_plugin_permission_report

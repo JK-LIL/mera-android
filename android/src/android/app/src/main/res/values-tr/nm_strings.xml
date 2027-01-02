@@ -1794,4 +1794,8 @@
     <string name="nm_plugin_game_focus_title">Odaklan</string>
     <string name="nm_plugin_game_focus_description">Odaklanmak için kısa bir mola ver.</string>
     <string name="nm_plugin_game_focus_rules">Zamanlayıcıyı başlat, 15 saniye odaklan ve ardından Bitir\'e dokun.</string>
+    <string name="nm_plugin_permission_game">Sohbet davetlerine, sonuç paylaşımına ve günlük ödüllere izin ver</string>
+    <string name="nm_game_target">Hedef %1$d. Günlük galibiyet 6/8/10, yenilgi 2/3/4 jeton.</string>
+    <string name="nm_game_task">Günün ilk oyunu: 3 jeton.</string>
+    <string name="nm_game_score">Seviye %1$d · Oyuncu %2$d : %3$d Mera</string>
 </resources>

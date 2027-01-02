@@ -1790,4 +1790,8 @@
     <string name="nm_plugin_game_focus_title">集中</string>
     <string name="nm_plugin_game_focus_description">短い時間だけ集中してみましょう。</string>
     <string name="nm_plugin_game_focus_rules">タイマーを開始して 15 秒間集中し、「完了」をタップします。</string>
+    <string name="nm_plugin_permission_game">チャット招待、結果の共有、毎日の報酬を許可</string>
+    <string name="nm_game_target">%1$d 点先取。毎日初回の勝利 6/8/10、敗北 2/3/4 コイン。</string>
+    <string name="nm_game_task">毎日初回の完了で 3 コイン。</string>
+    <string name="nm_game_score">難易度 %1$d · プレイヤー %2$d : %3$d Mera</string>
 </resources>

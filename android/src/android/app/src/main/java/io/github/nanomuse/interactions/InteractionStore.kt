@@ -246,7 +246,9 @@ internal class InteractionStore(
             InteractionCareCommand.ServeDrink(checkNotNull(card.quote))
         } else {
             // A cancelled attempt never earned anything. A completed invitation is a replay.
-            InteractionCareCommand.CompleteGame(mayEarnReward = card.settlement == null)
+            if (result == null || result.outcome != InteractionGameOutcome.COMPLETED ||
+                !validGameResult(card.game ?: return null, result)) return null
+            InteractionCareCommand.CompleteGame(mayEarnReward = card.settlement == null, score = result.score)
         }
         if (!isActive(scope)) return null
         val receipt = care.apply(card.eventId(), command) ?: return null
@@ -401,9 +403,12 @@ internal class InteractionStore(
         private fun validGameResult(game: InteractionGame, result: InteractionGameResult): Boolean {
             if (result.revision != game.revision) return false
             if (result.outcome == InteractionGameOutcome.ABANDONED) {
-                return result.starsLit == null && result.focusSeconds == null
+                return result.starsLit == null && result.focusSeconds == null && result.score == null
             }
+            if (result.score != null && game.kind != InteractionGameKind.ACTIVITY) return false
             return when (game.kind) {
+                InteractionGameKind.ACTIVITY -> result.starsLit == null && result.focusSeconds == null &&
+                    game.target != null && result.score?.valid(game.target, game.labels) == true
                 InteractionGameKind.STARLIGHT -> result.focusSeconds == null &&
                     (result.starsLit == null || result.starsLit == 3)
                 InteractionGameKind.FOCUS -> result.starsLit == null &&

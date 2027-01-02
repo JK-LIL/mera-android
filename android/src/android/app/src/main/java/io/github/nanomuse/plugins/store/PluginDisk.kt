@@ -27,11 +27,13 @@ internal data class PluginRevision(
     val archive: String,
     val manifest: PluginManifest,
     val grants: Set<PluginPermission>,
+    val importedDigest: String? = null,
 ) {
     fun encode(): JSONObject = JSONObject().apply {
         put("archive", archive)
         put("manifest", manifestJson(manifest))
         put("grants", permissionsJson(grants))
+        importedDigest?.let { put("digest", it) }
     }
 
     companion object {
@@ -42,7 +44,7 @@ internal data class PluginRevision(
             if (!archiveName.matches(archive) || manifest.id != id || !manifest.permissions.containsAll(grants)) {
                 pluginError(PluginError.IO)
             }
-            return PluginRevision(archive, manifest, grants)
+            return PluginRevision(archive, manifest, grants, if (json.has("digest")) json.getString("digest") else null)
         }
     }
 }
@@ -142,6 +144,9 @@ internal fun readAsset(dir: File, revision: PluginRevision, path: String): Input
 internal fun validateRevision(dir: File, revision: PluginRevision): String {
     val actual = inspectPackage(File(dir, revision.archive))
     if (manifestJson(actual.manifest).toString() != manifestJson(revision.manifest).toString()) {
+        pluginError(PluginError.INVALID_PACKAGE)
+    }
+    if (revision.importedDigest != null && revision.importedDigest != actual.contentFingerprint) {
         pluginError(PluginError.INVALID_PACKAGE)
     }
     return actual.contentFingerprint

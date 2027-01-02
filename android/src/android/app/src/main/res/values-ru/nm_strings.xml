@@ -1802,4 +1802,8 @@
     <string name="nm_plugin_game_focus_title">Фокус</string>
     <string name="nm_plugin_game_focus_description">Уделите немного времени концентрации.</string>
     <string name="nm_plugin_game_focus_rules">Запустите таймер, сосредоточьтесь на 15 секунд, затем нажмите «Завершить».</string>
+    <string name="nm_plugin_permission_game">Разрешить приглашения в чате, отправку результатов и ежедневные награды</string>
+    <string name="nm_game_target">До %1$d очков. За день: победа 6/8/10, поражение 2/3/4 монеты.</string>
+    <string name="nm_game_task">Первая игра за день: 3 монеты.</string>
+    <string name="nm_game_score">Уровень %1$d · Игрок %2$d : %3$d Mera</string>
 </resources>

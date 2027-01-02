@@ -368,7 +368,7 @@ private class OfflinePluginLaunch(
                     didBecomeReady(reply)
                     // A ready request may have committed just before ON_PAUSE.
                     if (!foregroundSynced) notifyPage(false)
-                    null
+                    if (gameSession?.activityChat == true) "chat" else null
                 }
                 BridgeCall.GetSave -> result.value
                 BridgeCall.ReadMood -> if (mood() == "happy") "happy" else "normal"
@@ -412,9 +412,9 @@ private class OfflinePluginLaunch(
                     PluginRuntimeFeedback.COMPLETED -> InteractionGameOutcome.COMPLETED
                     PluginRuntimeFeedback.ABANDONED -> InteractionGameOutcome.ABANDONED
                 }
-                StoreResult(game = gameSession.report(outcome, call.starsLit, call.focusSeconds))
+                StoreResult(game = gameSession.report(outcome, call.starsLit, call.focusSeconds, call.score))
             } else {
-                if (call.starsLit != null || call.focusSeconds != null) throw PluginException(PluginError.INVALID_REPORT)
+                if (call.starsLit != null || call.focusSeconds != null || call.score != null) throw PluginException(PluginError.INVALID_REPORT)
                 session.acceptInteraction()
                 session.requirePermission(PluginPermission.INTERACTION_REPORT)
                 StoreResult()

@@ -14,6 +14,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PluginBridgeContractTest {
+    @Test fun activityReportCarriesNumbersNotArbitraryMessages() {
+        val data = """{"outcome":"completed","score":"3,0,7,4,1,1,1,1,3,0,1,1,0"}"""
+        val parsed = PluginBridgeProtocol.decode(request("interaction.report", data)) as BridgeRequest.Accepted
+        val score = checkNotNull((parsed.call as BridgeCall.Report).score)
+        assertEquals(3, score.level)
+        assertEquals(10, score.metrics.size)
+        assertError("INVALID_PARAMS", request("interaction.report", data.replace("3,0,7", "message")))
+        assertError("INVALID_PARAMS", request("interaction.report", JSONObject(data).put("coins", 10).toString()))
+    }
+
     @Test fun namedCapabilitiesUseExplicitParametersAndNoSaveNamespace() {
         assertCall(BridgeCall.Ready, "ready")
         assertCall(BridgeCall.GetSave, "storage.get")

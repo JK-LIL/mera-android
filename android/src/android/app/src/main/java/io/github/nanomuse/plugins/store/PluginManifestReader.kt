@@ -82,7 +82,7 @@ private class ManifestReader(private val text: String) {
         val array = JSONArray()
         if (take(']')) return array
         do {
-            if (array.length() >= 3) invalid()
+            if (array.length() >= io.github.nanomuse.plugins.api.PluginPermission.entries.size) invalid()
             array.put(string())
         } while (take(','))
         expect(']')

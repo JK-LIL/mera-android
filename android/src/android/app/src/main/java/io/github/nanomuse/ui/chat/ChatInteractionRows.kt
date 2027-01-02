@@ -120,6 +120,12 @@ internal fun ChatInteractionCard(
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 if (card.status == InteractionStatus.COMPLETED) {
+                    settlement?.gameResult?.score?.let { score ->
+                        if (score.level > 0) InteractionNote(stringResource(R.string.nm_game_score,
+                            score.level, score.player, score.opponent))
+                        val summary = score.summary(game?.labels.orEmpty())
+                        if (summary.isNotEmpty()) InteractionNote(summary)
+                    }
                     settlement?.gameResult?.starsLit?.let {
                         InteractionNote(stringResource(R.string.nm_interaction_event_stars, it))
                     }

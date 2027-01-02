@@ -1790,4 +1790,8 @@
     <string name="nm_plugin_game_focus_title">집중</string>
     <string name="nm_plugin_game_focus_description">잠깐 시간을 내어 집중해 보세요.</string>
     <string name="nm_plugin_game_focus_rules">타이머를 시작하고 15초간 집중한 뒤 완료를 누르세요.</string>
+    <string name="nm_plugin_permission_game">채팅 초대, 결과 공유 및 일일 보상 허용</string>
+    <string name="nm_game_target">%1$d점 선취. 매일 첫 승리 6/8/10, 패배 2/3/4 코인.</string>
+    <string name="nm_game_task">매일 첫 완료 시 3코인.</string>
+    <string name="nm_game_score">난이도 %1$d · 플레이어 %2$d : %3$d Mera</string>
 </resources>

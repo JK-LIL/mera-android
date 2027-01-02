@@ -23,6 +23,32 @@ import org.junit.rules.TemporaryFolder
 class PluginStoreTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    @Test fun approvedActivitiesAreDiscoveredAndUpdatesNeedNewGrants() {
+        val store = PluginStore(temporary.newFolder())
+        val required = setOf(STORAGE_PRIVATE, INTERACTION_REPORT, PluginPermission.CHAT_GAME)
+        fun activity(id: String, v: String, target: Int) = bundle(id = id, version = v, permissions = required,
+            manifestEdit = { it.replace("\"permissions\":", "\"target\":$target,\"labels\":\"count\",\"permissions\":") })
+        val id = "dev.test.court"
+        store.add(activity(id, "1.0.0", 7), required - PluginPermission.CHAT_GAME)
+        assertTrue(store.playableGames("local").isEmpty())
+        store.setGrants(id, required)
+        val entry = store.playableGames("local").single()
+        val game = io.github.nanomuse.interactions.InteractionGame(id, entry.title, "", "", entry.revision,
+            entry.kind, entry.target, entry.labels)
+        store.openGame(game, "local").use {
+            it.ready()
+            assertTrue(it.activityChat)
+            it.writeSave("record")
+        }
+        store.add(activity(id, "1.1.0", 7))
+        assertTrue(store.playableGames("local").isEmpty())
+        store.setGrants(id, required)
+        assertFalse(store.isGamePlayable("local", game))
+        store.open(id).use { it.ready(); assertEquals("record", it.readSave()) }
+        store.add(activity("dev.test.timer", "1.0.0", 0), required)
+        assertEquals(setOf(0, 7), store.playableGames("local").map { it.target }.toSet())
+    }
+
     @Test fun manifestDoesNotGrantCapabilitiesAndReadyDoesNotWriteSave() {
         val store = PluginStore(temporary.newFolder())
         val candidate = store.inspect(bundle(permissions = setOf(STORAGE_PRIVATE, INTERACTION_REPORT)).inputStream())

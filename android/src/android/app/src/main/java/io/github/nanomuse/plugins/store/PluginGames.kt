@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.nanomuse.plugins.store
 
+import io.github.nanomuse.interactions.ActivityScore
 import io.github.nanomuse.interactions.InteractionGame
 import io.github.nanomuse.interactions.InteractionGameKind
 import io.github.nanomuse.interactions.InteractionGameOutcome
@@ -17,23 +18,32 @@ internal data class RegisteredPluginGame(
     val revision: String,
     val kind: InteractionGameKind,
     private val reportsProgress: Boolean,
+    val title: String = "",
+    val target: Int? = null,
+    val labels: String = "",
 ) {
-    fun matches(game: InteractionGame): Boolean = id == game.id && revision == game.revision && kind == game.kind
+    fun matches(game: InteractionGame): Boolean = id == game.id && revision == game.revision && kind == game.kind &&
+        target == game.target && labels == game.labels && (target == null || title == game.title)
 
-    fun result(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?): InteractionGameResult {
+    fun result(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, score: ActivityScore? = null): InteractionGameResult {
         val valid = when {
-            outcome == InteractionGameOutcome.ABANDONED || !reportsProgress -> starsLit == null && focusSeconds == null
+            outcome == InteractionGameOutcome.ABANDONED || !reportsProgress ->
+                starsLit == null && focusSeconds == null && score == null
+            kind == InteractionGameKind.ACTIVITY -> starsLit == null && focusSeconds == null &&
+                target != null && score?.valid(target, labels) == true
+            score != null -> false
             kind == InteractionGameKind.STARLIGHT -> starsLit == 3 && focusSeconds == null
             else -> starsLit == null && focusSeconds == 15
         }
         if (!valid) pluginError(PluginError.INVALID_REPORT)
-        return InteractionGameResult(revision, outcome, starsLit, focusSeconds)
+        return InteractionGameResult(revision, outcome, starsLit, focusSeconds, score)
     }
 }
 
 internal interface PluginGameSession : PluginSession {
     val valid: StateFlow<Boolean>
-    fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?): InteractionGameResult?
+    val activityChat: Boolean get() = false
+    fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, score: ActivityScore? = null): InteractionGameResult?
 }
 
 private data class GamePackage(val kind: InteractionGameKind, val fingerprint: String, val reportsProgress: Boolean = false)
@@ -61,14 +71,20 @@ private val gamePackages = mapOf(
 )
 
 internal fun PluginRevision.mayBeChatGame(): Boolean =
-    (manifest.id to manifest.version) in gamePackages &&
+    (if (manifest.target == null) (manifest.id to manifest.version) in gamePackages
+     else PluginPermission.CHAT_GAME in grants && importedDigest != null) &&
         PluginPermission.STORAGE_PRIVATE in grants && PluginPermission.INTERACTION_REPORT in grants
 
 internal fun PluginRevision.registeredGame(fingerprint: String): RegisteredPluginGame? {
     if (!mayBeChatGame()) return null
-    val entry = gamePackages[manifest.id to manifest.version]?.takeIf { it.fingerprint == fingerprint } ?: return null
     val revision = MessageDigest.getInstance("SHA-256")
         .digest("$archive:$fingerprint".toByteArray(Charsets.US_ASCII)).pluginHex()
+    if (manifest.target != null) {
+        if (importedDigest != fingerprint) return null
+        return RegisteredPluginGame(manifest.id, revision, InteractionGameKind.ACTIVITY, true,
+            manifest.name, manifest.target, manifest.labels)
+    }
+    val entry = gamePackages[manifest.id to manifest.version]?.takeIf { it.fingerprint == fingerprint } ?: return null
     return RegisteredPluginGame(manifest.id, revision, entry.kind, entry.reportsProgress)
 }
 

@@ -8,6 +8,7 @@ internal enum class InteractionPhrase(val english: String) {
     GAME_COMPLETED("Game finished: %s."),
     GAME_DECLINED("Game declined: %s."),
     GAME_ABANDONED("Game ended early: %s."),
+    SCORE("Level %d. Player %d:%d Mera."),
     STARS("%d stars lit."),
     FOCUS("Focused for %d seconds."),
     DRINK_STOCK("Served %s from the backpack."),
@@ -21,7 +22,7 @@ internal fun englishInteractionEvent(card: InteractionCard, result: InteractionG
         String.format(Locale.ROOT, phrase.english, *arguments)
     }
 
-/** Only the host's fixed vocabulary and validated fields enter the model-visible event. */
+/** Only approved manifest labels and validated numeric fields describe activity results. */
 internal fun interactionEventText(
     card: InteractionCard,
     result: InteractionGameResult?,
@@ -38,6 +39,10 @@ internal fun interactionEventText(
             null -> InteractionPhrase.GAME_DECLINED
         }
         addPhrase(outcome, gameName(game))
+        result?.score?.let { score ->
+            if (score.level > 0) addPhrase(InteractionPhrase.SCORE, score.level, score.player, score.opponent)
+            add(score.summary(game.labels))
+        }
         result?.starsLit?.let { addPhrase(InteractionPhrase.STARS, it) }
         result?.focusSeconds?.let { addPhrase(InteractionPhrase.FOCUS, it) }
     }

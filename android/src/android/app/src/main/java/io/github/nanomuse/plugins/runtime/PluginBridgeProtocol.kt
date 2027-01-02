@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.nanomuse.plugins.runtime
 
+import io.github.nanomuse.interactions.ActivityScore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -22,6 +23,7 @@ internal sealed interface BridgeCall {
         val feedback: PluginRuntimeFeedback,
         val starsLit: Int? = null,
         val focusSeconds: Int? = null,
+        val score: ActivityScore? = null,
     ) : BridgeCall
 }
 
@@ -72,6 +74,12 @@ internal object PluginBridgeProtocol {
         if (outcome != "completed") return null
         val completed = PluginRuntimeFeedback.COMPLETED
         return when (params.keys) {
+            setOf("outcome", "score") -> {
+                val raw = params["score"].stringValue() ?: return null
+                if (raw.length > 120 || !raw.matches(Regex("[0-9]{1,7}(,[0-9]{1,7}){3,14}"))) return null
+                val score = ActivityScore.parse(raw.split(',').map { it.toInt() }) ?: return null
+                BridgeCall.Report(completed, score = score)
+            }
             setOf("outcome") -> BridgeCall.Report(completed)
             setOf("outcome", "starsLit") -> BridgeCall.Report(completed, starsLit = 3)
                 .takeIf { params["starsLit"] == JsonPrimitive(3) }

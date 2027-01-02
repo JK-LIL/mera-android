@@ -9,6 +9,7 @@ enum class PluginPermission(val wireName: String) {
     STORAGE_PRIVATE("storage.private"),
     CHARACTER_MOOD_READ("character.mood.read"),
     INTERACTION_REPORT("interaction.report"),
+    CHAT_GAME("chat.game"),
 }
 
 enum class PluginError {
@@ -29,6 +30,8 @@ class PluginManifest internal constructor(
     permissions: Set<PluginPermission>,
     val icon: String?,
     val saveVersion: Int,
+    val target: Int? = null,
+    val labels: String = "",
 ) {
     val permissions: Set<PluginPermission> = immutablePermissions(permissions)
 }
