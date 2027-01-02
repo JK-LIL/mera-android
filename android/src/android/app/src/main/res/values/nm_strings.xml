@@ -1773,4 +1773,17 @@
     <string name="nm_plugin_game_focus_title">Focus</string>
     <string name="nm_plugin_game_focus_description">Take a short focus break.</string>
     <string name="nm_plugin_game_focus_rules">Start the timer, focus for 15 seconds, then tap Finish.</string>
+    <string name="nm_plugin_game_rally_title">Sakura Court</string>
+    <string name="nm_plugin_game_rally_description">Play badminton with Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Swipe to return the shuttle. First to 7 wins.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Hard</string>
+    <string name="nm_rally_hell">Hell</string>
+    <string name="nm_rally_score">%1$s · Player %2$d : %3$d Mera · Best rally %4$d · Smash returns %5$d · Wide returns %6$d</string>
+    <string name="nm_rally_left">left</string>
+    <string name="nm_rally_right">right</string>
+    <string name="nm_rally_smash">smash</string>
+    <string name="nm_rally_shot">shot</string>
+    <string name="nm_rally_highlight">Point %1$d, shot %2$d: player returned Mera’s %3$s %4$s. Point: %5$s.</string>
+    <string name="nm_rally_player">Player</string>
 </resources>

@@ -91,10 +91,14 @@ internal object InteractionCodec {
     private fun encodeGameResult(result: InteractionGameResult): JSONObject =
         JSONObject().put("revision", result.revision).put("outcome", result.outcome.name)
             .put("starsLit", result.starsLit).put("focusSeconds", result.focusSeconds)
+            .put("rally", result.rally?.let { JSONArray(it.numbers()) })
 
     private fun decodeGameResult(data: JSONObject): InteractionGameResult =
         InteractionGameResult(data.getString("revision"), InteractionGameOutcome.valueOf(data.getString("outcome")),
-            data.optionalInt("starsLit"), data.optionalInt("focusSeconds"))
+            data.optionalInt("starsLit"), data.optionalInt("focusSeconds"),
+            data.optJSONArray("rally")?.let { a ->
+                requireNotNull(RallyResult.parse(List(a.length(), a::getInt)))
+            })
 
     private fun encodeEvent(event: InteractionEvent): JSONObject =
         JSONObject().put("id", event.id).put("round", event.round)

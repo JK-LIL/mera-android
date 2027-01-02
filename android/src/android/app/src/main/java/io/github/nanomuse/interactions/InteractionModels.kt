@@ -13,7 +13,7 @@ internal data class InteractionAnchor(
     val toolCallId: String,
 )
 
-internal enum class InteractionGameKind { STARLIGHT, FOCUS }
+internal enum class InteractionGameKind { STARLIGHT, FOCUS, RALLY }
 
 internal data class InteractionGame(
     val id: String,
@@ -32,6 +32,7 @@ internal data class InteractionGameResult(
     val outcome: InteractionGameOutcome,
     val starsLit: Int? = null,
     val focusSeconds: Int? = null,
+    val rally: RallyResult? = null,
 )
 
 internal enum class InteractionStatus { PENDING, RUNNING, COMPLETED, DECLINED, INVALIDATED }

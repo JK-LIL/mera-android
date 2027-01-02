@@ -1795,4 +1795,17 @@
     <string name="nm_plugin_game_focus_title">Concentration</string>
     <string name="nm_plugin_game_focus_description">Prenez un instant pour vous concentrer.</string>
     <string name="nm_plugin_game_focus_rules">Lancez le minuteur, concentrez-vous pendant 15 secondes, puis touchez « Terminer ».</string>
+    <string name="nm_plugin_game_rally_title">Terrain Sakura</string>
+    <string name="nm_plugin_game_rally_description">Jouez au badminton avec Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Balayez pour renvoyer le volant. La première personne à 7 points gagne.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Difficile</string>
+    <string name="nm_rally_hell">Enfer</string>
+    <string name="nm_rally_score">%1$s · Joueur %2$d : %3$d Mera · Meilleur échange %4$d · Smashs renvoyés %5$d · Retours latéraux %6$d</string>
+    <string name="nm_rally_left">gauche</string>
+    <string name="nm_rally_right">droite</string>
+    <string name="nm_rally_smash">smash</string>
+    <string name="nm_rally_shot">frappe</string>
+    <string name="nm_rally_highlight">Point %1$d, frappe %2$d. Joueur a renvoyé: Mera (%3$s %4$s). Point pour: %5$s.</string>
+    <string name="nm_rally_player">Joueur</string>
 </resources>

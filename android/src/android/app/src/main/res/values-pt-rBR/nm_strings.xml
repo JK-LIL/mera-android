@@ -1795,4 +1795,17 @@
     <string name="nm_plugin_game_focus_title">Foco</string>
     <string name="nm_plugin_game_focus_description">Reserve um momento para se concentrar.</string>
     <string name="nm_plugin_game_focus_rules">Inicie o cronômetro, concentre-se por 15 segundos e toque em Concluir.</string>
+    <string name="nm_plugin_game_rally_title">Quadra Sakura</string>
+    <string name="nm_plugin_game_rally_description">Jogue badminton com Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Deslize para rebater a peteca. Vence quem fizer 7 pontos primeiro.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Difícil</string>
+    <string name="nm_rally_hell">Inferno</string>
+    <string name="nm_rally_score">%1$s · Jogador %2$d : %3$d Mera · Maior troca %4$d · Cortadas devolvidas %5$d · Defesas laterais %6$d</string>
+    <string name="nm_rally_left">esquerda</string>
+    <string name="nm_rally_right">direita</string>
+    <string name="nm_rally_smash">cortada</string>
+    <string name="nm_rally_shot">golpe</string>
+    <string name="nm_rally_highlight">Ponto %1$d, golpe %2$d. Jogador devolveu: Mera (%3$s %4$s). Ponto para: %5$s.</string>
+    <string name="nm_rally_player">Jogador</string>
 </resources>

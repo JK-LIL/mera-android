@@ -1794,4 +1794,17 @@
     <string name="nm_plugin_game_focus_title">Odaklan</string>
     <string name="nm_plugin_game_focus_description">Odaklanmak için kısa bir mola ver.</string>
     <string name="nm_plugin_game_focus_rules">Zamanlayıcıyı başlat, 15 saniye odaklan ve ardından Bitir\'e dokun.</string>
+    <string name="nm_plugin_game_rally_title">Sakura Kortu</string>
+    <string name="nm_plugin_game_rally_description">Mera ile badminton oyna.</string>
+    <string name="nm_plugin_game_rally_rules">Vurmak için kaydır. Önce 7 sayı alan kazanır.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Zor</string>
+    <string name="nm_rally_hell">Cehennem</string>
+    <string name="nm_rally_score">%1$s · Oyuncu %2$d : %3$d Mera · En uzun ralli %4$d · Karşılanan smaçlar %5$d · Kenar kurtarışları %6$d</string>
+    <string name="nm_rally_left">sol</string>
+    <string name="nm_rally_right">sağ</string>
+    <string name="nm_rally_smash">smaç</string>
+    <string name="nm_rally_shot">vuruş</string>
+    <string name="nm_rally_highlight">Sayı %1$d, vuruş %2$d. Oyuncu karşıladı: Mera (%3$s %4$s). Sayıyı alan: %5$s.</string>
+    <string name="nm_rally_player">Oyuncu</string>
 </resources>

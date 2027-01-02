@@ -8,7 +8,16 @@ internal const val INTERACTION_GAME_REWARD = 3
 
 internal sealed interface InteractionCareCommand {
     data class ServeDrink(val quote: CareDrinkQuote) : InteractionCareCommand
-    data class CompleteGame(val mayEarnReward: Boolean) : InteractionCareCommand
+    data class CompleteGame(
+        val mayEarnReward: Boolean,
+        val rally: io.github.nanomuse.interactions.RallyResult? = null,
+    ) : InteractionCareCommand {
+        val reward: Int get() = when {
+            rally == null -> INTERACTION_GAME_REWARD
+            rally.player == 7 -> 4 + 2 * rally.level
+            else -> 1 + rally.level
+        }
+    }
 }
 
 /** Written in the same record as the resulting wallet, backpack and cup. */

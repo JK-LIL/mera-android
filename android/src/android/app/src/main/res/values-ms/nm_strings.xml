@@ -1790,4 +1790,17 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Luangkan masa seketika untuk fokus.</string>
     <string name="nm_plugin_game_focus_rules">Mulakan pemasa, fokus selama 15 saat, kemudian ketik Selesai.</string>
+    <string name="nm_plugin_game_rally_title">Gelanggang Sakura</string>
+    <string name="nm_plugin_game_rally_description">Main badminton dengan Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Leret untuk membalas. Capai 7 mata dahulu untuk menang.</string>
+    <string name="nm_rally_normal">Biasa</string>
+    <string name="nm_rally_hard">Sukar</string>
+    <string name="nm_rally_hell">Neraka</string>
+    <string name="nm_rally_score">%1$s · Pemain %2$d : %3$d Mera · Rali terpanjang %4$d · Balasan rejaman %5$d · Balasan sisi %6$d</string>
+    <string name="nm_rally_left">kiri</string>
+    <string name="nm_rally_right">kanan</string>
+    <string name="nm_rally_smash">rejaman</string>
+    <string name="nm_rally_shot">pukulan</string>
+    <string name="nm_rally_highlight">Mata %1$d, pukulan %2$d. Pemain membalas: Mera (%3$s %4$s). Mata untuk: %5$s.</string>
+    <string name="nm_rally_player">Pemain</string>
 </resources>

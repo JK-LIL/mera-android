@@ -1798,4 +1798,17 @@
     <string name="nm_plugin_game_focus_title">Concentrare</string>
     <string name="nm_plugin_game_focus_description">Ia-ți un moment pentru concentrare.</string>
     <string name="nm_plugin_game_focus_rules">Pornește cronometrul, concentrează-te 15 secunde, apoi atinge „Termină”.</string>
+    <string name="nm_plugin_game_rally_title">Terenul Sakura</string>
+    <string name="nm_plugin_game_rally_description">Joacă badminton cu Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Glisează pentru a returna. Câștigă cine ajunge primul la 7 puncte.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Dificil</string>
+    <string name="nm_rally_hell">Infern</string>
+    <string name="nm_rally_score">%1$s · Jucător %2$d : %3$d Mera · Cel mai lung schimb %4$d · Smeciuri returnate %5$d · Retururi laterale %6$d</string>
+    <string name="nm_rally_left">stânga</string>
+    <string name="nm_rally_right">dreapta</string>
+    <string name="nm_rally_smash">smeci</string>
+    <string name="nm_rally_shot">lovitură</string>
+    <string name="nm_rally_highlight">Punct %1$d, lovitură %2$d. Jucător a returnat: Mera (%3$s %4$s). Punct pentru: %5$s.</string>
+    <string name="nm_rally_player">Jucător</string>
 </resources>

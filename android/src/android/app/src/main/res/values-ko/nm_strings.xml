@@ -1790,4 +1790,17 @@
     <string name="nm_plugin_game_focus_title">집중</string>
     <string name="nm_plugin_game_focus_description">잠깐 시간을 내어 집중해 보세요.</string>
     <string name="nm_plugin_game_focus_rules">타이머를 시작하고 15초간 집중한 뒤 완료를 누르세요.</string>
+    <string name="nm_plugin_game_rally_title">벚꽃 코트</string>
+    <string name="nm_plugin_game_rally_description">Mera와 배드민턴을 즐겨요.</string>
+    <string name="nm_plugin_game_rally_rules">밀어서 공을 받아치세요. 먼저 7점을 얻으면 이겨요.</string>
+    <string name="nm_rally_normal">보통</string>
+    <string name="nm_rally_hard">어려움</string>
+    <string name="nm_rally_hell">지옥</string>
+    <string name="nm_rally_score">%1$s · 플레이어 %2$d : %3$d Mera · 최장 랠리 %4$d · 스매시 수비 %5$d · 측면 수비 %6$d</string>
+    <string name="nm_rally_left">왼쪽</string>
+    <string name="nm_rally_right">오른쪽</string>
+    <string name="nm_rally_smash">스매시</string>
+    <string name="nm_rally_shot">샷</string>
+    <string name="nm_rally_highlight">%1$d번째 포인트의 %2$d번째 타구에서 플레이어가 Mera의 %3$s %4$s을 받아쳤어요. 득점자: %5$s.</string>
+    <string name="nm_rally_player">플레이어</string>
 </resources>

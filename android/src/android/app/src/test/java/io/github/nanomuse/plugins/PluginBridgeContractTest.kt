@@ -14,6 +14,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PluginBridgeContractTest {
+    @Test fun courtAcceptsOnlyFinalScoresAndNumericHighlights() {
+        val data = """{"outcome":"completed","level":3,"player":0,"mera":7,"best":4,"returns":1,"smashes":1,"corners":1,"point":1,"stroke":3,"side":1,"smash":1,"wonPoint":0}"""
+        val accepted = PluginBridgeProtocol.decode(request("interaction.report", data)) as BridgeRequest.Accepted
+        val report = (accepted.call as BridgeCall.Report).rally
+        assertEquals(3, report?.level)
+        for (invalid in listOf(JSONObject(data).put("coins", 10), JSONObject(data).put("level", "3"),
+            JSONObject(data).put("mera", 6), JSONObject(data).put("wonPoint", 1))) {
+            assertError("INVALID_PARAMS", request("interaction.report", invalid.toString()))
+        }
+    }
+
     @Test fun namedCapabilitiesUseExplicitParametersAndNoSaveNamespace() {
         assertCall(BridgeCall.Ready, "ready")
         assertCall(BridgeCall.GetSave, "storage.get")

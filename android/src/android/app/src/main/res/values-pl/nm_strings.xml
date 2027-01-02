@@ -1802,4 +1802,17 @@
     <string name="nm_plugin_game_focus_title">Skupienie</string>
     <string name="nm_plugin_game_focus_description">Poświęć chwilę na skupienie.</string>
     <string name="nm_plugin_game_focus_rules">Włącz minutnik, skup się przez 15 sekund, a potem wybierz „Zakończ”.</string>
+    <string name="nm_plugin_game_rally_title">Kort Sakura</string>
+    <string name="nm_plugin_game_rally_description">Zagraj z Merą w badmintona.</string>
+    <string name="nm_plugin_game_rally_rules">Przesuń, aby odbić lotkę. Wygrywa pierwsza osoba z 7 punktami.</string>
+    <string name="nm_rally_normal">Normalny</string>
+    <string name="nm_rally_hard">Trudny</string>
+    <string name="nm_rally_hell">Piekło</string>
+    <string name="nm_rally_score">%1$s · Gracz %2$d : %3$d Mera · Najdłuższa wymiana %4$d · Obronione smecze %5$d · Obrony przy linii %6$d</string>
+    <string name="nm_rally_left">lewa</string>
+    <string name="nm_rally_right">prawa</string>
+    <string name="nm_rally_smash">smecz</string>
+    <string name="nm_rally_shot">uderzenie</string>
+    <string name="nm_rally_highlight">Punkt %1$d, uderzenie %2$d. Gracz odbił: Mera (%3$s %4$s). Punkt dla: %5$s.</string>
+    <string name="nm_rally_player">Gracz</string>
 </resources>

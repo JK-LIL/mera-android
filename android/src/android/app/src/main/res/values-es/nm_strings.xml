@@ -1794,4 +1794,17 @@
     <string name="nm_plugin_game_focus_title">Concentración</string>
     <string name="nm_plugin_game_focus_description">Dedica un momento a concentrarte.</string>
     <string name="nm_plugin_game_focus_rules">Inicia el temporizador, concéntrate durante 15 segundos y toca «Finalizar».</string>
+    <string name="nm_plugin_game_rally_title">Pista Sakura</string>
+    <string name="nm_plugin_game_rally_description">Juega al bádminton con Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Desliza para devolver el volante. Gana quien llegue a 7 puntos.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Difícil</string>
+    <string name="nm_rally_hell">Infierno</string>
+    <string name="nm_rally_score">%1$s · Jugador %2$d : %3$d Mera · Mejor intercambio %4$d · Remates devueltos %5$d · Devoluciones laterales %6$d</string>
+    <string name="nm_rally_left">izquierda</string>
+    <string name="nm_rally_right">derecha</string>
+    <string name="nm_rally_smash">remate</string>
+    <string name="nm_rally_shot">golpe</string>
+    <string name="nm_rally_highlight">Punto %1$d, golpe %2$d. Jugador devolvió: Mera (%3$s %4$s). Punto para: %5$s.</string>
+    <string name="nm_rally_player">Jugador</string>
 </resources>

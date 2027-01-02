@@ -33,6 +33,28 @@ class InteractionTransactionTest {
     )
     private val completed = InteractionGameResult(starlight.revision, InteractionGameOutcome.COMPLETED, starsLit = 3)
 
+    @Test fun rallyResultsSettleOnceAndKeepTheActualHighlight() = runBlocking {
+        val game = starlight.copy(id = "dev.mera.rally", title = "Rally", kind = InteractionGameKind.RALLY)
+        for (level in 1..3) for (won in listOf(false, true)) {
+            val fixture = Fixture()
+            val store = fixture.store()
+            val score = RallyResult(level, if (won) 7 else 4, if (won) 4 else 7,
+                5, 13, 2, 1, 2, 3, -1, 1, 0)
+            val result = InteractionGameResult(game.revision, InteractionGameOutcome.COMPLETED, rally = score)
+            val card = checkNotNull(store.createGame(anchor(home, "match"), game))
+            val run = checkNotNull(store.startGame(home, card.id, 0))
+            val closed = checkNotNull(store.finishGame(run, result))
+            val expected = (if (won) listOf(6, 8, 10) else listOf(2, 3, 4))[level - 1]
+            assertEquals(expected, closed.settlement?.coinDelta)
+            assertNull(store.finishGame(run, result))
+            assertEquals(30 + expected, fixture.balance())
+            val saved = fixture.store().observe(home).first().single()
+            assertEquals(score, saved.settlement?.gameResult?.rally)
+            assertTrue(saved.events.single().originalText.contains("Point 2, shot 3: player returned Mera’s left smash. Point: Mera."))
+            assertFalse(score.copy(player = 7, mera = 7).valid())
+        }
+    }
+
     @Test fun forgedStaleAndDuplicateGameCallbacksCannotMutateWallet() = runBlocking {
         val fixture = Fixture()
         val store = fixture.store()

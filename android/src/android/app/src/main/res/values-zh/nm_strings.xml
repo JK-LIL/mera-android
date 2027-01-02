@@ -1766,4 +1766,17 @@
     <string name="nm_plugin_game_focus_title">专注</string>
     <string name="nm_plugin_game_focus_description">给自己一小段专注时间。</string>
     <string name="nm_plugin_game_focus_rules">启动计时器，专注 15 秒后点击「完成」。</string>
+    <string name="nm_plugin_game_rally_title">樱风球场</string>
+    <string name="nm_plugin_game_rally_description">和 Mera 打羽毛球。</string>
+    <string name="nm_plugin_game_rally_rules">滑动球拍接球，先得 7 分获胜。</string>
+    <string name="nm_rally_normal">普通</string>
+    <string name="nm_rally_hard">困难</string>
+    <string name="nm_rally_hell">地狱</string>
+    <string name="nm_rally_score">%1$s · 玩家 %2$d : %3$d Mera，最长 %4$d 拍，接杀 %5$d 次，边路救球 %6$d 次。</string>
+    <string name="nm_rally_left">左路</string>
+    <string name="nm_rally_right">右路</string>
+    <string name="nm_rally_smash">扣杀</string>
+    <string name="nm_rally_shot">来球</string>
+    <string name="nm_rally_highlight">第 %1$d 分第 %2$d 拍，玩家接回了 Mera 的%3$s%4$s。这分由 %5$s 拿下。</string>
+    <string name="nm_rally_player">玩家</string>
 </resources>

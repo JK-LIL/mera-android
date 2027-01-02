@@ -120,6 +120,15 @@ internal fun ChatInteractionCard(
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 if (card.status == InteractionStatus.COMPLETED) {
+                    settlement?.gameResult?.rally?.let { r ->
+                        val level = when (r.level) {
+                            1 -> R.string.nm_rally_normal
+                            2 -> R.string.nm_rally_hard
+                            else -> R.string.nm_rally_hell
+                        }
+                        InteractionNote(stringResource(R.string.nm_rally_score, stringResource(level),
+                            r.player, r.mera, r.best, r.smashes, r.corners))
+                    }
                     settlement?.gameResult?.starsLit?.let {
                         InteractionNote(stringResource(R.string.nm_interaction_event_stars, it))
                     }

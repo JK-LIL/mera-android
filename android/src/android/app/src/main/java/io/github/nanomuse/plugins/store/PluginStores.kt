@@ -34,6 +34,11 @@ object PluginStores {
                     R.string.nm_plugin_game_starlight_description,
                     R.string.nm_plugin_game_starlight_rules,
                 )
+                InteractionGameKind.RALLY -> Triple(
+                    R.string.nm_plugin_game_rally_title,
+                    R.string.nm_plugin_game_rally_description,
+                    R.string.nm_plugin_game_rally_rules,
+                )
                 InteractionGameKind.FOCUS -> Triple(
                     R.string.nm_plugin_game_focus_title,
                     R.string.nm_plugin_game_focus_description,

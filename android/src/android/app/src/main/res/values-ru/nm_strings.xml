@@ -1802,4 +1802,17 @@
     <string name="nm_plugin_game_focus_title">Фокус</string>
     <string name="nm_plugin_game_focus_description">Уделите немного времени концентрации.</string>
     <string name="nm_plugin_game_focus_rules">Запустите таймер, сосредоточьтесь на 15 секунд, затем нажмите «Завершить».</string>
+    <string name="nm_plugin_game_rally_title">Корт Сакура</string>
+    <string name="nm_plugin_game_rally_description">Сыграйте с Mera в бадминтон.</string>
+    <string name="nm_plugin_game_rally_rules">Проведите по экрану, чтобы отбить волан. Побеждает первый набравший 7 очков.</string>
+    <string name="nm_rally_normal">Обычный</string>
+    <string name="nm_rally_hard">Сложный</string>
+    <string name="nm_rally_hell">Адский</string>
+    <string name="nm_rally_score">%1$s · Игрок %2$d : %3$d Mera · Самый длинный розыгрыш %4$d · Отбито смэшей %5$d · Спасения у края %6$d</string>
+    <string name="nm_rally_left">слева</string>
+    <string name="nm_rally_right">справа</string>
+    <string name="nm_rally_smash">смэш</string>
+    <string name="nm_rally_shot">удар</string>
+    <string name="nm_rally_highlight">Розыгрыш %1$d, удар %2$d. Игрок отбил: Mera (%3$s %4$s). Очко получает: %5$s.</string>
+    <string name="nm_rally_player">Игрок</string>
 </resources>

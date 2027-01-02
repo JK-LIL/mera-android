@@ -5,6 +5,7 @@ import io.github.nanomuse.interactions.InteractionGame
 import io.github.nanomuse.interactions.InteractionGameKind
 import io.github.nanomuse.interactions.InteractionGameOutcome
 import io.github.nanomuse.interactions.InteractionGameResult
+import io.github.nanomuse.interactions.RallyResult
 import io.github.nanomuse.plugins.api.PluginError
 import io.github.nanomuse.plugins.api.PluginPermission
 import io.github.nanomuse.plugins.api.PluginSession
@@ -20,20 +21,24 @@ internal data class RegisteredPluginGame(
 ) {
     fun matches(game: InteractionGame): Boolean = id == game.id && revision == game.revision && kind == game.kind
 
-    fun result(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?): InteractionGameResult {
+    fun result(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, rally: RallyResult? = null): InteractionGameResult {
         val valid = when {
-            outcome == InteractionGameOutcome.ABANDONED || !reportsProgress -> starsLit == null && focusSeconds == null
+            outcome == InteractionGameOutcome.ABANDONED || !reportsProgress ->
+                starsLit == null && focusSeconds == null && rally == null
+            kind == InteractionGameKind.RALLY -> starsLit == null && focusSeconds == null && rally?.valid() == true
+            rally != null -> false
             kind == InteractionGameKind.STARLIGHT -> starsLit == 3 && focusSeconds == null
             else -> starsLit == null && focusSeconds == 15
         }
         if (!valid) pluginError(PluginError.INVALID_REPORT)
-        return InteractionGameResult(revision, outcome, starsLit, focusSeconds)
+        return InteractionGameResult(revision, outcome, starsLit, focusSeconds, rally)
     }
 }
 
 internal interface PluginGameSession : PluginSession {
     val valid: StateFlow<Boolean>
-    fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?): InteractionGameResult?
+    val rallyChat: Boolean get() = false
+    fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, rally: RallyResult? = null): InteractionGameResult?
 }
 
 private data class GamePackage(val kind: InteractionGameKind, val fingerprint: String, val reportsProgress: Boolean = false)
@@ -41,6 +46,10 @@ private data class GamePackage(val kind: InteractionGameKind, val fingerprint: S
 // Hashes of sorted entry paths and their uncompressed bytes, including the manifest.
 // Retain previous example hashes so existing approved installations work without reimporting.
 private val gamePackages = mapOf(
+    ("dev.mera.rally" to "1.0.0") to GamePackage(
+        InteractionGameKind.RALLY, "937e71369fb22b2c75119060ace5df10fa784150c1c61a88682c015791c33c94",
+        reportsProgress = true,
+    ),
     ("dev.mera.starlight" to "1.0.0") to GamePackage(
         InteractionGameKind.STARLIGHT, "0eebad0faf9acdf5fd99773e5019174adc816f0253d8c7847c36d6eaec525b4c",
     ),

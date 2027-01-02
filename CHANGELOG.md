@@ -28,6 +28,8 @@ All notable changes to nanoMuse. The format follows [Keep a Changelog](https://k
 
 ### Android
 
+- Added Sakura Court chat invitations, match highlights and difficulty-based daily rewards for the registered badminton activity.
+
 - Reduced work when scrolling chat history by rendering eligible short plain paragraphs directly and sharing device caption and routine label subscriptions across message rows.
 
   上翻聊天记录时，符合条件的短纯文本段落直接渲染，消息行共享设备来源标记和例行任务标记的订阅，减少重复工作。

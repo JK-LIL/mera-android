@@ -3,6 +3,7 @@ package io.github.nanomuse.plugins.store
 
 import io.github.nanomuse.interactions.InteractionGame
 import io.github.nanomuse.interactions.InteractionGameOutcome
+import io.github.nanomuse.interactions.RallyResult
 import io.github.nanomuse.interactions.InteractionGameResult
 import io.github.nanomuse.plugins.api.InstalledPlugin
 import io.github.nanomuse.plugins.api.PluginError
@@ -358,6 +359,7 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
         private val chatLaunch: Boolean,
     ) : PluginGameSession {
         override val manifest = state.current.manifest
+        override val rallyChat = chatLaunch && manifest.id == "dev.mera.rally"
         override val grants = immutablePermissions(state.current.grants)
         private val mutableValid = MutableStateFlow(true)
         override val valid: StateFlow<Boolean> = mutableValid.asStateFlow()
@@ -451,12 +453,12 @@ class PluginStore(private val root: File, private val accountKey: () -> String =
             report(InteractionGameOutcome.COMPLETED, null, null)
         }
 
-        override fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?) = locked {
+        override fun report(outcome: InteractionGameOutcome, starsLit: Int?, focusSeconds: Int?, rally: RallyResult?) = locked {
             permitted(PluginPermission.INTERACTION_REPORT)
             if (reported) pluginError(PluginError.ALREADY_REPORTED)
-            val result = if (chatLaunch || starsLit != null || focusSeconds != null) {
+            val result = if (chatLaunch || starsLit != null || focusSeconds != null || rally != null) {
                 val registered = game ?: pluginError(PluginError.PERMISSION_DENIED)
-                registered.result(outcome, starsLit, focusSeconds)
+                registered.result(outcome, starsLit, focusSeconds, rally)
             } else {
                 null
             }

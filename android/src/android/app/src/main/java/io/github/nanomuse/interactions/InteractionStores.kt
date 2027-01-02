@@ -34,6 +34,7 @@ internal object InteractionStores {
                 interactionEventText(card, result, { game ->
                     app.getString(when (game.kind) {
                         InteractionGameKind.STARLIGHT -> R.string.nm_plugin_game_starlight_title
+                        InteractionGameKind.RALLY -> R.string.nm_plugin_game_rally_title
                         InteractionGameKind.FOCUS -> R.string.nm_plugin_game_focus_title
                     })
                 }, { drink -> app.getString(drink.nameRes) }) { phrase, arguments ->
@@ -57,6 +58,16 @@ private val InteractionPhrase.resource: Int
         InteractionPhrase.GAME_COMPLETED -> R.string.nm_interaction_event_game_completed
         InteractionPhrase.GAME_DECLINED -> R.string.nm_interaction_event_game_declined
         InteractionPhrase.GAME_ABANDONED -> R.string.nm_interaction_event_game_abandoned
+        InteractionPhrase.RALLY_NORMAL -> R.string.nm_rally_normal
+        InteractionPhrase.RALLY_HARD -> R.string.nm_rally_hard
+        InteractionPhrase.RALLY_HELL -> R.string.nm_rally_hell
+        InteractionPhrase.RALLY_SCORE -> R.string.nm_rally_score
+        InteractionPhrase.RALLY_LEFT -> R.string.nm_rally_left
+        InteractionPhrase.RALLY_RIGHT -> R.string.nm_rally_right
+        InteractionPhrase.RALLY_SMASH -> R.string.nm_rally_smash
+        InteractionPhrase.RALLY_SHOT -> R.string.nm_rally_shot
+        InteractionPhrase.RALLY_HIGHLIGHT -> R.string.nm_rally_highlight
+        InteractionPhrase.RALLY_PLAYER -> R.string.nm_rally_player
         InteractionPhrase.STARS -> R.string.nm_interaction_event_stars
         InteractionPhrase.FOCUS -> R.string.nm_interaction_event_focus
         InteractionPhrase.DRINK_STOCK -> R.string.nm_interaction_event_drink_stock

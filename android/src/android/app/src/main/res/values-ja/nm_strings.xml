@@ -1790,4 +1790,17 @@
     <string name="nm_plugin_game_focus_title">集中</string>
     <string name="nm_plugin_game_focus_description">短い時間だけ集中してみましょう。</string>
     <string name="nm_plugin_game_focus_rules">タイマーを開始して 15 秒間集中し、「完了」をタップします。</string>
+    <string name="nm_plugin_game_rally_title">桜風コート</string>
+    <string name="nm_plugin_game_rally_description">Mera とバドミントン。</string>
+    <string name="nm_plugin_game_rally_rules">スワイプで打ち返し、先に7点で勝ち。</string>
+    <string name="nm_rally_normal">普通</string>
+    <string name="nm_rally_hard">難しい</string>
+    <string name="nm_rally_hell">地獄</string>
+    <string name="nm_rally_score">%1$s · プレイヤー %2$d : %3$d Mera · 最長ラリー %4$d · スマッシュレシーブ %5$d · サイドのレシーブ %6$d</string>
+    <string name="nm_rally_left">左</string>
+    <string name="nm_rally_right">右</string>
+    <string name="nm_rally_smash">スマッシュ</string>
+    <string name="nm_rally_shot">ショット</string>
+    <string name="nm_rally_highlight">第%1$dポイントの%2$d打目、プレイヤーが Mera の%3$s%4$sを返した。得点者：%5$s。</string>
+    <string name="nm_rally_player">プレイヤー</string>
 </resources>

@@ -1790,4 +1790,17 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Luangkan waktu sejenak untuk fokus.</string>
     <string name="nm_plugin_game_focus_rules">Mulai pengatur waktu, fokus selama 15 detik, lalu ketuk Selesai.</string>
+    <string name="nm_plugin_game_rally_title">Lapangan Sakura</string>
+    <string name="nm_plugin_game_rally_description">Main bulu tangkis bersama Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Geser untuk mengembalikan kok. Raih 7 poin untuk menang.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Sulit</string>
+    <string name="nm_rally_hell">Neraka</string>
+    <string name="nm_rally_score">%1$s · Pemain %2$d : %3$d Mera · Reli terpanjang %4$d · Pengembalian smes %5$d · Pengembalian samping %6$d</string>
+    <string name="nm_rally_left">kiri</string>
+    <string name="nm_rally_right">kanan</string>
+    <string name="nm_rally_smash">smes</string>
+    <string name="nm_rally_shot">pukulan</string>
+    <string name="nm_rally_highlight">Poin %1$d, pukulan %2$d. Pemain mengembalikan: Mera (%3$s %4$s). Poin untuk: %5$s.</string>
+    <string name="nm_rally_player">Pemain</string>
 </resources>

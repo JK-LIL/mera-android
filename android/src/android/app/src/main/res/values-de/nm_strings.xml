@@ -1794,4 +1794,17 @@
     <string name="nm_plugin_game_focus_title">Fokus</string>
     <string name="nm_plugin_game_focus_description">Nimm dir einen kurzen Moment zum Konzentrieren.</string>
     <string name="nm_plugin_game_focus_rules">Starte den Timer, konzentriere dich 15 Sekunden und tippe dann auf „Fertig“.</string>
+    <string name="nm_plugin_game_rally_title">Kirschblütenfeld</string>
+    <string name="nm_plugin_game_rally_description">Badminton mit Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Zum Schlagen wischen. Wer zuerst 7 Punkte hat, gewinnt.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Schwer</string>
+    <string name="nm_rally_hell">Hölle</string>
+    <string name="nm_rally_score">%1$s · Spieler %2$d : %3$d Mera · Längster Ballwechsel %4$d · Abgewehrte Schmetterbälle %5$d · Seitliche Rettungen %6$d</string>
+    <string name="nm_rally_left">links</string>
+    <string name="nm_rally_right">rechts</string>
+    <string name="nm_rally_smash">Schmetterball</string>
+    <string name="nm_rally_shot">Schlag</string>
+    <string name="nm_rally_highlight">Punkt %1$d, Schlag %2$d. Spieler retournierte: Mera (%3$s %4$s). Punkt für: %5$s.</string>
+    <string name="nm_rally_player">Spieler</string>
 </resources>

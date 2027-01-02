@@ -320,7 +320,7 @@ internal class CareEngine(
             val (result, updated) = when (command) {
                 is InteractionCareCommand.ServeDrink -> decideInteractionDrink(rolled, command.quote)
                 is InteractionCareCommand.CompleteGame -> null to if (mayReward) {
-                    rolled.copy(coins = addCoins(rolled.coins, INTERACTION_GAME_REWARD))
+                    rolled.copy(coins = addCoins(rolled.coins, command.reward))
                 } else rolled
             }
             val next = updated ?: rolled

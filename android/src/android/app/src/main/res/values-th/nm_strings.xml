@@ -1790,4 +1790,17 @@
     <string name="nm_plugin_game_focus_title">จดจ่อ</string>
     <string name="nm_plugin_game_focus_description">ใช้เวลาสั้น ๆ เพื่อจดจ่อ</string>
     <string name="nm_plugin_game_focus_rules">เริ่มจับเวลา จดจ่อ 15 วินาที แล้วแตะเสร็จสิ้น</string>
+    <string name="nm_plugin_game_rally_title">สนามซากุระ</string>
+    <string name="nm_plugin_game_rally_description">เล่นแบดมินตันกับ Mera</string>
+    <string name="nm_plugin_game_rally_rules">ปัดเพื่อตีลูกกลับ ใครได้ 7 คะแนนก่อนชนะ</string>
+    <string name="nm_rally_normal">ปกติ</string>
+    <string name="nm_rally_hard">ยาก</string>
+    <string name="nm_rally_hell">นรก</string>
+    <string name="nm_rally_score">%1$s · ผู้เล่น %2$d : %3$d Mera · โต้กันนานที่สุด %4$d · รับลูกตบ %5$d · รับลูกริมเส้น %6$d</string>
+    <string name="nm_rally_left">ซ้าย</string>
+    <string name="nm_rally_right">ขวา</string>
+    <string name="nm_rally_smash">ลูกตบ</string>
+    <string name="nm_rally_shot">ลูกตี</string>
+    <string name="nm_rally_highlight">แต้ม %1$d, ครั้ง %2$d. ผู้เล่น รับกลับ: Mera (%3$s %4$s). ผู้ได้แต้ม: %5$s.</string>
+    <string name="nm_rally_player">ผู้เล่น</string>
 </resources>

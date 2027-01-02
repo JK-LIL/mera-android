@@ -1794,4 +1794,17 @@
     <string name="nm_plugin_game_focus_title">Pokus</string>
     <string name="nm_plugin_game_focus_description">Maglaan ng sandali para magpokus.</string>
     <string name="nm_plugin_game_focus_rules">Simulan ang timer, magpokus nang 15 segundo, pagkatapos ay i-tap ang Tapos na.</string>
+    <string name="nm_plugin_game_rally_title">Korte ng Sakura</string>
+    <string name="nm_plugin_game_rally_description">Maglaro ng badminton kasama si Mera.</string>
+    <string name="nm_plugin_game_rally_rules">Mag-swipe para ibalik ang bola. Panalo ang maunang maka-7.</string>
+    <string name="nm_rally_normal">Normal</string>
+    <string name="nm_rally_hard">Mahirap</string>
+    <string name="nm_rally_hell">Impyerno</string>
+    <string name="nm_rally_score">%1$s · Manlalaro %2$d : %3$d Mera · Pinakamahabang palitan %4$d · Nasagot na smash %5$d · Salo sa gilid %6$d</string>
+    <string name="nm_rally_left">kaliwa</string>
+    <string name="nm_rally_right">kanan</string>
+    <string name="nm_rally_smash">smash</string>
+    <string name="nm_rally_shot">palo</string>
+    <string name="nm_rally_highlight">Puntos %1$d, palo %2$d. Manlalaro ibinalik: Mera (%3$s %4$s). Puntos para kay: %5$s.</string>
+    <string name="nm_rally_player">Manlalaro</string>
 </resources>
